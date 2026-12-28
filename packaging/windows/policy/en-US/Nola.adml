@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitionResources revision="1.0" schemaVersion="1.0"
+    xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <displayName>Nola</displayName>
+  <description>Policies for Nola</description>
+  <resources>
+    <stringTable>
+      <string id="Nola">Nola</string>
+      <string id="SupportedNola">Nola on Windows 10 or later</string>
+      <string id="UpdatesDisabled">Turn off Nola updates</string>
+      <string id="UpdatesDisabledExplain">Enabled: Nola does not download or offer new versions. You deploy them yourself.</string>
+      <string id="UpdatePinnedVersion">Pin the Nola version</string>
+      <string id="UpdatePinnedVersionExplain">Nola updates up to this version and no further. Example: 1.9.0</string>
+      <string id="UpdateDelayDays">Delay updates</string>
+      <string id="UpdateDelayDaysExplain">A new version is offered only this many days after the computer first sees it.</string>
+      <string id="NotificationPreview">Show message text in notifications</string>
+      <string id="NotificationPreviewExplain">Disabled: notifications never show message text.</string>
+      <string id="AppLockRequired">Require the app lock</string>
+      <string id="AppLockRequiredExplain">Enabled: a passcode must be set before using Nola and cannot be removed.</string>
+      <string id="AppLockMinutes">Lock after minutes of inactivity</string>
+      <string id="AppLockMinutesExplain">Minutes of inactivity before Nola locks. 0 turns automatic locking off.</string>
+      <string id="Autostart">Start with Windows</string>
+      <string id="AutostartExplain">Enabled or Disabled: Nola always follows this choice.</string>
+      <string id="ScreenRecordingAllowed">Allow screen recording</string>
+      <string id="ScreenRecordingAllowedExplain">Disabled: screen recording is hidden in Nola.</string>
+      <string id="CopyTextAllowed">Allow copying text</string>
+      <string id="CopyTextAllowedExplain">Disabled: Nola does not let message text be selected or copied. It cannot stop screenshots.</string>
+      <string id="MassSendAllowed">Allow mass sending</string>
+      <string id="MassSendAllowedExplain">Disabled: sending one message to many people is hidden.</string>
+      <string id="MultipleAccountsAllowed">Allow several accounts</string>
+      <string id="MultipleAccountsAllowedExplain">Disabled: only one Zalo account can be used in Nola.</string>
+      <string id="DownloadFolder">Download folder</string>
+      <string id="DownloadFolderExplain">Downloads are always saved here. Environment variables such as %USERPROFILE% work.</string>
+      <string id="Proxy">Proxy server</string>
+      <string id="ProxyExplain">direct, http://host:port or socks5://host:port. Calls do not go through this proxy.</string>
+      <string id="BackupStoreKinds">Allowed backup places</string>
+      <string id="BackupStoreKindsExplain">Comma separated list of: s3, folder, drive, onedrive.</string>
+      <string id="BackupS3Endpoint">S3 endpoint</string>
+      <string id="BackupS3EndpointExplain">Fixes the S3 server address used for backup.</string>
+      <string id="BackupS3Region">S3 region</string>
+      <string id="BackupS3RegionExplain">Fixes the region of the S3 store.</string>
+      <string id="BackupS3Bucket">S3 bucket</string>
+      <string id="BackupS3BucketExplain">Fixes the bucket used for backup.</string>
+      <string id="BackupS3Prefix">S3 prefix</string>
+      <string id="BackupS3PrefixExplain">Fixes the name prefix inside the bucket.</string>
+      <string id="BackupRequired">Require backup</string>
+      <string id="BackupRequiredExplain">Enabled: backup has to be set up and cannot be turned off.</string>
+    </stringTable>
+    <presentationTable>
+      <presentation id="UpdatePinnedVersion">
+        <textBox refId="UpdatePinnedVersionValue"><label>Pin the Nola version</label></textBox>
+      </presentation>
+      <presentation id="UpdateDelayDays">
+        <decimalTextBox refId="UpdateDelayDaysValue" defaultValue="7">Delay updates</decimalTextBox>
+      </presentation>
+      <presentation id="AppLockMinutes">
+        <decimalTextBox refId="AppLockMinutesValue" defaultValue="5">Lock after minutes of inactivity</decimalTextBox>
+      </presentation>
+      <presentation id="DownloadFolder">
+        <textBox refId="DownloadFolderValue"><label>Download folder</label></textBox>
+      </presentation>
+      <presentation id="Proxy">
+        <textBox refId="ProxyValue"><label>Proxy server</label></textBox>
+      </presentation>
+      <presentation id="BackupStoreKinds">
+        <textBox refId="BackupStoreKindsValue"><label>Allowed backup places</label></textBox>
+      </presentation>
+      <presentation id="BackupS3Endpoint">
+        <textBox refId="BackupS3EndpointValue"><label>S3 endpoint</label></textBox>
+      </presentation>
+      <presentation id="BackupS3Region">
+        <textBox refId="BackupS3RegionValue"><label>S3 region</label></textBox>
+      </presentation>
+      <presentation id="BackupS3Bucket">
+        <textBox refId="BackupS3BucketValue"><label>S3 bucket</label></textBox>
+      </presentation>
+      <presentation id="BackupS3Prefix">
+        <textBox refId="BackupS3PrefixValue"><label>S3 prefix</label></textBox>
+      </presentation>
+    </presentationTable>
+  </resources>
+</policyDefinitionResources>

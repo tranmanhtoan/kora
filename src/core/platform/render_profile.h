@@ -1,0 +1,64 @@
+#pragma once
+
+#include <QString>
+
+namespace Zalos::Core::Platform {
+
+struct RenderProfile {
+    enum class Backend { Default, Vulkan, OpenGL, Direct3D11, Software };
+    Backend backend{Backend::Default};
+    bool basicRenderLoop{false};
+    bool fromOverride{false};
+    QString reason;
+
+    struct Inputs {
+        bool hasRenderNode{false};
+        bool hasDirect3D{false};
+        bool qtHasVulkan{false};
+        bool vulkanFailedBefore{false};
+        bool hardwareAcceleration{false};
+        bool wayland{false};
+        bool vulkanProbeFailed{false};
+        QString backendChoice;
+        QString hardwareFailed;
+        qint64 memTotalKb{0};
+        int cpuCores{0};
+        QString override;
+    };
+
+    static RenderProfile decide(const Inputs& in);
+    static Inputs probeSystem();
+    static QString backendName(Backend b);
+    static Backend backendFromName(const QString& name);
+
+    static constexpr int kAtlasWidth = 2048;
+    static constexpr int kAtlasHeight = 1024;
+
+    bool guarded() const { return backend != Backend::Software && !fromOverride; }
+    void apply() const;
+};
+
+namespace RenderGuard {
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+inline constexpr bool kHardwareByDefault = true;
+#else
+inline constexpr bool kHardwareByDefault = false;
+#endif
+
+bool vulkanFailedBefore();
+void markAttempt(RenderProfile::Backend backend);
+void markFirstFrame();
+void recordFailure(RenderProfile::Backend backend);
+QString lastFailure();
+bool hardwareAccelerationEnabled();
+void setHardwareAccelerationEnabled(bool enabled);
+QString backendChoice();
+void setBackendChoice(const QString& choice);
+QString crashMarkerPath();
+void armRenderCrashMarker(const QString& markerPath, RenderProfile::Backend backend);
+void setRenderThread();
+void recordVulkanUnavailable();
+QString takeVulkanNotice();
+}
+
+}

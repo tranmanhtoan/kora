@@ -1,0 +1,3035 @@
+#include <QTest>
+#include <QDateTime>
+#include <QSignalSpy>
+#include <QStandardPaths>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <memory>
+#include "models/conversation_model.h"
+#include "models/selection_set.h"
+#include "models/message_model.h"
+#include "models/contact_model.h"
+#include "models/dense_hash.h"
+#include "models/text_fold.h"
+#include "models/encrypted_payload.h"
+#include "models/emoji_catalog.h"
+#include "models/cloud_items_model.h"
+#include "models/variant_row_model.h"
+#include "models/conversation_shared_model.h"
+#include "models/message_splitter.h"
+#include "views/chat_suggest_views.h"
+#include "views/message_extra_views.h"
+
+using namespace Zalos::Core::Models;
+
+namespace {
+
+QString convIdAt(const ConversationModel& model, int row)
+{
+    return model.data(model.index(row), ConversationModel::IdRole).toString();
+}
+
+qint64 runBaseMs()
+{
+    return QDateTime(QDate(2026, 11, 2), QTime(9, 0)).toMSecsSinceEpoch();
+}
+
+MessageItem runImage(int i)
+{
+    MessageItem m;
+    m.id = QStringLiteral("run-%1").arg(i);
+    m.cliMsgId = QStringLiteral("cli-run-%1").arg(i);
+    m.senderId = QStringLiteral("u-new");
+    m.messageType = QStringLiteral("image");
+    m.mediaUrl = QStringLiteral("https://cdn.example/run-%1.jpg").arg(i);
+    m.ts = runBaseMs() + i * 1000LL;
+    return m;
+}
+
+void loadImageRun(MessageModel& model, const QString& convId, int count)
+{
+    QVector<MessageItem> rows;
+    rows.reserve(count);
+    for (int i = 0; i < count; ++i) rows.append(runImage(i));
+    model.loadConversation(convId);
+    model.mergeMessages(convId, rows);
+}
+
+QString headRows(const MessageModel& model)
+{
+    QStringList heads;
+    for (int row = 0; row < model.rowCount(); ++row) {
+        if (!model.data(model.index(row), MessageModel::InMediaRunRole).toBool()) heads << QString::number(row);
+    }
+    return heads.join(QStringLiteral(","));
+}
+
+QString rowKey(const MessageModel& model, int row)
+{
+    static const int roles[] = {
+        MessageModel::IdRole, MessageModel::MessageTypeRole, MessageModel::MediaUrlRole, MessageModel::TextRole,
+        MessageModel::TimestampRole, MessageModel::IsRecalledRole, MessageModel::FirstInGroupRole,
+        MessageModel::LastInGroupRole, MessageModel::DateSeparatorRole, MessageModel::ShowStatusRole,
+        MessageModel::UnreadMarkerRole, MessageModel::InMediaRunRole, MessageModel::MediaRunRole
+    };
+    QStringList parts;
+    const QModelIndex idx = model.index(row);
+    for (const int role : roles) {
+        if (role == MessageModel::MediaRunRole) {
+            QStringList ids;
+            for (const QVariant& tile : model.data(idx, role).toList()) {
+                ids << tile.toMap().value(QStringLiteral("msgId")).toString();
+            }
+            parts << ids.join(QStringLiteral(","));
+        } else {
+            parts << model.data(idx, role).toString();
+        }
+    }
+    return parts.join(QStringLiteral("|"));
+}
+
+void loadFreshCopy(const MessageModel& source, const QString& convId, int unreadCount, MessageModel& fresh)
+{
+    const QVector<MessageItem> rows = source.threadOf(convId);
+    fresh.loadConversation(QStringLiteral("c-fresh"));
+    fresh.mergeMessages(QStringLiteral("c-fresh"), rows);
+    if (unreadCount > 0) fresh.setUnreadMarker(QStringLiteral("c-fresh"), unreadCount);
+}
+
+MessageItem ownLocal(const QString& cliMsgId, qint64 ts)
+{
+    MessageItem m;
+    m.id = QStringLiteral("local-") + cliMsgId;
+    m.cliMsgId = cliMsgId;
+    m.senderId = QStringLiteral("u-me");
+    m.isMine = true;
+    m.text = QStringLiteral("fixture ") + cliMsgId;
+    m.status = QStringLiteral("sending");
+    m.ts = ts;
+    m.tsOrigin = TsOrigin::Provisional;
+    return m;
+}
+
+MessageItem ownServerCopy(const QString& id, const QString& cliMsgId, qint64 ts)
+{
+    MessageItem m = ownLocal(cliMsgId, ts);
+    m.id = id;
+    m.status = QStringLiteral("sent");
+    m.timeStr = QStringLiteral("srv-") + id;
+    m.tsOrigin = TsOrigin::Server;
+    return m;
+}
+
+MessageItem peerMessage(const QString& id, qint64 ts)
+{
+    MessageItem m;
+    m.id = id;
+    m.senderId = QStringLiteral("u-peer");
+    m.text = QStringLiteral("fixture ") + id;
+    m.ts = ts;
+    m.tsOrigin = TsOrigin::Server;
+    return m;
+}
+
+QString threadIds(const MessageModel& model, const QString& convId)
+{
+    QStringList ids;
+    for (const MessageItem& m : model.threadOf(convId)) ids << m.id;
+    return ids.join(QStringLiteral(","));
+}
+
+void compareRows(const MessageModel& actual, const MessageModel& expected)
+{
+    QCOMPARE(actual.rowCount(), expected.rowCount());
+    for (int row = 0; row < actual.rowCount(); ++row) {
+        QCOMPARE(rowKey(actual, row), rowKey(expected, row));
+    }
+}
+
+}
+
+class TestModels : public QObject {
+    Q_OBJECT
+
+private slots:
+    void testSharedModelLinkPreviewsAndFileExtension() {
+        ConversationSharedModel shared;
+        QSignalSpy previews(&shared, &ConversationSharedModel::linkPreviewsChanged);
+        const double march = double(QDateTime(QDate(2024, 3, 5), QTime(12, 0)).toMSecsSinceEpoch());
+        QCOMPARE(ConversationSharedModel::formatMonthText(march, false), QStringLiteral("Tháng 3, 2024"));
+        QCOMPARE(ConversationSharedModel::formatMonthText(march, true), QStringLiteral("March 2024"));
+        QVERIFY(ConversationSharedModel::formatMonthText(0, false).isEmpty());
+        QVERIFY(!shared.hasLinkPreviews());
+        shared.setCategoryItems("links", {QVariantMap{{"msgId", "l1"}, {"url", "https://example.org/a"}, {"title", "A"}}});
+        QVERIFY(!shared.hasLinkPreviews());
+        QCOMPARE(previews.count(), 0);
+        shared.setCategoryItems("links", {QVariantMap{{"msgId", "l1"}, {"url", "https://example.org/a"}, {"title", "A"}},
+                                          QVariantMap{{"msgId", "l2"}, {"url", "https://example.org/b"}, {"title", "B"},
+                                                      {"thumb", "https://example.org/b.jpg"}}});
+        QVERIFY(shared.hasLinkPreviews());
+        QCOMPARE(previews.count(), 1);
+        shared.setCategoryItems("media", {QVariantMap{{"msgId", "m1"}, {"thumb", "https://example.org/m.jpg"}, {"isVideo", false}}});
+        QVERIFY(shared.hasLinkPreviews());
+        QCOMPARE(previews.count(), 1);
+        shared.setCategoryItems("links", {});
+        QVERIFY(!shared.hasLinkPreviews());
+        QCOMPARE(previews.count(), 2);
+
+        shared.setCategoryItems("files", {QVariantMap{{"msgId", "f1"}, {"title", "report.PDF"}, {"url", "https://example.org/f"},
+                                                      {"fileSize", 2048}}});
+        int row = -1;
+        for (int i = 0; i < shared.rowCount(); ++i) {
+            if (shared.msgIdAt(i) == QLatin1String("f1")) row = i;
+        }
+        QVERIFY(row >= 0);
+        QCOMPARE(shared.data(shared.index(row), ConversationSharedModel::ExtRole).toString().toLower(), QString("pdf"));
+        QVERIFY(!shared.data(shared.index(row), ConversationSharedModel::FileSizeTextRole).toString().isEmpty());
+        shared.clear();
+        QVERIFY(!shared.hasLinkPreviews());
+    }
+
+    void testSetSenderRefreshesPresentationAndRuns() {
+        MessageModel model;
+        loadImageRun(model, QStringLiteral("c-run"), 6);
+        QSignalSpy spy(&model, &QAbstractItemModel::dataChanged);
+        model.setSender(QStringLiteral("c-run"), QStringLiteral("run-3"), QStringLiteral("u-other"));
+        bool headRefreshed = false;
+        for (const QList<QVariant>& args : std::as_const(spy)) {
+            const int top = args.at(0).toModelIndex().row();
+            const QList<int> roles = args.at(2).value<QList<int>>();
+            if (top == 0 && (roles.isEmpty() || roles.contains(MessageModel::MediaRunRole))) headRefreshed = true;
+        }
+        QVERIFY(headRefreshed);
+
+        MessageItem named = runImage(10);
+        named.id = QStringLiteral("named");
+        named.messageType = QStringLiteral("text");
+        named.senderName = QStringLiteral("Old Name");
+        named.senderAvatar = QStringLiteral("https://cdn.example/old.png");
+        model.mergeMessages(QStringLiteral("c-run"), {named});
+        model.setSender(QStringLiteral("c-run"), QStringLiteral("named"), QStringLiteral("u-other"));
+        QVERIFY(model.message(QStringLiteral("c-run"), QStringLiteral("named")).senderName.isEmpty());
+        QVERIFY(model.message(QStringLiteral("c-run"), QStringLiteral("named")).senderAvatar.isEmpty());
+    }
+
+    void testLeftWholeKeepsSurrogatePairs() {
+        const QString emoji = QStringLiteral("😀");
+        QCOMPARE(emoji.size(), 2);
+        const QString text = QStringLiteral("ab") + emoji + QStringLiteral("cd");
+        QCOMPARE(leftWhole(text, 3), QStringLiteral("ab"));
+        QCOMPARE(leftWhole(text, 4), QStringLiteral("ab") + emoji);
+        QCOMPARE(leftWhole(text, 2), QStringLiteral("ab"));
+        QCOMPARE(leftWhole(text, 100), text);
+        QCOMPARE(leftWhole(text, 0), QString());
+        QCOMPARE(leftWhole(QString(), 5), QString());
+        const QString lone = QStringLiteral("ab") + QChar(0xD83D) + QStringLiteral("cd");
+        QCOMPARE(leftWhole(lone, 3), QStringLiteral("ab") + QChar(0xD83D));
+        for (qsizetype n = 1; n <= text.size(); ++n) {
+            const QString cut = leftWhole(text, n);
+            QVERIFY(cut.size() <= n);
+            QVERIFY(!cut.endsWith(QChar(0xD83D)));
+        }
+    }
+
+    void testAccentInsensitiveSearch() {
+        QCOMPARE(foldForSearch(QStringLiteral("Nguyễn Đức Thắng")), QStringLiteral("nguyen duc thang"));
+
+        ConversationModel convs;
+        ConversationItem a; a.id = "c1"; a.name = QStringLiteral("Nhóm Đi Học");
+        ConversationItem b; b.id = "c2"; b.name = QStringLiteral("Fixture Peer");
+        convs.setConversations({a, b});
+        convs.setSearchFilter("di hoc");
+        QCOMPARE(convs.rowCount(), 1);
+        convs.setSearchFilter("");
+        QCOMPARE(convs.rowOfConversation(QStringLiteral("c1")), 0);
+        QCOMPARE(convs.rowOfConversation(QStringLiteral("c2")), 1);
+        QCOMPARE(convs.rowOfConversation(QStringLiteral("missing")), -1);
+        QCOMPARE(convs.idAtRow(0), QStringLiteral("c1"));
+        QCOMPARE(convs.idAtRow(1), QStringLiteral("c2"));
+        QCOMPARE(convs.idAtRow(-1), QString());
+        QCOMPARE(convs.idAtRow(99), QString());
+
+        MessageModel msgs;
+        msgs.loadConversation("c1");
+        MessageItem m1; m1.id = "1"; m1.text = QStringLiteral("Hẹn gặp lúc tám giờ"); m1.ts = 1;
+        MessageItem m2; m2.id = "2"; m2.text = QStringLiteral("ok"); m2.ts = 2;
+        msgs.mergeMessages("c1", {m1, m2});
+        QCOMPARE(msgs.searchMessages("HEN GAP").size(), 1);
+        QCOMPARE(msgs.searchMessages("khong co").size(), 0);
+    }
+
+    void testConversationRangeSelection() {
+        ConversationModel convs;
+        ConversationItem a; a.id = "c1"; a.name = QStringLiteral("Fixture One");
+        ConversationItem b; b.id = "c2"; b.name = QStringLiteral("Fixture Two");
+        ConversationItem c; c.id = "c3"; c.name = QStringLiteral("Fixture Three");
+        ConversationItem d; d.id = "c4"; d.name = QStringLiteral("Fixture Four");
+        convs.setConversations({a, b, c, d});
+        QCOMPARE(convs.idsInRowRange(1, 2), (QStringList{QStringLiteral("c2"), QStringLiteral("c3")}));
+        QCOMPARE(convs.idsInRowRange(2, 1), (QStringList{QStringLiteral("c2"), QStringLiteral("c3")}));
+        QCOMPARE(convs.idsInRowRange(-3, 99), (QStringList{QStringLiteral("c1"), QStringLiteral("c2"),
+                                                           QStringLiteral("c3"), QStringLiteral("c4")}));
+        QVERIFY(convs.idsInRowRange(7, 9).isEmpty());
+
+        SelectionSet picks;
+        picks.setMaxCount(3);
+        QVERIFY(picks.add(QStringLiteral("c1")));
+        QVERIFY(picks.addAll({QStringLiteral("c1"), QStringLiteral("c2")}));
+        QCOMPARE(picks.count(), 2);
+        QVERIFY(!picks.addAll(convs.idsInRowRange(0, 3)));
+        QCOMPARE(picks.count(), 3);
+        QVERIFY(picks.contains(QStringLiteral("c3")));
+        QVERIFY(!picks.contains(QStringLiteral("c4")));
+    }
+
+    void testLocalEchoBridgedByCliMsgId() {
+        MessageModel model;
+        model.loadConversation("t");
+        MessageItem echo1; echo1.id = "local-1-1"; echo1.cliMsgId = "1700000000001"; echo1.text = "ok"; echo1.ts = 10;
+        echo1.isMine = true; echo1.status = "sending";
+        MessageItem echo2; echo2.id = "local-1-2"; echo2.cliMsgId = "1700000000002"; echo2.text = "ok"; echo2.ts = 11;
+        echo2.isMine = true; echo2.status = "sending";
+        model.mergeMessages("t", {echo1, echo2});
+
+        MessageItem server; server.id = "5002"; server.cliMsgId = "1700000000002"; server.text = "ok"; server.ts = 11;
+        server.isMine = true;
+        model.mergeMessages("t", {server});
+        QCOMPARE(model.rowCount(), 2);
+        QVERIFY(model.contains("t", "local-1-1"));
+        QVERIFY(model.contains("t", "5002"));
+        QVERIFY(!model.contains("t", "local-1-2"));
+        QCOMPARE(model.data(model.index(1), MessageModel::StatusRole).toString(), QString("sent"));
+
+        QCOMPARE(model.oldestMessageId("t"), QString("5002"));
+        QCOMPARE(model.latestMessageId("t"), QString("5002"));
+    }
+
+    void testSameBatchCliMsgIdDuplicatesInOpenThread() {
+        MessageModel model;
+        model.loadConversation("t");
+        MessageItem first; first.id = "100"; first.cliMsgId = "1700000000100"; first.senderId = "u1"; first.ts = 1;
+        model.mergeMessages("t", {first});
+        QCOMPARE(model.rowCount(), 1);
+
+        MessageItem phoneCopy; phoneCopy.id = "1700000000200"; phoneCopy.cliMsgId = "1700000000200";
+        phoneCopy.senderId = "u1"; phoneCopy.text = "fixture"; phoneCopy.ts = 2;
+        MessageItem serverCopy = phoneCopy; serverCopy.id = "9200";
+        model.mergeMessages("t", {phoneCopy, serverCopy});
+        QCOMPARE(model.rowCount(), 2);
+        QVERIFY(model.contains("t", "9200"));
+        QVERIFY(!model.contains("t", "1700000000200"));
+    }
+
+    void testBankCardLocalEchoIsConfirmedNotDuplicated() {
+        MessageModel model;
+        model.loadConversation("c-bank");
+        MessageItem local;
+        local.id = "local-bank-1";
+        local.cliMsgId = "9001";
+        local.ts = 1700000000000;
+        local.isMine = true;
+        local.senderId = "u-me";
+        local.status = "sending";
+        local.messageType = "bankcard";
+        local.text = "ACB · 19176667";
+        local.extra = {{"accountNumber", "19176667"}};
+        model.mergeMessages("c-bank", {local});
+        QCOMPARE(model.rowCount(), 1);
+
+        model.confirmMessage("c-bank", "local-bank-1", "srv-bank-9");
+        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(model.data(model.index(0), MessageModel::IdRole).toString(), QStringLiteral("srv-bank-9"));
+
+        MessageItem echo;
+        echo.id = "srv-bank-9";
+        echo.cliMsgId = "9001";
+        echo.ts = 1700000000000;
+        echo.isMine = true;
+        echo.senderId = "u-me";
+        echo.messageType = "bankcard";
+        echo.text = "ACB 19176667";
+        echo.extra = {{"accountNumber", "19176667"}};
+        model.mergeMessages("c-bank", {echo});
+        QCOMPARE(model.rowCount(), 1);
+    }
+
+    void testBankCardEchoWithoutAccountMergesWithLocal() {
+        MessageModel model;
+        model.loadConversation("c-bank-echo");
+        MessageItem local;
+        local.id = "local-bank-2";
+        local.cliMsgId = "9101";
+        local.ts = 1700000000000;
+        local.isMine = true;
+        local.senderId = "u-me";
+        local.status = "sending";
+        local.messageType = "bankcard";
+        local.text = "ACB · 19176667";
+        local.extra = {{"accountNumber", "19176667"}, {"bankName", "ACB"}, {"binBank", 970416}, {"accountHolder", "FIXTURE HOLDER"}};
+        model.mergeMessages("c-bank-echo", {local});
+
+        MessageItem echo;
+        echo.id = "srv-bank-echo";
+        echo.cliMsgId = "7777";
+        echo.ts = 1700000002000;
+        echo.isMine = true;
+        echo.senderId = "u-me";
+        echo.messageType = "bankcard";
+        echo.text = "Thông tin chuyển khoản";
+        echo.extra = {{"desc", "Open Zalo on your phone"}};
+        model.mergeMessages("c-bank-echo", {echo});
+        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(model.data(model.index(0), MessageModel::IdRole).toString(), QStringLiteral("srv-bank-echo"));
+        QCOMPARE(model.data(model.index(0), MessageModel::ExtraRole).toMap().value("accountNumber").toString(), QStringLiteral("19176667"));
+    }
+
+    void testResyncDedupesByCliMsgId() {
+        MessageModel model;
+        model.loadConversation("t");
+        MessageItem synced; synced.id = "1700000000009"; synced.cliMsgId = "1700000000009"; synced.text = "x";
+        synced.ts = 5; synced.isMine = true;
+        model.mergeMessages("t", {synced});
+        MessageItem server = synced; server.id = "9001";
+        model.mergeMessages("t", {server});
+        QCOMPARE(model.rowCount(), 1);
+        QVERIFY(model.contains("t", "9001"));
+    }
+
+    void testLinkDetectionCoversBareDomainsAndStyles() {
+        const auto links = MessageModel::findLinks(QStringLiteral("xem vt.example.com/abc, fb.watch/x1 va https://a.example.vn/p?q=1."));
+        QCOMPARE(links.size(), 3);
+        QCOMPARE(links.at(0).href, QStringLiteral("https://vt.example.com/abc"));
+        QCOMPARE(links.at(1).href, QStringLiteral("https://fb.watch/x1"));
+        QCOMPARE(links.at(2).href, QStringLiteral("https://a.example.vn/p?q=1"));
+        QVERIFY(MessageModel::findLinks(QStringLiteral("fixture@example.com")).isEmpty());
+        QVERIFY(MessageModel::findLinks(QStringLiteral("ver 1.2.3 and file.txt")).isEmpty());
+        QVERIFY(MessageModel::findLinks(QStringLiteral("example.community")).isEmpty());
+        QCOMPARE(MessageModel::linkifyPlain(QStringLiteral("a <b> example.com")),
+                 QStringLiteral("a &lt;b&gt; <a href=\"https://example.com\">example.com</a>"));
+
+        const QString text = QStringLiteral("go https://example.com/long/path now");
+        const QVariantList styles{QVariantMap{{"start", 12}, {"len", 6}, {"st", "b"}}};
+        const QString html = MessageModel::styledHtml(text, {}, styles);
+        QCOMPARE(html.count(QStringLiteral("href=\"https://example.com/long/path\"")), 3);
+        QVERIFY(!html.contains(QStringLiteral("href=\"https://example.com/lo\"")));
+    }
+
+    void testEmoticonShortcodes() {
+        QVERIFY(MessageModel::linkify(QStringLiteral("hay :v")).contains(QStringLiteral("width=\"19\" height=\"19\"")));
+        QVERIFY(MessageModel::linkify(QStringLiteral("hay :V")).contains(QStringLiteral("image://icon/pacman/19")));
+        QVERIFY(MessageModel::linkify(QStringLiteral("peace :v:")).contains(QString::fromUtf8("✌️")));
+        QVERIFY(MessageModel::linkify(QStringLiteral("haha =))")).contains(QString::fromUtf8("🤣")));
+        QVERIFY(MessageModel::linkify(QStringLiteral("gui /-loveu")).contains(QString::fromUtf8("🤟")));
+        QVERIFY(MessageModel::linkify(QStringLiteral("ngau 8-) va b-)")).contains(QString::fromUtf8("😎")));
+        QVERIFY(MessageModel::linkify(QStringLiteral("ngau 8-) va b-)")).contains(QString::fromUtf8("😀")));
+        QVERIFY(MessageModel::linkify(QStringLiteral("dep :b")).contains(QString::fromUtf8("😍")));
+        QVERIFY(MessageModel::linkify(QStringLiteral("tuc :-h")).contains(QString::fromUtf8("😡")));
+        QVERIFY(MessageModel::linkify(QStringLiteral("vo tay :handclap")).contains(QStringLiteral("image://icon/clapping/19")));
+        QVERIFY(MessageModel::linkify(QStringLiteral("tang /-rose va /-coffee")).contains(QString::fromUtf8("🌹")));
+        QVERIFY(MessageModel::linkify(QStringLiteral("tang /-rose va /-coffee")).contains(QString::fromUtf8("☕")));
+        QVERIFY(MessageModel::linkify(QStringLiteral("ok /-strong")).contains(QString::fromUtf8("👍")));
+        QVERIFY(MessageModel::linkify(QStringLiteral("cam on /-thanks _()_")).contains(QString::fromUtf8("🙏")));
+        QVERIFY(MessageModel::linkify(QStringLiteral("12:30")).contains(QStringLiteral("12:30")));
+        QVERIFY(MessageModel::linkify(QStringLiteral("https://a.b:8080/v")).contains(QStringLiteral("8080/v")));
+        QVERIFY(!MessageModel::linkify(QStringLiteral(":))))")).contains(QString::fromUtf8("😆")));
+        QVERIFY(!MessageModel::linkify(QStringLiteral("=))))")).contains(QString::fromUtf8("🤣")));
+        QVERIFY(!MessageModel::linkify(QStringLiteral("(:))")).contains(QStringLiteral("image://icon/cool-laugh")));
+        QVERIFY(!MessageModel::linkify(QStringLiteral(":))!")).contains(QStringLiteral("image://icon/cool-laugh")));
+        QVERIFY(MessageModel::linkify(QStringLiteral("hi :)) ok")).contains(QStringLiteral("image://icon/cool-laugh/19")));
+        QVERIFY(MessageModel::linkify(QStringLiteral("hi :+ ok")).contains(QStringLiteral("image://icon/bandit/19")));
+        QVERIFY(MessageModel::linkify(QStringLiteral("hi --b ok")).contains(QString::fromUtf8("😓")));
+        QVERIFY(MessageModel::linkify(QStringLiteral("hi :-| ok")).contains(QStringLiteral("image://icon/embarrassed/19")));
+        QVERIFY(MessageModel::linkify(QStringLiteral("hi :-BYE /-HEART")).contains(QStringLiteral("image://icon/bye/19")));
+        QVERIFY(MessageModel::linkify(QStringLiteral("hi :-BYE /-HEART")).contains(QString::fromUtf8("❤️")));
+        QVERIFY(MessageModel::linkify(QStringLiteral("hi :-BYEBYE")).contains(QStringLiteral(":-BYEBYE")));
+        {
+            const auto store = std::make_shared<QStringList>();
+            EmojiCatalog catalog(EmojiCatalog::RecentStore{[store]() { return *store; },
+                                                            [store](const QStringList& list) { *store = list; }});
+            for (const QVariant& section : catalog.sections()) {
+                if (section.toMap().value(QStringLiteral("id")).toString() != QLatin1String("zalo")) continue;
+                for (const QVariant& item : section.toMap().value(QStringLiteral("items")).toList()) {
+                    const QString code = item.toMap().value(QStringLiteral("insert")).toString();
+                    QVERIFY2(MessageModel::jumboEmojiSizeFor(code) == 44, qPrintable(code));
+                }
+            }
+        }
+        QCOMPARE(MessageModel::jumboEmojiSizeFor(QStringLiteral(":))")), 44);
+        QCOMPARE(MessageModel::jumboEmojiSizeFor(QStringLiteral(":)) :v")), 36);
+        QVERIFY(MessageModel::linkify(QStringLiteral("hi :))) ok")).contains(QString::fromUtf8("😆")));
+        QVERIFY(MessageModel::linkify(QStringLiteral("hi =)) ok")).contains(QString::fromUtf8("🤣")));
+
+        const QString mixed = MessageModel::linkify(
+            QStringLiteral("Xin chao 123 😄 ❤️ 👍🏽 🇻🇳 👨‍👩‍👧‍👦 1️⃣ 12:30"));
+        QVERIFY(mixed.contains(QStringLiteral("<span style=\"font-size:19px;\">😄</span>")));
+        QVERIFY(mixed.contains(QStringLiteral("<span style=\"font-size:19px;\">❤️</span>")));
+        QVERIFY(mixed.contains(QStringLiteral("<span style=\"font-size:19px;\">👍🏽</span>")));
+        QVERIFY(mixed.contains(QStringLiteral("<span style=\"font-size:19px;\">🇻🇳</span>")));
+        QVERIFY(mixed.contains(QStringLiteral("<span style=\"font-size:19px;\">👨‍👩‍👧‍👦</span>")));
+        QVERIFY(mixed.contains(QStringLiteral("<span style=\"font-size:19px;\">1️⃣</span>")));
+        QVERIFY(!MessageModel::linkify(QStringLiteral("Xin chào 123 12:30")).contains(QStringLiteral("font-size:")));
+
+        const QString smallStyled = MessageModel::styledHtml(
+            QStringLiteral("hi 😄 :v"), {},
+            QVariantList{QVariantMap{{"start", 0}, {"len", 8}, {"st", "f_13"}}});
+        QVERIFY(smallStyled.contains(QStringLiteral("<span style=\"font-size:16px;\">😄</span>")));
+        QVERIFY(smallStyled.contains(QStringLiteral("image://icon/pacman/16")));
+        QVERIFY(smallStyled.contains(QStringLiteral("width=\"16\" height=\"16\"")));
+
+        const QString normalStyled = MessageModel::styledHtml(
+            QStringLiteral("hi 😄 :v"), {},
+            QVariantList{QVariantMap{{"start", 0}, {"len", 8}, {"st", "b"}}});
+        QVERIFY(normalStyled.contains(QStringLiteral("<span style=\"font-size:19px;\">😄</span>")));
+        QVERIFY(normalStyled.contains(QStringLiteral("image://icon/pacman/19")));
+        QVERIFY(normalStyled.contains(QStringLiteral("width=\"19\" height=\"19\"")));
+
+        const QString largeStyled = MessageModel::styledHtml(
+            QStringLiteral("hi 😄 :v"), {},
+            QVariantList{QVariantMap{{"start", 0}, {"len", 8}, {"st", "f_18"}}});
+        QVERIFY(largeStyled.contains(QStringLiteral("<span style=\"font-size:23px;\">😄</span>")));
+        QVERIFY(largeStyled.contains(QStringLiteral("image://icon/pacman/23")));
+        QVERIFY(largeStyled.contains(QStringLiteral("width=\"23\" height=\"23\"")));
+
+        const QString giantStyled = MessageModel::styledHtml(
+            QStringLiteral("hi 😄 :v"), {},
+            QVariantList{QVariantMap{{"start", 0}, {"len", 8}, {"st", "f_20"}}});
+        QVERIFY(giantStyled.contains(QStringLiteral("<span style=\"font-size:24px;\">")));
+        QVERIFY(giantStyled.contains(QStringLiteral("<span style=\"font-size:30px;\">😄</span>")));
+        QVERIFY(giantStyled.contains(QStringLiteral("image://icon/pacman/30")));
+        QVERIFY(giantStyled.contains(QStringLiteral("width=\"30\" height=\"30\"")));
+
+        QCOMPARE(MessageModel::jumboEmojiSizeFor(QStringLiteral("😄")), 44);
+        QCOMPARE(MessageModel::jumboEmojiSizeFor(QStringLiteral(":v")), 44);
+        QCOMPARE(MessageModel::jumboEmojiSizeFor(QStringLiteral(" 😄 :v ")), 36);
+        QCOMPARE(MessageModel::jumboEmojiSizeFor(QStringLiteral("😄 ❤️ :v")), 32);
+        QCOMPARE(MessageModel::jumboEmojiSizeFor(QStringLiteral("👨‍👩‍👧‍👦 🇻🇳 👍🏽")), 32);
+        QCOMPARE(MessageModel::jumboEmojiSizeFor(QStringLiteral("😄 ❤️ 👍 :v")), 0);
+        QCOMPARE(MessageModel::jumboEmojiSizeFor(QStringLiteral("hi :v")), 0);
+        QCOMPARE(MessageModel::jumboEmojiSizeFor(QStringLiteral("123")), 0);
+
+        MessageModel jm;
+        jm.loadConversation(QStringLiteral("c-jumbo"));
+        MessageItem j1; j1.id = QStringLiteral("j1"); j1.ts = 1; j1.text = QStringLiteral(":v");
+        MessageItem j2; j2.id = QStringLiteral("j2"); j2.ts = 2; j2.text = QStringLiteral("😄 ❤️");
+        MessageItem j3; j3.id = QStringLiteral("j3"); j3.ts = 3; j3.text = QStringLiteral("😄 ❤️ :v");
+        MessageItem jQuoted; jQuoted.id = QStringLiteral("jq"); jQuoted.ts = 4; jQuoted.text = QStringLiteral("😄"); jQuoted.quoteText = QStringLiteral("ref");
+        MessageItem jMent; jMent.id = QStringLiteral("jm"); jMent.ts = 5; jMent.text = QStringLiteral("😄");
+        jMent.mentions.append({QStringLiteral("u1"), 0, 1});
+        MessageItem jStyled; jStyled.id = QStringLiteral("js"); jStyled.ts = 6; jStyled.text = QStringLiteral("😄");
+        jStyled.extra.insert(QStringLiteral("styles"), QVariantList{QVariantMap{{"start", 0}, {"len", 2}, {"st", "b"}}});
+        jm.mergeMessages(QStringLiteral("c-jumbo"), {j1, j2, j3, jQuoted, jMent, jStyled});
+
+        QCOMPARE(jm.data(jm.index(0), MessageModel::JumboEmojiSizeRole).toInt(), 44);
+        QVERIFY(jm.data(jm.index(0), MessageModel::RichTextRole).toString().contains(QStringLiteral("image://icon/pacman/44")));
+        QVERIFY(jm.data(jm.index(0), MessageModel::RichTextRole).toString().contains(QStringLiteral("width=\"44\" height=\"44\"")));
+        QCOMPARE(jm.data(jm.index(1), MessageModel::JumboEmojiSizeRole).toInt(), 36);
+        QVERIFY(jm.data(jm.index(1), MessageModel::RichTextRole).toString().contains(QStringLiteral("font-size:36px;")));
+        QCOMPARE(jm.data(jm.index(2), MessageModel::JumboEmojiSizeRole).toInt(), 32);
+        QVERIFY(jm.data(jm.index(2), MessageModel::RichTextRole).toString().contains(QStringLiteral("image://icon/pacman/32")));
+        QVERIFY(jm.data(jm.index(2), MessageModel::RichTextRole).toString().contains(QStringLiteral("width=\"32\" height=\"32\"")));
+        QCOMPARE(jm.data(jm.index(3), MessageModel::JumboEmojiSizeRole).toInt(), 0);
+        QCOMPARE(jm.data(jm.index(4), MessageModel::JumboEmojiSizeRole).toInt(), 0);
+        QCOMPARE(jm.data(jm.index(5), MessageModel::JumboEmojiSizeRole).toInt(), 0);
+
+        jm.markRecalled(QStringLiteral("c-jumbo"), QStringLiteral("j1"), QStringLiteral("Recalled"));
+        QCOMPARE(jm.data(jm.index(0), MessageModel::JumboEmojiSizeRole).toInt(), 0);
+
+        const QString scaledLink = MessageModel::linkify(QStringLiteral("hi 😄 :v"), 1.25);
+        QVERIFY(scaledLink.contains(QStringLiteral("<span style=\"font-size:24px;\">😄</span>")));
+        QVERIFY(scaledLink.contains(QStringLiteral("image://icon/pacman/24")));
+        QVERIFY(scaledLink.contains(QStringLiteral("width=\"24\" height=\"24\"")));
+
+        const QString scaledSmall = MessageModel::styledHtml(
+            QStringLiteral("hi 😄 :v"), {},
+            QVariantList{QVariantMap{{"start", 0}, {"len", 8}, {"st", "f_13"}}}, 1.25);
+        QVERIFY(scaledSmall.contains(QStringLiteral("<span style=\"font-size:20px;\">😄</span>")));
+        QVERIFY(scaledSmall.contains(QStringLiteral("image://icon/pacman/20")));
+
+        QCOMPARE(MessageModel::jumboEmojiSizeFor(QStringLiteral("😄 ❤️ :v"), 0.94), 30);
+
+        MessageModel scaledModel;
+        scaledModel.loadConversation(QStringLiteral("c-scale"));
+        MessageItem sj1; sj1.id = QStringLiteral("sj1"); sj1.ts = 1; sj1.text = QStringLiteral(":v");
+        MessageItem sj2; sj2.id = QStringLiteral("sj2"); sj2.ts = 2; sj2.text = QStringLiteral("😄");
+        scaledModel.mergeMessages(QStringLiteral("c-scale"), {sj1, sj2});
+        QCOMPARE(scaledModel.data(scaledModel.index(0), MessageModel::JumboEmojiSizeRole).toInt(), 44);
+        QCOMPARE(scaledModel.data(scaledModel.index(1), MessageModel::JumboEmojiSizeRole).toInt(), 44);
+        QVERIFY(scaledModel.data(scaledModel.index(0), MessageModel::RichTextRole).toString().contains(QStringLiteral("image://icon/pacman/44")));
+
+        QSignalSpy scaleSpy(&scaledModel, &QAbstractItemModel::dataChanged);
+        scaledModel.setUiScale(1.25);
+        QCOMPARE(scaleSpy.count(), 1);
+        const QList<int> roles = scaleSpy.first().at(2).value<QList<int>>();
+        QVERIFY(roles.contains(MessageModel::RichTextRole));
+        QVERIFY(roles.contains(MessageModel::JumboEmojiSizeRole));
+        QCOMPARE(scaledModel.data(scaledModel.index(1), MessageModel::JumboEmojiSizeRole).toInt(), 55);
+        QVERIFY(scaledModel.data(scaledModel.index(0), MessageModel::RichTextRole).toString().contains(QStringLiteral("image://icon/pacman/55")));
+        QVERIFY(scaledModel.data(scaledModel.index(0), MessageModel::RichTextRole).toString().contains(QStringLiteral("width=\"55\" height=\"55\"")));
+
+        scaledModel.setUiScale(1.0);
+        QCOMPARE(scaledModel.data(scaledModel.index(1), MessageModel::JumboEmojiSizeRole).toInt(), 44);
+        QVERIFY(scaledModel.data(scaledModel.index(0), MessageModel::RichTextRole).toString().contains(QStringLiteral("image://icon/pacman/44")));
+    }
+
+    void testSharedOriginReachesExtraAndSurvivesConfirm() {
+        MessageModel model;
+        model.loadConversation("c-share");
+        MessageItem local;
+        local.id = "local-share-1";
+        local.cliMsgId = "7001";
+        local.ts = 1700000000000;
+        local.isMine = true;
+        local.senderId = "u-me";
+        local.status = "sending";
+        local.messageType = "text";
+        local.text = "hello";
+        model.mergeMessages("c-share", {local});
+        const QVariantMap origin{{"sharedConvId", "c-src"}, {"sharedMsgId", "m-src"}, {"sharedName", "Me"}};
+        model.setSharedOrigin("srv-share-1", origin);
+        model.confirmMessage("c-share", "local-share-1", "srv-share-1");
+        QCOMPARE(model.rowCount(), 1);
+        const QVariantMap extra = model.data(model.index(0), MessageModel::ExtraRole).toMap();
+        QCOMPARE(extra.value("sharedMsgId").toString(), QStringLiteral("m-src"));
+        QCOMPARE(extra.value("sharedConvId").toString(), QStringLiteral("c-src"));
+        model.setSharedOrigin("srv-share-1", {});
+        QVERIFY(!model.data(model.index(0), MessageModel::ExtraRole).toMap().contains("sharedMsgId"));
+    }
+
+    void testSpecialConversationMessagesKeepCopyForwardAndMenu() {
+        MessageItem link;
+        link.id = "srv-link";
+        link.messageType = "link";
+        link.extra = {{"template", true}};
+        const int linkActions = MessageModel::actionsFor(link);
+        QVERIFY(linkActions & MessageModel::ActionCopy);
+        QVERIFY(linkActions & MessageModel::ActionForward);
+        QVERIFY(linkActions & MessageModel::ActionMenu);
+        QVERIFY(!(linkActions & MessageModel::ActionReact));
+
+        MessageItem bank;
+        bank.id = "srv-bank";
+        bank.messageType = "bankcard";
+        QVERIFY(MessageModel::actionsFor(bank) & MessageModel::ActionForward);
+
+        MessageItem card;
+        card.id = "srv-card";
+        card.messageType = "card";
+        QVERIFY(MessageModel::actionsFor(card) & MessageModel::ActionForward);
+
+        MessageItem sticker;
+        sticker.id = "srv-sticker";
+        sticker.messageType = "sticker";
+        QVERIFY(!(MessageModel::actionsFor(sticker) & MessageModel::ActionForward));
+        sticker.extra = {{"sticker", QVariantMap{{"id", 42}, {"cateId", 7}, {"type", 1}}}};
+        QVERIFY(MessageModel::actionsFor(sticker) & MessageModel::ActionForward);
+
+        MessageItem echo = sticker;
+        echo.id = "local-1-1";
+        QVERIFY(!(MessageModel::actionsFor(echo) & MessageModel::ActionForward));
+    }
+
+    void testOfficialAndStrangerConversationClassification() {
+        ConversationModel convs;
+        convs.setFriendContext({QStringLiteral("f1")}, {QStringLiteral("oa1")}, QStringLiteral("me"), true);
+        ConversationItem buddy; buddy.id = "f1"; buddy.name = QStringLiteral("Fixture Friend");
+        ConversationItem oa; oa.id = "oa1"; oa.name = QStringLiteral("Fixture Shop");
+        ConversationItem stranger; stranger.id = "s1"; stranger.name = QStringLiteral("Fixture Stranger");
+        ConversationItem group; group.id = "g1"; group.name = QStringLiteral("Fixture Group"); group.isGroup = true;
+        convs.setConversations({buddy, oa, stranger, group});
+        QVERIFY(convs.isOfficialConversation(oa));
+        QVERIFY(!convs.isOfficialConversation(stranger));
+        QVERIFY(convs.isStrangerConversation(stranger));
+        QVERIFY(!convs.isStrangerConversation(buddy));
+        QVERIFY(!convs.isStrangerConversation(oa));
+        QVERIFY(!convs.isStrangerConversation(group));
+    }
+
+    void testVariantRowModelExposesTypedRoles() {
+        using Zalos::Core::Models::VariantRowModel;
+        VariantRowModel model;
+        QSignalSpy resets(&model, &QAbstractItemModel::modelReset);
+        model.setRows({
+            QVariantMap{{"id", 7}, {"title", "Alpha"}, {"startTime", 1.5}, {"done", true}},
+            QVariantMap{{"id", 8}, {"title", QVariant()}, {"done", false}},
+        });
+        QCOMPARE(resets.count(), 1);
+        QCOMPARE(model.count(), 2);
+        const QHash<int, QByteArray> names = model.roleNames();
+        QCOMPARE(names.size(), 4);
+        int titleRole = -1;
+        int startRole = -1;
+        for (auto it = names.cbegin(); it != names.cend(); ++it) {
+            if (it.value() == "title") titleRole = it.key();
+            if (it.value() == "startTime") startRole = it.key();
+        }
+        QVERIFY(titleRole >= 0 && startRole >= 0);
+        QCOMPARE(model.data(model.index(0, 0), titleRole).toString(), QStringLiteral("Alpha"));
+        QCOMPARE(model.data(model.index(1, 0), titleRole).toString(), QString());
+        QCOMPARE(model.data(model.index(1, 0), startRole).toDouble(), 0.0);
+        QVERIFY(model.data(model.index(1, 0), titleRole).typeId() == QMetaType::QString);
+    }
+
+    void testMessageExtraCardPropertiesReadSource() {
+        using Zalos::Core::Views::MessageExtraView;
+        MessageExtraView view;
+        view.setSource(QVariantMap{{"missed", true}, {"duration", "3:00"}, {"hasCoords", true}, {"lat", 10.5},
+                                   {"binBank", 970436}, {"accountNumber", "0123"}, {"official", false}, {"durationMs", 4500}});
+        QVERIFY(view.callMissed());
+        QVERIFY(!view.callVideo());
+        QCOMPARE(view.callDuration(), QStringLiteral("3:00"));
+        QCOMPARE(view.bankBin(), 970436);
+        QCOMPARE(view.bankAccount(), QStringLiteral("0123"));
+        QCOMPARE(view.lat(), 10.5);
+        QCOMPARE(view.lng(), 0.0);
+        QCOMPARE(view.voiceDurationMs(), 4500.0);
+        QVERIFY(!view.contactOfficial());
+        view.setSource(QVariant());
+        QVERIFY(!view.callMissed());
+        QCOMPARE(view.callDuration(), QString());
+    }
+
+    void testGifCommandMatchesOnlyAtMessageStart() {
+        Zalos::Core::Views::ChatSuggestView view;
+        QVERIFY(view.gifMatch("@gif"));
+        QVERIFY(view.gifMatch("@GIF cat"));
+        QCOMPARE(view.gifQuery("@gif  happy   cat "), QStringLiteral("happy cat"));
+        QCOMPARE(view.gifQuery("@gif"), QString());
+        QVERIFY(!view.gifMatch("@gifts"));
+        QVERIFY(!view.gifMatch("hi @gif cat"));
+        QVERIFY(!view.gifMatch("@gif cat\nmore"));
+    }
+
+    void testGroupSeenRecording() {
+        MessageModel model;
+        model.loadConversation("g-1");
+        MessageItem m;
+        m.id = "msg-101";
+        m.text = "Hello group";
+        m.ts = 1000;
+        m.isMine = true;
+        m.status = "sent";
+        model.mergeMessages("g-1", {m});
+
+        QCOMPARE(model.data(model.index(0), MessageModel::SeenUidsRole).toStringList().size(), 0);
+        QCOMPARE(model.data(model.index(0), MessageModel::StatusRole).toString(), QString("sent"));
+
+        model.recordGroupSeen("g-1", "msg-101", "user-2");
+        model.recordGroupSeen("g-1", "msg-101", "user-3");
+        model.recordGroupSeen("g-1", "msg-101", "user-2");
+
+        const QStringList seen = model.data(model.index(0), MessageModel::SeenUidsRole).toStringList();
+        QCOMPARE(seen.size(), 2);
+        QCOMPARE(seen.at(0), QString("user-2"));
+        QCOMPARE(seen.at(1), QString("user-3"));
+        QCOMPARE(model.data(model.index(0), MessageModel::StatusRole).toString(), QString("seen"));
+    }
+
+    void testReadPointsAndConversationActions() {
+        MessageModel msgs;
+        MessageItem mine; mine.id = "100"; mine.isMine = true; mine.ts = 1;
+        MessageItem in1; in1.id = "101"; in1.ts = 2;
+        MessageItem in2; in2.id = "102"; in2.ts = 3;
+        msgs.mergeMessages("t", {mine, in1, in2});
+        QCOMPARE(msgs.countIncomingAfter("t", "100"), 2);
+        QCOMPARE(msgs.countIncomingAfter("t", "101"), 1);
+        QCOMPARE(msgs.countIncomingAfter("t", "102"), 0);
+
+        ConversationModel convs;
+        ConversationItem c; c.id = "t";
+        convs.setConversations({c});
+        convs.setUnreadCount("t", 2);
+        QCOMPARE(convs.totalUnreadCount(), 2);
+        convs.removeConversation("t");
+        QCOMPARE(convs.rowCount(), 0);
+        QCOMPARE(convs.totalUnreadCount(), 0);
+
+        msgs.clearThread("t");
+        QCOMPARE(msgs.threadSize("t"), 0);
+    }
+
+    void testAllUnreadMutedFollowsMuting() {
+        ConversationModel convs;
+        ConversationItem a; a.id = "a";
+        ConversationItem b; b.id = "b";
+        convs.setConversations({a, b});
+        QVERIFY(!convs.allUnreadMuted());
+        convs.setUnreadCount("a", 1);
+        QVERIFY(!convs.allUnreadMuted());
+        convs.setMuted("a", true);
+        QVERIFY(convs.allUnreadMuted());
+        convs.setUnreadCount("b", 1);
+        QVERIFY(!convs.allUnreadMuted());
+        convs.setMuted("b", true);
+        QVERIFY(convs.allUnreadMuted());
+        convs.clearUnread("a");
+        convs.clearUnread("b");
+        QVERIFY(!convs.allUnreadMuted());
+    }
+
+    void testQuoteRoles() {
+        MessageModel model;
+        model.loadConversation("t");
+        MessageItem m; m.id = "1"; m.text = "reply"; m.quoteMsgId = "0"; m.quoteSender = "Fixture"; m.quoteText = "orig";
+        model.mergeMessages("t", {m});
+        QCOMPARE(model.data(model.index(0), MessageModel::QuoteTextRole).toString(), QString("orig"));
+        QCOMPARE(model.data(model.index(0), MessageModel::QuoteSenderRole).toString(), QString("Fixture"));
+    }
+
+    void testMessageActionsFollowMessageType() {
+        constexpr int React = MessageModel::ActionReact;
+        constexpr int Reply = MessageModel::ActionReply;
+        constexpr int Forward = MessageModel::ActionForward;
+        constexpr int Copy = MessageModel::ActionCopy;
+        constexpr int Menu = MessageModel::ActionMenu;
+        auto actions = [](const QString& type, const QString& id = QStringLiteral("1"), const QVariantMap& extra = {}) {
+            MessageItem m;
+            m.id = id;
+            m.messageType = type;
+            m.extra = extra;
+            return MessageModel::actionsFor(m);
+        };
+        QCOMPARE(actions("text"), React | Reply | Forward | Copy | Menu);
+        QCOMPARE(actions("image"), React | Reply | Forward | Copy | Menu);
+        QCOMPARE(actions("video"), React | Reply | Forward | Copy | Menu);
+        QCOMPARE(actions("file"), React | Reply | Forward | Menu);
+        QCOMPARE(actions("link"), React | Reply | Forward | Copy | Menu);
+        QCOMPARE(actions("location"), Reply | Forward | Menu);
+        QCOMPARE(actions("sticker"), Reply | Menu);
+        QCOMPARE(actions("voice"), Reply | Menu);
+        QCOMPARE(actions("card"), Reply | Forward | Menu);
+        QCOMPARE(actions("bankcard"), int(Forward | Menu));
+        for (const char* none : {"system", "ecard", "poll", "unknown"})
+            QCOMPARE(actions(QString::fromLatin1(none)), 0);
+        QCOMPARE(actions("call"), int(Menu));
+        QCOMPARE(actions("call", "local-call-1"), int(Menu));
+        QCOMPARE(actions("link", "1", {{"template", true}}), Forward | Copy | Menu);
+        QCOMPARE(actions("text", "local-1-1"), Copy | Menu);
+        QCOMPARE(actions("sticker", "local-1-1"), int(Menu));
+        QCOMPARE(actions("text", QString()), Copy | Menu);
+        QCOMPARE(actions("image", "1700000000000_u1_u2"), Copy | Menu);
+        QVERIFY(!MessageModel::isServerId("1700000000000_u1_u2"));
+        QVERIFY(MessageModel::isServerId("1700000000000"));
+
+        MessageModel model;
+        model.loadConversation("t");
+        MessageItem call; call.id = "c1"; call.messageType = "call"; call.text = "Fixture call";
+        MessageItem text; text.id = "t1"; text.messageType = "text"; text.text = "hello";
+        text.extra.insert(QStringLiteral("styles"), QVariantList{QVariantMap{{"start", 0}, {"len", 5}, {"st", "b"}}});
+        model.mergeMessages("t", {call, text});
+        const QModelIndex callIdx = model.index(model.rowOfMessage("c1"));
+        const QModelIndex textIdx = model.index(model.rowOfMessage("t1"));
+        QCOMPARE(model.data(callIdx, MessageModel::CanReactRole).toBool(), false);
+        QCOMPARE(model.data(callIdx, MessageModel::HasMenuRole).toBool(), true);
+        QCOMPARE(model.data(textIdx, MessageModel::CanReactRole).toBool(), true);
+        QCOMPARE(model.data(textIdx, MessageModel::CanForwardRole).toBool(), true);
+        QCOMPARE(model.getMessageById("c1").value("hasMenu").toBool(), true);
+        QCOMPARE(model.getMessageById("t1").value("canReply").toBool(), true);
+        QVERIFY(model.roleNames().values().contains("canReact"));
+
+        QSignalSpy changed(&model, &QAbstractItemModel::dataChanged);
+        model.markRecalled("t", "t1", "recalled");
+        QCOMPARE(model.data(textIdx, MessageModel::CanReactRole).toBool(), false);
+        QCOMPARE(model.data(textIdx, MessageModel::HasMenuRole).toBool(), false);
+        bool reactRoleChanged = false;
+        bool displayRoleChanged = false;
+        bool extraRoleChanged = false;
+        for (const QList<QVariant>& args : changed) {
+            const QList<int> roles = args.at(2).value<QList<int>>();
+            reactRoleChanged = reactRoleChanged || roles.contains(MessageModel::CanReactRole);
+            displayRoleChanged = displayRoleChanged || roles.contains(MessageModel::DisplayTextRole);
+            extraRoleChanged = extraRoleChanged || roles.contains(MessageModel::ExtraRole);
+        }
+        QVERIFY(reactRoleChanged);
+        QVERIFY(displayRoleChanged);
+        QVERIFY(extraRoleChanged);
+        const QVariantMap extraAfter = model.data(textIdx, MessageModel::ExtraRole).toMap();
+        QVERIFY(!extraAfter.contains(QStringLiteral("styles")));
+        QCOMPARE(extraAfter.value(QStringLiteral("recall")).toString(), QStringLiteral("undo"));
+    }
+
+    void testReplyStepSkipsMessagesWithoutReply() {
+        MessageModel model;
+        model.loadConversation("r");
+        auto item = [](const char* id, const char* type, qint64 ts) {
+            MessageItem m;
+            m.id = QString::fromLatin1(id);
+            m.messageType = QString::fromLatin1(type);
+            m.text = QStringLiteral("fixture");
+            m.ts = ts;
+            return m;
+        };
+        model.mergeMessages("r", {item("101", "text", 1000), item("102", "call", 2000), item("103", "sticker", 3000),
+                                  item("local-1-1", "text", 4000), item("104", "system", 5000)});
+        QCOMPARE(model.replyStep(QString(), -1), QStringLiteral("103"));
+        QCOMPARE(model.replyStep(QStringLiteral("103"), -1), QStringLiteral("101"));
+        QCOMPARE(model.replyStep(QStringLiteral("101"), -1), QString());
+        QCOMPARE(model.replyStep(QStringLiteral("101"), 1), QStringLiteral("103"));
+        QCOMPARE(model.replyStep(QStringLiteral("103"), 1), QString());
+        QCOMPARE(model.replyStep(QString(), 1), QString());
+        QCOMPARE(model.replyStep(QStringLiteral("missing"), -1), QStringLiteral("103"));
+        QCOMPARE(model.replyStep(QStringLiteral("101"), 0), QString());
+        model.markRecalled("r", "103", "recalled");
+        QCOMPARE(model.replyStep(QString(), -1), QStringLiteral("101"));
+    }
+
+    void testEncryptedPayloadDetection() {
+        using Zalos::Core::Models::isEncryptedPayload;
+        QByteArray ratchet(48, '\x11');
+        ratchet[0] = '\x00';
+        ratchet[1] = '\x33';
+        ratchet[2] = '\x0a';
+        ratchet[3] = '\x21';
+        QVERIFY(isEncryptedPayload(QString::fromLatin1(ratchet.toBase64())));
+        QByteArray preKey(64, '\x22');
+        preKey[0] = '\x01';
+        preKey[1] = '\x33';
+        preKey[2] = '\x08';
+        QVERIFY(isEncryptedPayload(QString::fromLatin1(preKey.toBase64())));
+        QByteArray shortPreKey(48, '\x22');
+        shortPreKey[0] = '\x01';
+        shortPreKey[1] = '\x33';
+        shortPreKey[2] = '\x08';
+        QVERIFY(!isEncryptedPayload(QString::fromLatin1(shortPreKey.toBase64())));
+        QByteArray wrongVersion = ratchet;
+        wrongVersion[0] = '\x04';
+        QVERIFY(!isEncryptedPayload(QString::fromLatin1(wrongVersion.toBase64())));
+        QVERIFY(!isEncryptedPayload(QStringLiteral("thấy khách than quá kk")));
+        QVERIFY(!isEncryptedPayload(QStringLiteral("https://fixture.example/some/very/long/path/without/spaces")));
+        QVERIFY(!isEncryptedPayload(QString(64, QLatin1Char('A'))));
+        QVERIFY(!isEncryptedPayload(QString::fromLatin1(ratchet.toBase64()).replace(10, 1, QLatin1Char('='))));
+        QVERIFY(!isEncryptedPayload(QString()));
+    }
+
+    void testDeadRolesStayUnexposed() {
+        MessageModel model;
+        const QList<QByteArray> names = model.roleNames().values();
+        QVERIFY(!names.contains("isE2EE"));
+        QVERIFY(!names.contains("canCopy"));
+        model.loadConversation("t");
+        MessageItem m; m.id = "1"; m.text = "fixture"; m.ts = 1;
+        model.mergeMessages("t", {m});
+        QCOMPARE(model.getMessageById("1").value("canCopy").toBool(), true);
+    }
+
+    void testServerCopyAfterConfirmMovesOwnMessageDown() {
+        MessageModel model;
+        const QString conv = QStringLiteral("t");
+        const qint64 base = runBaseMs();
+        model.loadConversation(conv);
+        MessageItem local = ownLocal(QStringLiteral("701"), base);
+        local.mentions.append({QStringLiteral("u-peer"), 0, 3});
+        local.extra.insert(QStringLiteral("styles"), QVariantList{QVariantMap{{"start", 0}, {"len", 3}, {"st", "b"}}});
+        model.mergeMessages(conv, {peerMessage(QStringLiteral("101"), base)});
+        model.mergeMessages(conv, {local});
+        model.mergeMessages(conv, {peerMessage(QStringLiteral("102"), base + 2000)});
+        QCOMPARE(threadIds(model, conv), QStringLiteral("101,local-701,102"));
+        model.confirmMessage(conv, QStringLiteral("local-701"), QStringLiteral("201"));
+        model.setStatus(conv, QStringLiteral("201"), QStringLiteral("seen"));
+        model.setReaction(conv, QStringLiteral("201"), QStringLiteral("fixture-reaction"));
+
+        QSignalSpy resets(&model, &QAbstractItemModel::modelReset);
+        QSignalSpy moves(&model, &QAbstractItemModel::rowsMoved);
+        model.mergeMessages(conv, {ownServerCopy(QStringLiteral("201"), QStringLiteral("701"), base + 5000)});
+        QCOMPARE(threadIds(model, conv), QStringLiteral("101,102,201"));
+        QCOMPARE(resets.count(), 0);
+        QCOMPARE(moves.count(), 1);
+        QCOMPARE(model.rowOfMessage(QStringLiteral("201")), 2);
+        const MessageItem settled = model.message(conv, QStringLiteral("201"));
+        QCOMPARE(settled.ts, base + 5000);
+        QCOMPARE(settled.timeStr, QStringLiteral("srv-201"));
+        QCOMPARE(settled.status, QStringLiteral("seen"));
+        QCOMPARE(settled.reaction, QStringLiteral("fixture-reaction"));
+        QCOMPARE(settled.mentions.size(), 1);
+        QCOMPARE(settled.extra.value(QStringLiteral("styles")).toList().size(), 1);
+        QVERIFY(model.data(model.index(2), MessageModel::ShowStatusRole).toBool());
+        QVERIFY(!model.data(model.index(1), MessageModel::ShowStatusRole).toBool());
+    }
+
+    void testServerCopyAfterConfirmMovesOwnMessageUp() {
+        MessageModel model;
+        const QString conv = QStringLiteral("t");
+        const qint64 base = runBaseMs();
+        const qint64 day = 86400000;
+        model.loadConversation(conv);
+        model.mergeMessages(conv, {peerMessage(QStringLiteral("101"), base), peerMessage(QStringLiteral("102"), base + 10000)});
+        model.setUnreadMarker(conv, 1);
+        QCOMPARE(model.unreadMarkerRow(), 1);
+        model.mergeMessages(conv, {ownLocal(QStringLiteral("701"), base + day)});
+        model.mergeMessages(conv, {ownLocal(QStringLiteral("702"), base + day + 1)});
+        QVERIFY(model.data(model.index(2), MessageModel::DateSeparatorRole).toBool());
+        model.confirmMessage(conv, QStringLiteral("local-701"), QStringLiteral("201"));
+        model.confirmMessage(conv, QStringLiteral("local-702"), QStringLiteral("202"));
+
+        QSignalSpy resets(&model, &QAbstractItemModel::modelReset);
+        QSignalSpy moves(&model, &QAbstractItemModel::rowsMoved);
+        model.mergeMessages(conv, {ownServerCopy(QStringLiteral("201"), QStringLiteral("701"), base + 5000)});
+        QCOMPARE(threadIds(model, conv), QStringLiteral("101,201,102,202"));
+        QCOMPARE(moves.count(), 1);
+        QCOMPARE(model.unreadMarkerRow(), 2);
+        QVERIFY(!model.data(model.index(1), MessageModel::DateSeparatorRole).toBool());
+        QVERIFY(model.data(model.index(3), MessageModel::DateSeparatorRole).toBool());
+
+        QSignalSpy changed(&model, &QAbstractItemModel::dataChanged);
+        model.mergeMessages(conv, {ownServerCopy(QStringLiteral("202"), QStringLiteral("702"), base + 12000)});
+        QCOMPARE(threadIds(model, conv), QStringLiteral("101,201,102,202"));
+        QCOMPARE(moves.count(), 1);
+        QCOMPARE(resets.count(), 0);
+        QVERIFY(!model.data(model.index(3), MessageModel::DateSeparatorRole).toBool());
+        QVERIFY(model.data(model.index(3), MessageModel::ShowStatusRole).toBool());
+        bool separatorNotified = false;
+        for (const QList<QVariant>& args : std::as_const(changed)) {
+            if (args.at(1).toModelIndex().row() >= 3
+                && args.at(2).value<QList<int>>().contains(int(MessageModel::DateSeparatorRole))) separatorNotified = true;
+        }
+        QVERIFY(separatorNotified);
+    }
+
+    void testServerCopyBeforeConfirmReordersOnce() {
+        for (const qint64 offset : {qint64(-3000), qint64(5000)}) {
+            MessageModel model;
+            const QString conv = QStringLiteral("t");
+            const qint64 base = runBaseMs();
+            model.loadConversation(conv);
+            model.mergeMessages(conv, {peerMessage(QStringLiteral("101"), base - 10000)});
+            model.mergeMessages(conv, {peerMessage(QStringLiteral("102"), base)});
+            model.mergeMessages(conv, {ownLocal(QStringLiteral("701"), base)});
+            model.mergeMessages(conv, {peerMessage(QStringLiteral("103"), base + 2000)});
+            model.mergeMessages(conv, {ownServerCopy(QStringLiteral("201"), QStringLiteral("701"), base + offset)});
+            const QString expected = offset < 0 ? QStringLiteral("101,201,102,103") : QStringLiteral("101,102,103,201");
+            QCOMPARE(threadIds(model, conv), expected);
+            model.confirmMessage(conv, QStringLiteral("local-701"), QStringLiteral("201"));
+            QCOMPARE(threadIds(model, conv), expected);
+            QCOMPARE(model.message(conv, QStringLiteral("201")).ts, base + offset);
+        }
+    }
+
+    void testServerCopyReordersInactiveThread() {
+        const QString conv = QStringLiteral("c-idle");
+        const qint64 base = runBaseMs();
+        for (const bool confirmFirst : {true, false}) {
+            MessageModel model;
+            model.loadConversation(QStringLiteral("c-open"));
+            model.mergeMessages(conv, {peerMessage(QStringLiteral("101"), base), ownLocal(QStringLiteral("701"), base),
+                                       peerMessage(QStringLiteral("102"), base + 2000)});
+            if (confirmFirst) model.confirmMessage(conv, QStringLiteral("local-701"), QStringLiteral("201"));
+            model.mergeMessages(conv, {ownServerCopy(QStringLiteral("201"), QStringLiteral("701"), base + 5000)});
+            if (!confirmFirst) model.confirmMessage(conv, QStringLiteral("local-701"), QStringLiteral("201"));
+            QCOMPARE(threadIds(model, conv), QStringLiteral("101,102,201"));
+            QCOMPARE(model.message(conv, QStringLiteral("201")).ts, base + 5000);
+            model.loadConversation(conv);
+            QCOMPARE(model.rowOfMessage(QStringLiteral("201")), 2);
+        }
+    }
+
+    void testStoredCopyNeverOverridesServerTime() {
+        const QString conv = QStringLiteral("t");
+        const qint64 base = runBaseMs();
+        MessageModel model;
+        model.loadConversation(conv);
+        model.mergeMessages(conv, {peerMessage(QStringLiteral("101"), base)});
+        model.mergeMessages(conv, {ownLocal(QStringLiteral("701"), base)});
+        model.mergeMessages(conv, {peerMessage(QStringLiteral("102"), base + 2000)});
+        model.confirmMessage(conv, QStringLiteral("local-701"), QStringLiteral("201"));
+
+        MessageItem stored = ownServerCopy(QStringLiteral("201"), QStringLiteral("701"), base);
+        stored.tsOrigin = TsOrigin::Stored;
+        model.mergeMessages(conv, {stored});
+        QCOMPARE(threadIds(model, conv), QStringLiteral("101,201,102"));
+        QCOMPARE(model.message(conv, QStringLiteral("201")).tsOrigin, TsOrigin::Provisional);
+
+        model.mergeMessages(conv, {ownServerCopy(QStringLiteral("201"), QStringLiteral("701"), base + 5000)});
+        QCOMPARE(threadIds(model, conv), QStringLiteral("101,102,201"));
+        model.mergeMessages(conv, {stored});
+        QCOMPARE(threadIds(model, conv), QStringLiteral("101,102,201"));
+        QCOMPARE(model.message(conv, QStringLiteral("201")).ts, base + 5000);
+
+        MessageItem renamed = stored;
+        renamed.id = QStringLiteral("701");
+        model.mergeMessages(conv, {renamed});
+        QCOMPARE(model.rowCount(), 3);
+        QCOMPARE(model.threadOf(conv).constLast().cliMsgId, QStringLiteral("701"));
+        QCOMPARE(model.threadOf(conv).constLast().ts, base + 5000);
+
+        model.mergeMessages(conv, {ownLocal(QStringLiteral("702"), base + 5000)});
+        model.confirmMessage(conv, QStringLiteral("local-702"), QStringLiteral("202"));
+        MessageItem saved = ownServerCopy(QStringLiteral("202"), QStringLiteral("702"), base + 1000);
+        saved.tsOrigin = TsOrigin::Stored;
+        model.mergeMessages(conv, {saved});
+        QCOMPARE(model.rowOfMessage(QStringLiteral("202")), 1);
+        model.mergeMessages(conv, {ownServerCopy(QStringLiteral("202"), QStringLiteral("702"), base + 6000)});
+        QCOMPARE(model.rowOfMessage(QStringLiteral("202")), 3);
+    }
+
+    void testQuickSendsKeepOrderWhileServerCopiesArrive() {
+        const QString conv = QStringLiteral("t");
+        const qint64 base = runBaseMs();
+        for (const bool active : {true, false}) {
+            MessageModel model;
+            if (active) model.loadConversation(conv);
+            model.mergeMessages(conv, {peerMessage(QStringLiteral("101"), base)});
+            for (const QString& cli : {QStringLiteral("701"), QStringLiteral("702"), QStringLiteral("703")}) {
+                model.mergeMessages(conv, {ownLocal(cli, base)});
+            }
+            QCOMPARE(threadIds(model, conv), QStringLiteral("101,local-701,local-702,local-703"));
+            QSignalSpy resets(&model, &QAbstractItemModel::modelReset);
+            model.confirmMessage(conv, QStringLiteral("local-701"), QStringLiteral("201"));
+            model.mergeMessages(conv, {ownServerCopy(QStringLiteral("201"), QStringLiteral("701"), base + 3000)});
+            QCOMPARE(threadIds(model, conv), QStringLiteral("101,201,local-702,local-703"));
+            model.mergeMessages(conv, {ownServerCopy(QStringLiteral("202"), QStringLiteral("702"), base + 3500)});
+            QCOMPARE(threadIds(model, conv), QStringLiteral("101,201,202,local-703"));
+            model.mergeMessages(conv, {ownServerCopy(QStringLiteral("203"), QStringLiteral("703"), base + 4000)});
+            QCOMPARE(threadIds(model, conv), QStringLiteral("101,201,202,203"));
+            QCOMPARE(resets.count(), 0);
+        }
+    }
+
+    void testLateServerCopyLeavesOlderFailedMessageInPlace() {
+        const QString conv = QStringLiteral("t");
+        const qint64 base = runBaseMs();
+        MessageModel model;
+        model.loadConversation(conv);
+        model.mergeMessages(conv, {ownLocal(QStringLiteral("701"), base)});
+        model.confirmMessage(conv, QStringLiteral("local-701"), QStringLiteral("201"));
+        model.mergeMessages(conv, {peerMessage(QStringLiteral("101"), base + 1000)});
+        model.mergeMessages(conv, {ownLocal(QStringLiteral("702"), base + 2000)});
+        model.setStatus(conv, QStringLiteral("local-702"), QStringLiteral("failed"));
+        model.mergeMessages(conv, {peerMessage(QStringLiteral("102"), base + 3000)});
+        model.mergeMessages(conv, {ownServerCopy(QStringLiteral("201"), QStringLiteral("701"), base + 9000)});
+        QCOMPARE(threadIds(model, conv), QStringLiteral("101,local-702,102,201"));
+        QCOMPARE(model.message(conv, QStringLiteral("local-702")).ts, base + 2000);
+    }
+
+    void testReceiptStopsAtItsMessageWhenTimesTie() {
+        const QString conv = QStringLiteral("t");
+        const qint64 base = runBaseMs();
+        MessageModel model;
+        model.loadConversation(conv);
+        model.mergeMessages(conv, {ownLocal(QStringLiteral("701"), base)});
+        model.mergeMessages(conv, {ownLocal(QStringLiteral("702"), base)});
+        for (const QString& n : {QStringLiteral("1"), QStringLiteral("2")}) {
+            model.confirmMessage(conv, QStringLiteral("local-70") + n, QStringLiteral("20") + n);
+            model.setStatus(conv, QStringLiteral("20") + n, QStringLiteral("sent"));
+        }
+        model.mergeMessages(conv, {ownServerCopy(QStringLiteral("201"), QStringLiteral("701"), base + 3000)});
+        QCOMPARE(model.message(conv, QStringLiteral("202")).ts, base + 3000);
+        QCOMPARE(model.latestOwnMessageIdAtOrBefore(conv, base + 3000), QStringLiteral("201"));
+        model.markDeliveredUpTo(conv, QStringLiteral("201"));
+        QCOMPARE(model.message(conv, QStringLiteral("201")).status, QStringLiteral("delivered"));
+        QCOMPARE(model.message(conv, QStringLiteral("202")).status, QStringLiteral("sent"));
+    }
+
+    void testServerCopyAndNewMessageInOneBatchStaySorted() {
+        const QString conv = QStringLiteral("t");
+        const qint64 base = runBaseMs();
+        for (const bool confirmFirst : {true, false}) {
+            MessageModel model;
+            model.loadConversation(conv);
+            model.mergeMessages(conv, {peerMessage(QStringLiteral("101"), base)});
+            model.mergeMessages(conv, {ownLocal(QStringLiteral("701"), base)});
+            if (confirmFirst) model.confirmMessage(conv, QStringLiteral("local-701"), QStringLiteral("201"));
+            model.mergeMessages(conv, {peerMessage(QStringLiteral("102"), base + 2000),
+                                       ownServerCopy(QStringLiteral("201"), QStringLiteral("701"), base + 3000)});
+            QCOMPARE(threadIds(model, conv), QStringLiteral("101,102,201"));
+            QCOMPARE(model.rowOfMessage(QStringLiteral("201")), 2);
+        }
+    }
+
+    void testReplaceLastTsOnlyTouchesMatchingTime() {
+        ConversationModel model;
+        ConversationItem a; a.id = "c-a"; a.name = QStringLiteral("Fixture A"); a.lastTs = 900;
+        ConversationItem b; b.id = "c-b"; b.name = QStringLiteral("Fixture B"); b.lastTs = 500;
+        model.setConversations({a, b});
+        model.replaceLastTs("c-a", 0, 100);
+        model.replaceLastTs("c-a", 800, 100);
+        QCOMPARE(model.lastTsOf("c-a"), qint64(900));
+        model.replaceLastTs("c-a", 900, 400);
+        QCOMPARE(model.lastTsOf("c-a"), qint64(400));
+        QCOMPARE(convIdAt(model, 0), QStringLiteral("c-b"));
+        QCOMPARE(convIdAt(model, 1), QStringLiteral("c-a"));
+    }
+
+    void testTsMoveUsesRowMovesNotReset() {
+        MessageModel model;
+        model.loadConversation("t");
+        QVector<MessageItem> seed;
+        const QStringList ids{"10", "local-1", "30", "40", "50"};
+        for (int i = 0; i < ids.size(); ++i) {
+            MessageItem m; m.id = ids.at(i); m.senderId = "u-me"; m.isMine = true; m.text = "x"; m.ts = (i + 1) * 100;
+            if (m.id == "local-1") m.cliMsgId = "cli-1";
+            seed.append(m);
+        }
+        model.mergeMessages("t", seed);
+        QSignalSpy resets(&model, &QAbstractItemModel::modelReset);
+        QSignalSpy moves(&model, &QAbstractItemModel::rowsMoved);
+        MessageItem server; server.id = "60"; server.cliMsgId = "cli-1"; server.senderId = "u-me"; server.isMine = true;
+        server.text = "x"; server.ts = 600;
+        model.mergeMessages("t", {server});
+        QCOMPARE(resets.count(), 0);
+        QCOMPARE(moves.count(), 1);
+        QCOMPARE(model.messageIdAt(4), QStringLiteral("60"));
+        QCOMPARE(model.rowOfMessage("60"), 4);
+        QCOMPARE(model.rowOfMessage("cli-1"), 4);
+        QCOMPARE(model.rowOfMessage("30"), 1);
+        QCOMPARE(model.rowOfMessage("50"), 3);
+        QVERIFY(model.data(model.index(4), MessageModel::ShowStatusRole).toBool());
+        QVERIFY(!model.data(model.index(3), MessageModel::ShowStatusRole).toBool());
+
+        MessageItem early; early.id = "70"; early.cliMsgId = "cli-7"; early.senderId = "u-me"; early.isMine = true;
+        early.text = "y"; early.ts = 700;
+        model.mergeMessages("t", {early});
+        MessageItem earlyServer = early; earlyServer.id = "71"; earlyServer.ts = 50;
+        model.mergeMessages("t", {earlyServer});
+        QCOMPARE(resets.count(), 0);
+        QCOMPARE(moves.count(), 2);
+        QCOMPARE(model.messageIdAt(0), QStringLiteral("71"));
+        for (int row = 1; row < model.rowCount(); ++row) {
+            QVERIFY(model.data(model.index(row - 1), MessageModel::TimestampRole).toLongLong()
+                    <= model.data(model.index(row), MessageModel::TimestampRole).toLongLong());
+            QCOMPARE(model.rowOfMessage(model.messageIdAt(row)), row);
+        }
+    }
+
+    void testRemoveMessagesUpToRemovesPrefixWithoutReset() {
+        MessageModel model;
+        model.loadConversation("t");
+        QVector<MessageItem> seed;
+        for (const QString& id : {QStringLiteral("10"), QStringLiteral("20"), QStringLiteral("30")}) {
+            MessageItem m; m.id = id; m.text = id; m.ts = id.toLongLong();
+            seed.append(m);
+        }
+        model.mergeMessages("t", seed);
+        QSignalSpy resets(&model, &QAbstractItemModel::modelReset);
+        QSignalSpy removed(&model, &QAbstractItemModel::rowsRemoved);
+        model.removeMessagesUpTo("t", "20");
+        QCOMPARE(resets.count(), 0);
+        QCOMPARE(removed.count(), 1);
+        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(model.rowOfMessage("30"), 0);
+        model.removeMessagesUpTo("t", "5");
+        QCOMPARE(removed.count(), 1);
+        QCOMPARE(resets.count(), 0);
+    }
+
+    void testRichTextEditKeepsOtherRowsCached() {
+        MessageModel model;
+        model.loadConversation("t");
+        MessageItem a; a.id = "1"; a.text = "alpha"; a.ts = 1;
+        MessageItem b; b.id = "2"; b.text = "beta"; b.ts = 2;
+        model.mergeMessages("t", {a, b});
+        QVERIFY(model.data(model.index(0), MessageModel::RichTextRole).toString().contains("alpha"));
+        QVERIFY(model.data(model.index(1), MessageModel::RichTextRole).toString().contains("beta"));
+        model.setMessageExtra("t", "2", QStringLiteral("gamma"), {});
+        QVERIFY(model.data(model.index(1), MessageModel::RichTextRole).toString().contains("gamma"));
+        QVERIFY(model.data(model.index(0), MessageModel::RichTextRole).toString().contains("alpha"));
+        model.markRecalled("t", "1", QStringLiteral("gone"));
+        QVERIFY(model.data(model.index(0), MessageModel::RichTextRole).toString().contains("gone"));
+        QVERIFY(model.data(model.index(1), MessageModel::RichTextRole).toString().contains("gamma"));
+    }
+
+    void testPresentationRoles() {
+        MessageModel model;
+        model.loadConversation("t");
+        const qint64 day = QDateTime(QDate(2026, 11, 2), QTime(9, 0)).toMSecsSinceEpoch();
+        MessageItem a; a.id = "1"; a.senderId = "u"; a.ts = day;
+        MessageItem b; b.id = "2"; b.senderId = "u"; b.ts = day + 60000;
+        MessageItem c; c.id = "3"; c.senderId = "u"; c.ts = day + 60000 + 31 * 60000;
+        MessageItem d; d.id = "4"; d.isMine = true; d.senderId = "me"; d.ts = day + 86400000; d.status = "sent";
+        MessageItem e; e.id = "5"; e.isMine = true; e.senderId = "me"; e.ts = day + 86400000 + 1000; e.status = "seen";
+        model.mergeMessages("t", {a, b, c, d, e});
+        auto role = [&](int row, int r) { return model.data(model.index(row), r).toBool(); };
+        QVERIFY(role(0, MessageModel::FirstInGroupRole));
+        QVERIFY(!role(0, MessageModel::LastInGroupRole));
+        QVERIFY(!role(1, MessageModel::FirstInGroupRole));
+        QVERIFY(role(1, MessageModel::LastInGroupRole));
+        QVERIFY(role(2, MessageModel::FirstInGroupRole));
+        QVERIFY(role(0, MessageModel::DateSeparatorRole));
+        QVERIFY(!role(1, MessageModel::DateSeparatorRole));
+        QVERIFY(role(3, MessageModel::DateSeparatorRole));
+        QVERIFY(!role(3, MessageModel::ShowStatusRole));
+        QVERIFY(role(4, MessageModel::ShowStatusRole));
+        QVERIFY(!role(0, MessageModel::ShowStatusRole));
+    }
+
+    void testLinkifyEscapesAndLinks() {
+        const QString html = MessageModel::linkify("xem https://example.com/a?b=1, và <b>đậm</b>\nwww.example.org.");
+        QVERIFY(html.contains("<a href=\"https://example.com/a?b=1\">https://example.com/a?b=1</a>,"));
+        QVERIFY(html.contains("&lt;b&gt;đậm&lt;/b&gt;"));
+        QVERIFY(html.contains("<br>"));
+        QVERIFY(html.contains("<a href=\"https://www.example.org\">www.example.org</a>."));
+    }
+
+    void testMediaItemsForViewer() {
+        MessageModel model;
+        model.loadConversation("t");
+        MessageItem p1; p1.id = "1"; p1.ts = 1; p1.messageType = "image"; p1.mediaUrl = "file:///thumb1.png"; p1.href = "file:///full1.png";
+        MessageItem t1; t1.id = "2"; t1.ts = 2; t1.text = "hi";
+        MessageItem p2; p2.id = "3"; p2.ts = 3; p2.messageType = "image"; p2.mediaUrl = "file:///only-thumb.png";
+        MessageItem v1; v1.id = "4"; v1.ts = 4; v1.messageType = "video"; v1.mediaUrl = "file:///vthumb.png"; v1.href = "file:///clip.mp4";
+        MessageItem gone; gone.id = "5"; gone.ts = 5; gone.messageType = "image"; gone.mediaUrl = "x"; gone.isRecalled = true;
+        model.mergeMessages("t", {p1, t1, p2, v1, gone});
+        const QVariantList items = model.mediaItems();
+        QCOMPARE(items.size(), 3);
+        QCOMPARE(items.at(0).toMap().value("url").toString(), QString("file:///full1.png"));
+        QCOMPARE(items.at(0).toMap().value("isVideo").toBool(), false);
+        QCOMPARE(items.at(1).toMap().value("url").toString(), QString("file:///only-thumb.png"));
+        QCOMPARE(items.at(2).toMap().value("url").toString(), QString("file:///clip.mp4"));
+        QCOMPARE(items.at(2).toMap().value("isVideo").toBool(), true);
+    }
+
+    void testConversationModelInitial() {
+        ConversationModel model;
+        QCOMPARE(model.rowCount(), 0);
+        QCOMPARE(model.totalUnreadCount(), 0);
+
+        model.addConversation({
+            .id = "conv-1", .name = "Hội bạn", .lastMessage = "Xin chào", .timestampStr = "10:00",
+            .unreadCount = 2, .isOnline = true
+        });
+        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(model.totalUnreadCount(), 2);
+        QCOMPARE(model.conversations().size(), 1);
+        QCOMPARE(model.conversations().first().id, QStringLiteral("conv-1"));
+    }
+
+    void testConversationClearUnread() {
+        ConversationModel model;
+        model.addConversation({
+            .id = "conv-1", .name = "Hội bạn", .lastMessage = "Xin chào", .timestampStr = "10:00",
+            .unreadCount = 2, .isOnline = true
+        });
+        QCOMPARE(model.totalUnreadCount(), 2);
+        model.clearUnread("conv-1");
+        QCOMPARE(model.totalUnreadCount(), 0);
+    }
+
+    void testConversationModelViewModeDirectAndArchived() {
+        ConversationModel model;
+        ConversationItem cDirect;
+        cDirect.id = "c-direct";
+        cDirect.name = "Alice";
+        cDirect.isGroup = false;
+
+        ConversationItem cGroup;
+        cGroup.id = "c-group";
+        cGroup.name = "Work Group";
+        cGroup.isGroup = true;
+        cGroup.hasUnreadMention = false;
+
+        ConversationItem cMention;
+        cMention.id = "c-mention";
+        cMention.name = "Class Group";
+        cMention.isGroup = true;
+        cMention.hasUnreadMention = true;
+        cMention.unreadCount = 3;
+
+        ConversationItem cArchived;
+        cArchived.id = "c-archived";
+        cArchived.name = "Old Chat";
+        cArchived.isGroup = false;
+
+        model.setConversations({cDirect, cGroup, cMention, cArchived});
+        model.setArchivedThreads({"c-archived"});
+
+        model.setViewMode("normal");
+        QCOMPARE(model.rowCount(), 3);
+
+        model.setViewMode("archived");
+        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(model.data(model.index(0), ConversationModel::IdRole).toString(), "c-archived");
+
+        model.setViewMode("direct");
+        QCOMPARE(model.rowCount(), 2);
+        QSet<QString> directIds;
+        directIds.insert(model.data(model.index(0), ConversationModel::IdRole).toString());
+        directIds.insert(model.data(model.index(1), ConversationModel::IdRole).toString());
+        QVERIFY(directIds.contains("c-direct"));
+        QVERIFY(directIds.contains("c-mention"));
+        QVERIFY(!directIds.contains("c-group"));
+
+        model.setViewMode("normal");
+        QSignalSpy convResetSpy(&model, &QAbstractItemModel::modelReset);
+        QSignalSpy convDataSpy(&model, &QAbstractItemModel::dataChanged);
+        cDirect.lastMessage = QStringLiteral("Updated message");
+        cDirect.unreadCount = 4;
+        model.upsertConversation(cDirect);
+        QCOMPARE(convResetSpy.count(), 0);
+        QVERIFY(convDataSpy.count() >= 1);
+        const QList<int> changedRoles = convDataSpy.last().at(2).value<QList<int>>();
+        QVERIFY(changedRoles.contains(ConversationModel::LastMessageRole));
+        QVERIFY(changedRoles.contains(ConversationModel::UnreadCountRole));
+    }
+
+    void testMessageModelAdd() {
+        MessageModel model;
+        model.loadConversation("c-add");
+        MessageItem m;
+        m.id = "add-1";
+        m.cliMsgId = "cli-add-1";
+        m.senderId = "u-me";
+        m.text = "Xin chào từ bộ kiểm thử tự động";
+        m.isMine = true;
+        m.ts = 100;
+        model.mergeMessages("c-add", {m});
+        QCOMPARE(model.rowCount(), 1);
+
+        QModelIndex lastIdx = model.index(0);
+        QCOMPARE(model.data(lastIdx, MessageModel::TextRole).toString(), "Xin chào từ bộ kiểm thử tự động");
+        QCOMPARE(model.data(lastIdx, MessageModel::IsMineRole).toBool(), true);
+    }
+
+    void testMessageSearchAndGetById() {
+        MessageModel model;
+        MessageItem a;
+        a.id = "m1"; a.senderName = "Alice"; a.text = "Xin chào mọi người"; a.timeStr = "10:00"; a.ts = 100;
+        MessageItem b;
+        b.id = "m2"; b.senderName = "Bob"; b.text = "Hôm nay thời tiết đẹp quá"; b.timeStr = "10:01"; b.ts = 200;
+        MessageItem c;
+        c.id = "m3"; c.senderName = "Tôi"; c.text = "Hẹn gặp mọi người vào chiều nay nhé"; c.timeStr = "10:02"; c.ts = 300;
+        c.isMine = true;
+        model.mergeMessages("conv-1", {a, b, c});
+
+        model.loadConversation("conv-1");
+        QCOMPARE(model.rowCount(), 3);
+
+        QList<int> search1 = model.searchMessages("mọi người");
+        QCOMPARE(search1.size(), 2);
+        QCOMPARE(search1.at(0), 0);
+        QCOMPARE(search1.at(1), 2);
+
+        QList<int> search2 = model.searchMessages("thời tiết");
+        QCOMPARE(search2.size(), 1);
+        QCOMPARE(search2.at(0), 1);
+
+        QList<int> searchEmpty = model.searchMessages("không tồn tại");
+        QCOMPARE(searchEmpty.size(), 0);
+
+        QVariantMap item = model.getMessageById("m2");
+        QCOMPARE(item.value("id").toString(), "m2");
+        QCOMPARE(item.value("senderName").toString(), "Bob");
+        QCOMPARE(item.value("text").toString(), "Hôm nay thời tiết đẹp quá");
+    }
+
+    void testContactModelFilteringAndCounts() {
+        ContactModel model;
+        QCOMPARE(model.rowCount(), 0);
+
+        ContactItem c1{"u1", "Đới Chàn", "https://zadn.vn/ava1.jpg", true, false, 0, "friends"};
+        ContactItem c2{"u2", "Nguyễn Văn A", "https://zadn.vn/ava2.jpg", false, false, 0, "friends"};
+        ContactItem c3{"g1", "Nhóm Gia Đình", "https://zadn.vn/grp1.jpg", true, true, 5, "groups"};
+        ContactItem c4{"u3", "Người Lạ", "", false, false, 0, "invites"};
+
+        model.setContacts({c1, c2, c3, c4});
+        QCOMPARE(model.friendCount(), 2);
+        QCOMPARE(model.groupCount(), 1);
+        QCOMPARE(model.inviteCount(), 1);
+
+        QCOMPARE(model.rowCount(), 2);
+
+        QSignalSpy resetSpy(&model, &QAbstractItemModel::modelReset);
+        QSignalSpy dataSpy(&model, &QAbstractItemModel::dataChanged);
+
+        model.setSearchFilter("Đới");
+        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(model.data(model.index(0), ContactModel::NameRole).toString(), "Đới Chàn");
+        QCOMPARE(resetSpy.count(), 0);
+
+        model.setSearchFilter("");
+        QCOMPARE(model.rowCount(), 2);
+        QCOMPARE(resetSpy.count(), 0);
+
+        c2.isOnline = true;
+        model.setContacts({c1, c2, c3, c4});
+        QCOMPARE(resetSpy.count(), 0);
+        QVERIFY(dataSpy.count() >= 1);
+        const QList<int> contactRoles = dataSpy.last().at(2).value<QList<int>>();
+        QVERIFY(contactRoles.contains(ContactModel::IsOnlineRole));
+
+        model.setCategoryFilter("groups");
+        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(model.data(model.index(0), ContactModel::NameRole).toString(), "Nhóm Gia Đình");
+
+        model.setCategoryFilter("invites");
+        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(model.data(model.index(0), ContactModel::NameRole).toString(), "Người Lạ");
+    }
+
+    void testContactModelOrderStaysCollated() {
+        ContactModel model;
+        const auto contact = [](const char* id, const QString& name) {
+            ContactItem item;
+            item.id = QString::fromLatin1(id);
+            item.name = name;
+            return item;
+        };
+        const auto expected = [](QVector<ContactItem> items) {
+            std::stable_sort(items.begin(), items.end(), [](const ContactItem& a, const ContactItem& b) {
+                return a.name.localeAwareCompare(b.name) < 0;
+            });
+            QStringList ids;
+            for (const ContactItem& item : std::as_const(items)) ids << item.id;
+            return ids;
+        };
+        const auto shown = [&model]() {
+            QStringList ids;
+            for (int row = 0; row < model.rowCount(); ++row) ids << model.idAtRow(row);
+            return ids;
+        };
+        const QString composed = QStringLiteral("\u00C9n");
+        const QString decomposed = composed.normalized(QString::NormalizationForm_D);
+
+        QVector<ContactItem> items{contact("c1", "Đào"), contact("c2", "An"), contact("c3", composed),
+                                   contact("c4", "bình"), contact("c5", "An"), contact("c6", QString()),
+                                   contact("c7", decomposed)};
+        model.setContacts(items);
+        QCOMPARE(shown(), expected(items));
+
+        items[0].name = "Cường";
+        model.setContacts(items);
+        QCOMPARE(shown(), expected(items));
+
+        items.insert(2, contact("c8", "Bảo"));
+        items.append(contact("c9", "An"));
+        items.prepend(contact("c10", decomposed));
+        model.setContacts(items);
+        QCOMPARE(shown(), expected(items));
+
+        items.removeIf([](const ContactItem& item) { return item.id == "c2" || item.id == "c10"; });
+        std::reverse(items.begin(), items.end());
+        items.append(contact("c11", composed));
+        model.setContacts(items);
+        QCOMPARE(shown(), expected(items));
+
+        model.setSearchFilter("cuong");
+        QCOMPARE(shown(), QStringList{"c1"});
+        model.setSearchFilter("dao");
+        QVERIFY(shown().isEmpty());
+        model.setSearchFilter("");
+
+        model.clearAll();
+        model.setContacts(items);
+        QCOMPARE(shown(), expected(items));
+    }
+
+    void testPollMessageAndVoting() {
+        MessageModel model;
+        MessageItem pollItem;
+        pollItem.id = "poll1";
+        pollItem.messageType = "poll";
+        pollItem.text = "Trưa nay ăn gì?";
+        pollItem.ts = 1000;
+
+        QVariantMap pData;
+        pData["poll_id"] = 12345LL;
+        pData["question"] = "Trưa nay ăn gì?";
+        pData["closed"] = false;
+        pData["num_vote"] = 0;
+        pData["allow_multi_choices"] = false;
+
+        QVariantList optList;
+        QVariantMap opt1{{"option_id", 1}, {"content", "Cơm tấm"}, {"votes", 0}, {"voted", false}};
+        QVariantMap opt2{{"option_id", 2}, {"content", "Phở bò"}, {"votes", 0}, {"voted", false}};
+        optList << opt1 << opt2;
+        pData["options"] = optList;
+        pollItem.pollData = pData;
+
+        model.mergeMessages("g1", {pollItem});
+        model.loadConversation("g1");
+        QCOMPARE(model.rowCount(), 1);
+
+        QVariantMap dataBefore = model.data(model.index(0), MessageModel::PollDataRole).toMap();
+        QCOMPARE(dataBefore.value("poll_id").toLongLong(), 12345LL);
+        QCOMPARE(dataBefore.value("num_vote").toInt(), 0);
+    }
+
+    void testSingleBufferActiveConversation() {
+        MessageModel model;
+        MessageItem a1; a1.id = "101"; a1.text = "hello c1"; a1.ts = 10;
+        MessageItem b1; b1.id = "201"; b1.text = "hello c2"; b1.ts = 20;
+        model.mergeMessages("c1", {a1});
+        model.mergeMessages("c2", {b1});
+        QCOMPARE(model.threadSize("c1"), 1);
+        QCOMPARE(model.threadSize("c2"), 1);
+
+        model.loadConversation("c1");
+        QVERIFY(!model.isActiveThreadDuplicatedForTesting());
+        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(model.threadSize("c1"), 1);
+
+        MessageItem a2; a2.id = "102"; a2.text = "second c1"; a2.ts = 11;
+        model.mergeMessages("c1", {a2});
+        model.setReaction("c1", "101", "❤️ 1");
+        model.setStatus("c1", "102", "seen");
+        QVERIFY(!model.isActiveThreadDuplicatedForTesting());
+        QCOMPARE(model.rowCount(), 2);
+        QCOMPARE(model.threadSize("c1"), 2);
+
+        model.loadConversation("c2");
+        QVERIFY(!model.isActiveThreadDuplicatedForTesting());
+        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(model.threadSize("c1"), 2);
+        QCOMPARE(model.threadSize("c2"), 1);
+        QCOMPARE(model.message("c1", "101").reaction, QString("❤️ 1"));
+
+        model.loadConversation("c1");
+        QVERIFY(!model.isActiveThreadDuplicatedForTesting());
+        QCOMPARE(model.rowCount(), 2);
+    }
+
+    void testEmojiCatalog() {
+        QStandardPaths::setTestModeEnabled(true);
+        auto stored = std::make_shared<QStringList>();
+        const auto makeStore = [stored]() {
+            EmojiCatalog::RecentStore store;
+            store.load = [stored]() { return *stored; };
+            store.save = [stored](const QStringList& recent) { *stored = recent; };
+            return store;
+        };
+        EmojiCatalog catalog(makeStore());
+        QCOMPARE(EmojiCatalog::categoryCount(), 11);
+        QVERIFY(EmojiCatalog::totalCount() >= 600);
+        QCOMPARE(catalog.categories().size(), 11);
+        QCOMPARE(catalog.currentCategory(), QStringLiteral("zalo"));
+        QVERIFY(catalog.items().size() >= 80);
+
+        catalog.selectCategory(QStringLiteral("smileys"));
+        QVERIFY(catalog.items().size() >= 100);
+        catalog.selectCategory(QStringLiteral("flags"));
+        QVERIFY(catalog.items().size() >= 30);
+
+        catalog.search(QStringLiteral("/-heart"));
+        QVERIFY(!catalog.items().isEmpty());
+        QCOMPARE(catalog.items().first().toMap().value(QStringLiteral("glyph")).toString(), QStringLiteral("❤️"));
+
+        catalog.search(QStringLiteral("cà phê"));
+        QVERIFY(!catalog.items().isEmpty());
+
+        const auto glyphsUnique = [](const QVariantList& items) {
+            QSet<QString> glyphs;
+            for (const QVariant& item : items) {
+                const QString g = item.toMap().value(QStringLiteral("glyph")).toString();
+                if (glyphs.contains(g)) return false;
+                glyphs.insert(g);
+            }
+            return true;
+        };
+        catalog.search(QString());
+        for (const QVariant& section : catalog.sections())
+            QVERIFY2(glyphsUnique(section.toMap().value(QStringLiteral("items")).toList()),
+                     qPrintable(section.toMap().value(QStringLiteral("id")).toString()));
+        catalog.search(QStringLiteral("cool"));
+        QVERIFY(catalog.items().size() >= 1);
+        QVERIFY(glyphsUnique(catalog.items()));
+        catalog.search(QStringLiteral("b-)"));
+        QCOMPARE(catalog.items().first().toMap().value(QStringLiteral("glyph")).toString(), QStringLiteral("😀"));
+        QCOMPARE(catalog.items().first().toMap().value(QStringLiteral("insert")).toString(), QStringLiteral("b-)"));
+        catalog.search(QStringLiteral(":))"));
+        const QVariantMap coolLaugh = catalog.items().first().toMap();
+        QCOMPARE(coolLaugh.value(QStringLiteral("code")).toString(), QStringLiteral(":))"));
+        QCOMPARE(coolLaugh.value(QStringLiteral("icon")).toString(), QStringLiteral("cool-laugh"));
+        catalog.search(QStringLiteral("rocket"));
+        QVERIFY(!catalog.items().isEmpty());
+        QCOMPARE(catalog.items().first().toMap().value(QStringLiteral("insert")).toString(),
+                 catalog.items().first().toMap().value(QStringLiteral("glyph")).toString());
+
+        catalog.search(QString());
+        catalog.recordRecent(QStringLiteral("🚀"));
+        catalog.recordRecent(QStringLiteral("🎉"));
+        catalog.recordRecent(QStringLiteral("🚀"));
+        catalog.selectCategory(QStringLiteral("recent"));
+        const QVariantList rec = catalog.items();
+        QVERIFY(rec.size() >= 2);
+        QCOMPARE(rec.at(0).toMap().value(QStringLiteral("glyph")).toString(), QStringLiteral("🚀"));
+        QCOMPARE(rec.at(1).toMap().value(QStringLiteral("glyph")).toString(), QStringLiteral("🎉"));
+
+        const QVariantList allSections = catalog.sections();
+        QCOMPARE(allSections.size(), 11);
+        QCOMPARE(allSections.first().toMap().value(QStringLiteral("id")).toString(), QStringLiteral("recent"));
+        QCOMPARE(allSections.at(1).toMap().value(QStringLiteral("id")).toString(), QStringLiteral("zalo"));
+
+        catalog.search(QStringLiteral("cà phê"));
+        const QVariantList searchSections = catalog.sections();
+        QCOMPARE(searchSections.size(), 1);
+        QCOMPARE(searchSections.first().toMap().value(QStringLiteral("id")).toString(), QStringLiteral("search"));
+
+        EmojiCatalog reloaded(makeStore());
+        const QVariantList reloadedSections = reloaded.sections();
+        QCOMPARE(reloadedSections.first().toMap().value(QStringLiteral("id")).toString(), QStringLiteral("recent"));
+        const QVariantList reloadedRecent = reloadedSections.first().toMap().value(QStringLiteral("items")).toList();
+        QCOMPARE(reloadedRecent.at(0).toMap().value(QStringLiteral("glyph")).toString(), QStringLiteral("🚀"));
+
+        const QVariantList rows = reloaded.flatRows(8);
+        QVERIFY(rows.size() > reloadedSections.size());
+        QVERIFY(rows.first().toMap().value(QStringLiteral("isHeader")).toBool());
+        QVERIFY(!rows.at(1).toMap().value(QStringLiteral("isHeader")).toBool());
+        QVERIFY(rows.at(1).toMap().value(QStringLiteral("items")).toList().size() <= 8);
+
+        reloaded.recordRecent(QStringLiteral(":))"));
+        const QVariantMap recentCode = reloaded.sections().first().toMap().value(QStringLiteral("items")).toList().first().toMap();
+        QCOMPARE(recentCode.value(QStringLiteral("insert")).toString(), QStringLiteral(":))"));
+        QCOMPARE(recentCode.value(QStringLiteral("icon")).toString(), QStringLiteral("cool-laugh"));
+    }
+
+    void testConversationTypeFilter() {
+        ConversationModel model;
+        ConversationItem direct;
+        direct.id = QStringLiteral("u-1");
+        direct.name = QStringLiteral("Fixture Direct");
+        direct.isGroup = false;
+        ConversationItem stranger;
+        stranger.id = QStringLiteral("u-2");
+        stranger.name = QStringLiteral("Fixture Stranger");
+        stranger.isGroup = false;
+        ConversationItem myDocs;
+        myDocs.id = QStringLiteral("u-docs");
+        myDocs.name = QStringLiteral("My Documents");
+        myDocs.isGroup = false;
+        ConversationItem group;
+        group.id = QStringLiteral("g-1");
+        group.name = QStringLiteral("Fixture Group");
+        group.isGroup = true;
+        model.setFriendContext({QStringLiteral("u-1")}, {}, QStringLiteral("u-me"), true);
+        model.setConversations({direct, stranger, myDocs, group});
+
+        QCOMPARE(model.typeFilter(), QStringLiteral("all"));
+        QCOMPARE(model.rowCount(), 4);
+
+        model.setTypeFilter(QStringLiteral("group"));
+        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(model.data(model.index(0, 0), ConversationModel::IdRole).toString(), QStringLiteral("g-1"));
+
+        model.setTypeFilter(QStringLiteral("direct"));
+        QCOMPARE(model.rowCount(), 3);
+
+        model.setTypeFilter(QStringLiteral("friend"));
+        QCOMPARE(model.typeFilter(), QStringLiteral("friend"));
+        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(model.data(model.index(0, 0), ConversationModel::IdRole).toString(), QStringLiteral("u-1"));
+
+        model.setTypeFilter(QStringLiteral("stranger"));
+        QCOMPARE(model.typeFilter(), QStringLiteral("stranger"));
+        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(model.data(model.index(0, 0), ConversationModel::IdRole).toString(), QStringLiteral("u-2"));
+
+        model.setTypeFilter(QStringLiteral("all"));
+        QCOMPARE(model.rowCount(), 4);
+    }
+
+    void testHideStrangersKeepsStrangersOutOfMainList() {
+        ConversationModel model;
+        ConversationItem direct;
+        direct.id = QStringLiteral("u-1");
+        direct.name = QStringLiteral("Fixture Direct");
+        ConversationItem stranger;
+        stranger.id = QStringLiteral("u-2");
+        stranger.name = QStringLiteral("Fixture Stranger");
+        ConversationItem myDocs;
+        myDocs.id = QStringLiteral("u-docs");
+        myDocs.name = QStringLiteral("My Documents");
+        ConversationItem group;
+        group.id = QStringLiteral("g-1");
+        group.name = QStringLiteral("Fixture Group");
+        group.isGroup = true;
+        model.setFriendContext({QStringLiteral("u-1")}, {}, QStringLiteral("u-me"), true);
+        model.setConversations({direct, stranger, myDocs, group});
+        QCOMPARE(model.rowCount(), 4);
+
+        model.setHideStrangers(true);
+        QCOMPARE(model.rowCount(), 3);
+        QCOMPARE(model.isStranger(QStringLiteral("u-2")), true);
+
+        model.setTypeFilter(QStringLiteral("direct"));
+        QCOMPARE(model.rowCount(), 2);
+        model.setTypeFilter(QStringLiteral("stranger"));
+        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(model.data(model.index(0, 0), ConversationModel::IdRole).toString(), QStringLiteral("u-2"));
+        model.setTypeFilter(QStringLiteral("all"));
+        QCOMPARE(model.rowCount(), 3);
+
+        model.setSearchFilter(QStringLiteral("stranger"));
+        QCOMPARE(model.rowCount(), 1);
+        model.setSearchFilter(QString());
+        QCOMPARE(model.rowCount(), 3);
+
+        model.setFriendContext({QStringLiteral("u-1"), QStringLiteral("u-2")}, {}, QStringLiteral("u-me"), true);
+        QCOMPARE(model.rowCount(), 4);
+        model.setFriendContext({QStringLiteral("u-1")}, {}, QStringLiteral("u-me"), true);
+        QCOMPARE(model.rowCount(), 3);
+
+        model.setHideStrangers(false);
+        QCOMPARE(model.rowCount(), 4);
+    }
+
+    void testShowStatusAndEmoticonsAndStyledHtml() {
+        MessageModel model;
+        model.loadConversation("c1");
+        MessageItem m1; m1.id = "m1"; m1.ts = 1; m1.isMine = true; m1.text = "first";
+        MessageItem m2; m2.id = "m2"; m2.ts = 2; m2.isMine = false; m2.text = "peer";
+        MessageItem m3; m3.id = "m3"; m3.ts = 3; m3.isMine = true; m3.text = "second";
+        model.mergeMessages("c1", {m1, m2, m3});
+        QVERIFY(!model.data(model.index(0), MessageModel::ShowStatusRole).toBool());
+        QVERIFY(!model.data(model.index(1), MessageModel::ShowStatusRole).toBool());
+        QVERIFY(model.data(model.index(2), MessageModel::ShowStatusRole).toBool());
+        model.removeMessage("c1", "m3");
+        QVERIFY(model.data(model.index(0), MessageModel::ShowStatusRole).toBool());
+        model.clearAll();
+        QCOMPARE(model.rowCount(), 0);
+
+        QCOMPARE(MessageModel::linkify(QStringLiteral("plain text")), QStringLiteral("plain text"));
+        QVERIFY(MessageModel::linkify(QStringLiteral("hi :-) :v")).contains(QStringLiteral("🙂")));
+        QVERIFY(MessageModel::linkify(QStringLiteral("hi :v")).contains(QStringLiteral("image://icon/pacman/19")));
+        QCOMPARE(MessageModel::linkify(QStringLiteral("https://example.com/path?q=:)&x=1")),
+                 QStringLiteral("<a href=\"https://example.com/path?q=:)&amp;x=1\">https://example.com/path?q=:)&amp;x=1</a>"));
+
+        const QString xss = MessageModel::styledHtml(
+            QStringLiteral("<script>alert(1)</script>"), {},
+            QVariantList{QVariantMap{{"start", 0}, {"len", 5}, {"st", "c_ff\"'><"}}});
+        QVERIFY(!xss.contains(QStringLiteral("<script>")));
+        QVERIFY(!xss.contains(QStringLiteral("\"'><")));
+    }
+
+    void testStyledHtmlCapsConsecutiveNbsp() {
+        const QString indented = MessageModel::styledHtml(
+            QStringLiteral("hello"), {},
+            QVariantList{QVariantMap{{"start", 0}, {"len", 5}, {"st", "ind_5"}}});
+        QCOMPARE(indented, QString(8, QChar(0x00A0)) + QStringLiteral("hello"));
+        QVERIFY(!indented.contains(QString(9, QChar(0x00A0))));
+
+        const QString rawNbsp = MessageModel::styledHtml(
+            QString(12, QChar(0x00A0)) + QStringLiteral("hi"), {}, {});
+        QCOMPARE(rawNbsp, QString(8, QChar(0x00A0)) + QStringLiteral("hi"));
+        QVERIFY(!rawNbsp.contains(QString(9, QChar(0x00A0))));
+    }
+
+    void testConversationModelMultiRowMoveNoResetAndOfficialCache() {
+        ConversationModel model;
+        ConversationItem c1; c1.id = "c1"; c1.name = QStringLiteral("Nguyễn Văn A"); c1.lastTs = 100;
+        ConversationItem c2; c2.id = "c2"; c2.name = QStringLiteral("Trần B"); c2.lastTs = 90;
+        ConversationItem c3; c3.id = "c3"; c3.name = QStringLiteral("ZaloPay"); c3.lastTs = 80;
+        ConversationItem c4; c4.id = "c4"; c4.name = QStringLiteral("Cửa hàng"); c4.lastTs = 70;
+        model.setConversations({c1, c2, c3, c4});
+
+        QCOMPARE(model.data(model.index(2), ConversationModel::IsOfficialRole).toBool(), true);
+        QCOMPARE(model.data(model.index(3), ConversationModel::IsOfficialRole).toBool(), false);
+
+        QSignalSpy resetSpy(&model, &QAbstractItemModel::modelReset);
+        QSignalSpy moveSpy(&model, &QAbstractItemModel::rowsMoved);
+        QSignalSpy dataSpy(&model, &QAbstractItemModel::dataChanged);
+
+        model.beginBatch();
+        model.recordMessage("c4", "hi", "", 200, true);
+        model.recordMessage("c3", "yo", "", 150, false);
+        model.endBatch();
+
+        QCOMPARE(resetSpy.count(), 0);
+        QVERIFY(moveSpy.count() >= 1);
+        QCOMPARE(dataSpy.isEmpty(), false);
+        QCOMPARE(model.data(model.index(0), ConversationModel::IdRole).toString(), QStringLiteral("c4"));
+        QCOMPARE(model.data(model.index(1), ConversationModel::IdRole).toString(), QStringLiteral("c3"));
+        QCOMPARE(model.data(model.index(2), ConversationModel::IdRole).toString(), QStringLiteral("c1"));
+        QCOMPARE(model.data(model.index(3), ConversationModel::IdRole).toString(), QStringLiteral("c2"));
+
+        model.updateProfile("c4", QStringLiteral("ZBusiness"), QString());
+        QCOMPARE(model.data(model.index(0), ConversationModel::IsOfficialRole).toBool(), true);
+    }
+
+    void testRichTextCacheIsByteBounded() {
+        MessageModel model;
+        const QString convId = QStringLiteral("c-rich");
+        model.loadConversation(convId);
+        const QString longText = QStringLiteral("fixture paragraph ").repeated(2000);
+        QVector<MessageItem> rows;
+        for (int i = 0; i < 200; ++i) {
+            MessageItem m;
+            m.id = QStringLiteral("rich-%1").arg(i);
+            m.ts = 1000 + i;
+            m.senderId = QStringLiteral("u-new");
+            m.text = longText + QString::number(i);
+            rows.append(m);
+        }
+        model.mergeMessages(convId, rows);
+        QCOMPARE(model.rowCount(), 200);
+        QHash<QString, QString> first;
+        for (int row = 0; row < model.rowCount(); ++row) {
+            const QModelIndex idx = model.index(row);
+            first.insert(model.data(idx, MessageModel::IdRole).toString(), model.data(idx, MessageModel::RichTextRole).toString());
+        }
+        QVERIFY(model.richTextCacheCostForTesting() <= MessageModel::kRichTextCacheBytes);
+        QVERIFY(model.richTextCacheCountForTesting() > 0);
+        QVERIFY(model.richTextCacheCountForTesting() < 200);
+        QVERIFY(!model.richTextCachedForTesting(QStringLiteral("rich-0")));
+        QVERIFY(model.richTextCachedForTesting(QStringLiteral("rich-199")));
+        for (int row = 0; row < model.rowCount(); ++row) {
+            const QModelIndex idx = model.index(row);
+            QCOMPARE(model.data(idx, MessageModel::RichTextRole).toString(), first.value(model.data(idx, MessageModel::IdRole).toString()));
+        }
+        QVERIFY(model.richTextCacheCostForTesting() <= MessageModel::kRichTextCacheBytes);
+
+        MessageModel small;
+        small.loadConversation(QStringLiteral("c-small"));
+        QVector<MessageItem> shortRows;
+        for (int i = 0; i < 1500; ++i) {
+            MessageItem m;
+            m.id = QStringLiteral("short-%1").arg(i);
+            m.ts = 1000 + i;
+            m.senderId = QStringLiteral("u-new");
+            m.text = QStringLiteral("fixture short %1").arg(i);
+            shortRows.append(m);
+        }
+        small.mergeMessages(QStringLiteral("c-small"), shortRows);
+        for (int row = 0; row < small.rowCount(); ++row) small.data(small.index(row), MessageModel::RichTextRole);
+        QCOMPARE(small.richTextCacheCountForTesting(), qsizetype(1500));
+        const QString before = small.data(small.index(7), MessageModel::RichTextRole).toString();
+        small.invalidateRichText(small.data(small.index(7), MessageModel::IdRole).toString());
+        QCOMPARE(small.richTextCacheCountForTesting(), qsizetype(1499));
+        QCOMPARE(small.data(small.index(7), MessageModel::RichTextRole).toString(), before);
+    }
+
+    void testRichTextCachePersistsAcrossConversationsWithoutCollision() {
+        MessageModel model;
+        MessageItem first;
+        first.id = QStringLiteral("dup-id-1");
+        first.ts = 1000;
+        first.senderId = QStringLiteral("u-a");
+        first.text = QStringLiteral("alpha text");
+        model.mergeMessages(QStringLiteral("c-rt-1"), {first});
+        model.loadConversation(QStringLiteral("c-rt-1"));
+        const QString html1 = model.data(model.index(0), MessageModel::RichTextRole).toString();
+        QVERIFY(model.richTextCachedForTesting(first.id));
+
+        MessageItem second;
+        second.id = QStringLiteral("dup-id-1");
+        second.ts = 2000;
+        second.senderId = QStringLiteral("u-b");
+        second.text = QStringLiteral("bravo text");
+        model.mergeMessages(QStringLiteral("c-rt-2"), {second});
+        model.loadConversation(QStringLiteral("c-rt-2"));
+        QVERIFY(model.richTextCachedForTesting(first.id));
+        const QString html2 = model.data(model.index(0), MessageModel::RichTextRole).toString();
+        QVERIFY(html2.contains(QStringLiteral("bravo text")));
+        QVERIFY(html1 != html2);
+
+        model.loadConversation(QStringLiteral("c-rt-1"));
+        const QString html1Again = model.data(model.index(0), MessageModel::RichTextRole).toString();
+        QVERIFY(html1Again.contains(QStringLiteral("alpha text")));
+        QCOMPARE(html1Again, html1);
+    }
+
+    void testMergeMessagesMixedBatchAvoidsReset() {
+        MessageModel model;
+        const QString convId = QStringLiteral("c-mixed");
+        model.loadConversation(convId);
+        auto makeMsg = [](const QString& id, qint64 ts, bool mine, const QString& text) {
+            MessageItem m;
+            m.id = id;
+            m.ts = ts;
+            m.isMine = mine;
+            m.senderId = mine ? QStringLiteral("me") : QStringLiteral("peer");
+            m.messageType = QStringLiteral("text");
+            m.text = text;
+            return m;
+        };
+        model.mergeMessages(convId, {
+            makeMsg(QStringLiteral("m200"), 2000, true, QStringLiteral("existing-1")),
+            makeMsg(QStringLiteral("m400"), 4000, true, QStringLiteral("existing-2")),
+            makeMsg(QStringLiteral("m600"), 6000, false, QStringLiteral("existing-3")),
+        });
+        QSignalSpy resets(&model, &QAbstractItemModel::modelReset);
+        QSignalSpy inserts(&model, &QAbstractItemModel::rowsInserted);
+        QSignalSpy incoming(&model, &MessageModel::incomingAppended);
+        model.mergeMessages(convId, {
+            makeMsg(QStringLiteral("m100"), 1000, false, QStringLiteral("old")),
+            makeMsg(QStringLiteral("m300"), 3000, false, QStringLiteral("mid-1")),
+            makeMsg(QStringLiteral("m500"), 5000, true, QStringLiteral("mid-2")),
+            makeMsg(QStringLiteral("m700"), 7000, false, QStringLiteral("new-in")),
+            makeMsg(QStringLiteral("m800"), 8000, true, QStringLiteral("new-mine")),
+        });
+        QCOMPARE(resets.count(), 0);
+        QVERIFY(inserts.count() >= 1);
+        QCOMPARE(incoming.count(), 1);
+        QCOMPARE(incoming.first().first().toInt(), 1);
+        const QStringList expectedIds{
+            QStringLiteral("m100"), QStringLiteral("m200"), QStringLiteral("m300"), QStringLiteral("m400"),
+            QStringLiteral("m500"), QStringLiteral("m600"), QStringLiteral("m700"), QStringLiteral("m800"),
+        };
+        QCOMPARE(model.rowCount(), expectedIds.size());
+        for (int i = 0; i < expectedIds.size(); ++i) {
+            QCOMPARE(model.data(model.index(i), MessageModel::IdRole).toString(), expectedIds.at(i));
+        }
+        QCOMPARE(model.data(model.index(1), MessageModel::ShowStatusRole).toBool(), false);
+        QCOMPARE(model.data(model.index(7), MessageModel::ShowStatusRole).toBool(), true);
+    }
+
+    void testMessageModelActiveIndexAndTargetedPollData() {
+        MessageModel model;
+        MessageItem p1; p1.id = "10"; p1.cliMsgId = "c10"; p1.messageType = "poll"; p1.text = QStringLiteral("Ăn gì?"); p1.ts = 100;
+        p1.pollData = {{"poll_id", 77LL}, {"question", QStringLiteral("Ăn gì?")}};
+        MessageItem m1; m1.id = "20"; m1.cliMsgId = "c20"; m1.text = "unread1"; m1.ts = 200;
+        MessageItem m2; m2.id = "30"; m2.cliMsgId = "c30"; m2.text = "unread2"; m2.ts = 300;
+        model.mergeMessages("g1", {p1, m1, m2});
+
+        MessageItem p2; p2.id = "99"; p2.messageType = "poll"; p2.text = QStringLiteral("Uống gì?"); p2.ts = 100;
+        p2.pollData = {{"poll_id", 77LL}, {"question", QStringLiteral("Uống gì?")}};
+        model.mergeMessages("g2", {p2});
+
+        model.loadConversation("g1");
+        model.setPollData(77LL, {{"poll_id", 77LL}, {"question", QStringLiteral("Trưa nay ăn gì?")}, {"loaded", true}},
+                          QStringLiteral("g1"));
+        QCOMPARE(model.message("g1", "10").text, QStringLiteral("Trưa nay ăn gì?"));
+        QCOMPARE(model.message("g2", "99").text, QStringLiteral("Uống gì?"));
+
+        QCOMPARE(model.rowOfMessage("10"), 0);
+        QCOMPARE(model.rowOfMessage("c20"), 1);
+        QCOMPARE(model.getMessageById("30").value("text").toString(), QStringLiteral("unread2"));
+        QVERIFY(model.contains("g1", "20"));
+
+        model.setUnreadMarker("g1", 2);
+        QCOMPARE(model.unreadMarkerRow(), 1);
+        model.clearUnreadMarker();
+        QCOMPARE(model.unreadMarkerRow(), -1);
+
+        MessageItem temp;
+        temp.id = "local-temp-1"; temp.cliMsgId = "cli-temp-1"; temp.senderId = "u-me"; temp.text = "temp";
+        temp.isMine = true; temp.ts = 400;
+        model.mergeMessages("g1", {temp});
+        const QString localId = model.data(model.index(3), MessageModel::IdRole).toString();
+        QCOMPARE(model.rowOfMessage(localId), 3);
+        QCOMPARE(model.data(model.index(3), MessageModel::IsLocalRole).toBool(), true);
+        QSignalSpy confirmSpy(&model, &QAbstractItemModel::dataChanged);
+        model.confirmMessage("g1", localId, "40");
+        QVERIFY(!confirmSpy.isEmpty());
+        QVERIFY(confirmSpy.first().at(2).value<QList<int>>().contains(int(MessageModel::IsLocalRole)));
+        QCOMPARE(model.data(model.index(3), MessageModel::IsLocalRole).toBool(), false);
+        QCOMPARE(model.rowOfMessage(localId), -1);
+        QCOMPARE(model.rowOfMessage("40"), 3);
+
+        model.removeMessage("g1", "20");
+        QCOMPARE(model.rowOfMessage("20"), -1);
+        QCOMPARE(model.rowOfMessage("30"), 1);
+        QCOMPARE(model.rowOfMessage("40"), 2);
+
+        model.removeMessagesUpTo("g1", "10");
+        QCOMPARE(model.rowOfMessage("10"), -1);
+        QCOMPARE(model.rowOfMessage("30"), 0);
+
+        model.loadConversation("g2");
+        QCOMPARE(model.rowOfMessage("99"), 0);
+        QCOMPARE(model.rowOfMessage("30"), -1);
+        model.loadConversation("g1");
+        QCOMPARE(model.rowOfMessage("30"), 0);
+    }
+
+    void testMessageItemPackingAndStringInterning() {
+        const size_t expectedSize = 16 * sizeof(QString) + 4 * sizeof(qint64) + 2 * sizeof(QVariantMap)
+                                  + sizeof(QVector<MessageMention>) + sizeof(QStringList) + 16;
+        QCOMPARE(sizeof(MessageItem), expectedSize);
+        const QString t1 = MessageModel::internMessageType(QStringLiteral("image"));
+        const QString t2 = MessageModel::internMessageType(QStringLiteral("image"));
+        QCOMPARE(t1.constData(), t2.constData());
+        QCOMPARE(MessageModel::internMessageType(QString()), QStringLiteral("text"));
+        QCOMPARE(MessageModel::internMessageType(QStringLiteral("custom.x")), QStringLiteral("custom.x"));
+
+        const QString s1 = MessageModel::internStatus(QStringLiteral("seen"));
+        const QString s2 = MessageModel::internStatus(QStringLiteral("seen"));
+        QCOMPARE(s1.constData(), s2.constData());
+        QVERIFY(MessageModel::internStatus(QString()).isEmpty());
+        QCOMPARE(MessageModel::internStatus(QStringLiteral("queued")), QStringLiteral("queued"));
+    }
+
+    void testMessageModelMediaRunCap16() {
+        MessageModel model;
+        QVector<MessageItem> batch;
+        batch.reserve(20);
+        for (int i = 0; i < 20; ++i) {
+            MessageItem m;
+            m.id = QStringLiteral("img-%1").arg(i);
+            m.senderId = QStringLiteral("u-1");
+            m.messageType = QStringLiteral("image");
+            m.mediaUrl = QStringLiteral("https://cdn.example/%1.jpg").arg(i);
+            m.ts = 1700000000000LL + i * 1000LL;
+            batch.append(m);
+        }
+        model.mergeMessages(QStringLiteral("c-run"), batch);
+        model.loadConversation(QStringLiteral("c-run"));
+        QCOMPARE(model.rowCount(), 20);
+        QCOMPARE(model.data(model.index(0), MessageModel::InMediaRunRole).toBool(), false);
+        QCOMPARE(model.data(model.index(0), MessageModel::MediaRunRole).toList().size(), 16);
+        QCOMPARE(model.data(model.index(15), MessageModel::InMediaRunRole).toBool(), true);
+        QCOMPARE(model.data(model.index(16), MessageModel::InMediaRunRole).toBool(), false);
+        QCOMPARE(model.data(model.index(16), MessageModel::MediaRunRole).toList().size(), 4);
+    }
+
+    void testMediaRunPrependRefreshesWholeRun() {
+        MessageModel model;
+        auto image = [](int i) {
+            MessageItem m;
+            m.id = QStringLiteral("run-%1").arg(i);
+            m.senderId = QStringLiteral("u-1");
+            m.messageType = QStringLiteral("image");
+            m.mediaUrl = QStringLiteral("https://cdn.example/run-%1.jpg").arg(i);
+            m.ts = 1700000000000LL + i * 1000LL;
+            return m;
+        };
+        QVector<MessageItem> newer;
+        for (int i = 10; i < 40; ++i) newer.append(image(i));
+        model.mergeMessages(QStringLiteral("c-run2"), newer);
+        model.loadConversation(QStringLiteral("c-run2"));
+        QCOMPARE(model.rowCount(), 30);
+        QSignalSpy changed(&model, &QAbstractItemModel::dataChanged);
+        QVector<MessageItem> older;
+        for (int i = 0; i < 10; ++i) older.append(image(i));
+        model.mergeMessages(QStringLiteral("c-run2"), older);
+        QCOMPARE(model.rowCount(), 40);
+        int maxRow = -1;
+        for (const QList<QVariant>& args : std::as_const(changed)) {
+            const QVector<int> roles = args.at(2).value<QVector<int>>();
+            if (roles.contains(MessageModel::InMediaRunRole)) maxRow = qMax(maxRow, args.at(1).toModelIndex().row());
+        }
+        QCOMPARE(maxRow, 39);
+        QCOMPARE(model.data(model.index(32), MessageModel::InMediaRunRole).toBool(), false);
+        QCOMPARE(model.data(model.index(32), MessageModel::MediaRunRole).toList().size(), 8);
+    }
+
+    void testMediaItemsIncludesPlayableVideoFiles() {
+        MessageModel model;
+        MessageItem vidFile;
+        vidFile.id = QStringLiteral("f-mp4");
+        vidFile.senderId = QStringLiteral("u-1");
+        vidFile.messageType = QStringLiteral("file");
+        vidFile.text = QStringLiteral("clip.mp4");
+        vidFile.href = QStringLiteral("https://cdn.example/clip.mp4");
+        vidFile.ts = 1700000001000LL;
+
+        MessageItem movFile;
+        movFile.id = QStringLiteral("f-mov");
+        movFile.senderId = QStringLiteral("u-1");
+        movFile.messageType = QStringLiteral("file");
+        movFile.text = QStringLiteral("attachment-1");
+        movFile.href = QStringLiteral("https://cdn.example/video/sample.MOV?token=123");
+        movFile.ts = 1700000002000LL;
+
+        MessageItem docFile;
+        docFile.id = QStringLiteral("f-pdf");
+        docFile.senderId = QStringLiteral("u-1");
+        docFile.messageType = QStringLiteral("file");
+        docFile.text = QStringLiteral("notes.pdf");
+        docFile.href = QStringLiteral("https://cdn.example/notes.pdf");
+        docFile.ts = 1700000003000LL;
+
+        model.mergeMessages(QStringLiteral("c-vid"), {vidFile, movFile, docFile});
+        model.loadConversation(QStringLiteral("c-vid"));
+        const QVariantList items = model.mediaItems();
+        QCOMPARE(items.size(), 2);
+        QCOMPARE(items.at(0).toMap().value(QStringLiteral("msgId")).toString(), QStringLiteral("f-mp4"));
+        QCOMPARE(items.at(0).toMap().value(QStringLiteral("isVideo")).toBool(), true);
+        QCOMPARE(items.at(1).toMap().value(QStringLiteral("msgId")).toString(), QStringLiteral("f-mov"));
+        QCOMPARE(items.at(1).toMap().value(QStringLiteral("isVideo")).toBool(), true);
+    }
+
+    void serverCallLogReplacesNearbyLocalPlaceholder() {
+        MessageModel model;
+        const qint64 t0 = 1795515000000LL;
+        MessageItem oldLocal;
+        oldLocal.id = QStringLiteral("local-call-%1").arg(t0 - 300000);
+        oldLocal.senderId = QStringLiteral("me");
+        oldLocal.isMine = true;
+        oldLocal.messageType = QStringLiteral("call");
+        oldLocal.text = QStringLiteral("Cuộc gọi thoại đi");
+        oldLocal.ts = t0 - 300000;
+
+        MessageItem recentLocal;
+        recentLocal.id = QStringLiteral("local-call-%1").arg(t0);
+        recentLocal.senderId = QStringLiteral("me");
+        recentLocal.isMine = true;
+        recentLocal.messageType = QStringLiteral("call");
+        recentLocal.text = QStringLiteral("Cuộc gọi video đi đã hủy");
+        recentLocal.ts = t0;
+
+        model.mergeMessages(QStringLiteral("c-call"), {oldLocal, recentLocal});
+        model.loadConversation(QStringLiteral("c-call"));
+        QCOMPARE(model.rowCount(), 2);
+
+        MessageItem serverCall;
+        serverCall.id = QStringLiteral("8524449999001");
+        serverCall.cliMsgId = QStringLiteral("1795515002000");
+        serverCall.senderId = QStringLiteral("me");
+        serverCall.isMine = true;
+        serverCall.messageType = QStringLiteral("call");
+        serverCall.text = QStringLiteral("Cuộc gọi video đi");
+        serverCall.ts = t0 + 2000;
+        serverCall.extra = {{QStringLiteral("video"), true}, {QStringLiteral("outgoing"), true}, {QStringLiteral("seconds"), 5}};
+
+        model.mergeMessages(QStringLiteral("c-call"), {serverCall});
+        QCOMPARE(model.rowCount(), 2);
+        QCOMPARE(model.data(model.index(0), MessageModel::IdRole).toString(), oldLocal.id);
+        QCOMPARE(model.data(model.index(1), MessageModel::IdRole).toString(), serverCall.id);
+        QCOMPARE(model.data(model.index(1), MessageModel::TextRole).toString(), serverCall.text);
+        QVERIFY(model.contains(QStringLiteral("c-call"), serverCall.id));
+        QVERIFY(!model.contains(QStringLiteral("c-call"), recentLocal.id));
+
+        MessageItem groupStart;
+        groupStart.id = QStringLiteral("gcall-start-%1-abcd").arg(t0 + 10000);
+        groupStart.senderId = QStringLiteral("me");
+        groupStart.isMine = true;
+        groupStart.messageType = QStringLiteral("call");
+        groupStart.text = QStringLiteral("Cuộc gọi nhóm đi");
+        groupStart.ts = t0 + 10000;
+        groupStart.extra = {{QStringLiteral("video"), true}, {QStringLiteral("outgoing"), true}, {QStringLiteral("group"), true}};
+
+        model.mergeMessages(QStringLiteral("g-call"), {groupStart});
+        model.loadConversation(QStringLiteral("g-call"));
+        QCOMPARE(model.rowCount(), 1);
+
+        MessageItem serverGroupCall;
+        serverGroupCall.id = QStringLiteral("8524449999002");
+        serverGroupCall.cliMsgId = QStringLiteral("1795515012000");
+        serverGroupCall.senderId = QStringLiteral("me");
+        serverGroupCall.isMine = true;
+        serverGroupCall.messageType = QStringLiteral("call");
+        serverGroupCall.text = QStringLiteral("Cuộc gọi nhóm đi");
+        serverGroupCall.ts = t0 + 12000;
+        serverGroupCall.extra = {{QStringLiteral("video"), false}, {QStringLiteral("outgoing"), true}, {QStringLiteral("group"), true}};
+
+        model.mergeMessages(QStringLiteral("g-call"), {serverGroupCall});
+        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(model.data(model.index(0), MessageModel::IdRole).toString(), serverGroupCall.id);
+        QVERIFY(!model.contains(QStringLiteral("g-call"), groupStart.id));
+    }
+
+    void testUpdateProfileReportsRealChanges() {
+        ConversationModel model;
+        ConversationItem item;
+        item.id = QStringLiteral("c-new");
+        item.name = QStringLiteral("Fixture New");
+        model.setConversations({item});
+
+        QSignalSpy changed(&model, &QAbstractItemModel::dataChanged);
+        QVERIFY(!model.updateProfile(QStringLiteral("c-new"), QStringLiteral("Fixture New"), QString()));
+        QCOMPARE(changed.count(), 0);
+
+        QVERIFY(!model.updateProfile(QStringLiteral("c-missing"), QStringLiteral("Fixture Missing"), QString()));
+        QCOMPARE(changed.count(), 0);
+
+        QVERIFY(model.updateProfile(QStringLiteral("c-new"), QStringLiteral("Fixture Renamed"), QString()));
+        QCOMPARE(changed.count(), 1);
+        QVERIFY(changed.first().at(2).value<QList<int>>().contains(ConversationModel::NameRole));
+        QCOMPARE(model.data(model.index(0), ConversationModel::NameRole).toString(), QStringLiteral("Fixture Renamed"));
+    }
+
+    void testSetMutedTouchesOnlyMuteRole() {
+        ConversationModel model;
+        ConversationItem pinned;
+        pinned.id = QStringLiteral("c-pin");
+        pinned.name = QStringLiteral("Fixture Pinned");
+        pinned.isPinned = true;
+        pinned.lastTs = 100;
+        ConversationItem recent;
+        recent.id = QStringLiteral("c-a");
+        recent.name = QStringLiteral("Fixture Recent");
+        recent.lastTs = 300;
+        ConversationItem older;
+        older.id = QStringLiteral("c-b");
+        older.name = QStringLiteral("Fixture Older");
+        older.lastTs = 200;
+        model.setConversations({pinned, recent, older});
+        QCOMPARE(convIdAt(model, 0), QStringLiteral("c-pin"));
+        QCOMPARE(convIdAt(model, 1), QStringLiteral("c-a"));
+        QCOMPARE(convIdAt(model, 2), QStringLiteral("c-b"));
+
+        QSignalSpy changed(&model, &QAbstractItemModel::dataChanged);
+        QSignalSpy resets(&model, &QAbstractItemModel::modelReset);
+        model.setMuted(QStringLiteral("c-pin"), true);
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(resets.count(), 0);
+        const QList<int> roles = changed.first().at(2).value<QList<int>>();
+        QCOMPARE(roles.size(), 1);
+        QCOMPARE(roles.first(), static_cast<int>(ConversationModel::IsMutedRole));
+        QCOMPARE(convIdAt(model, 0), QStringLiteral("c-pin"));
+        QCOMPARE(convIdAt(model, 1), QStringLiteral("c-a"));
+        QCOMPARE(convIdAt(model, 2), QStringLiteral("c-b"));
+        QVERIFY(model.data(model.index(0), ConversationModel::IsMutedRole).toBool());
+
+        model.setMuted(QStringLiteral("c-pin"), true);
+        QCOMPARE(changed.count(), 1);
+    }
+
+    void testConversationIdLookupAcrossUpdatesAndFilter() {
+        ConversationModel model;
+        const QStringList names{QStringLiteral("Fixture Chat A"), QStringLiteral("Fixture Chat B"),
+                                QStringLiteral("Fixture Chat C"), QStringLiteral("Fixture Chat D")};
+        QVector<ConversationItem> items;
+        for (int i = 0; i < names.size(); ++i) {
+            ConversationItem item;
+            item.id = QStringLiteral("c-%1").arg(i + 1);
+            item.name = names.at(i);
+            item.lastTs = 400 - i * 100;
+            items.append(item);
+        }
+        model.setConversations(items);
+        QCOMPARE(model.rowCount(), 4);
+        QCOMPARE(convIdAt(model, 0), QStringLiteral("c-1"));
+        QCOMPARE(convIdAt(model, 3), QStringLiteral("c-4"));
+
+        QSignalSpy changed(&model, &QAbstractItemModel::dataChanged);
+        QSignalSpy resets(&model, &QAbstractItemModel::modelReset);
+        QSignalSpy inserted(&model, &QAbstractItemModel::rowsInserted);
+        QSignalSpy removed(&model, &QAbstractItemModel::rowsRemoved);
+        QSignalSpy moved(&model, &QAbstractItemModel::rowsMoved);
+
+        QVERIFY(model.updateProfile(QStringLiteral("c-2"), QStringLiteral("Fixture Renamed B"), QString()));
+        model.setMuted(QStringLiteral("c-2"), true);
+        model.setDraft(QStringLiteral("c-2"), QStringLiteral("Fixture draft"));
+        model.setTyping(QStringLiteral("c-4"), true);
+        model.setSenderPrefix(QStringLiteral("c-4"), QStringLiteral("Fixture Sender"));
+        QVERIFY(model.updateProfile(QStringLiteral("c-4"), QString(), QStringLiteral("fixture://avatar/c-4"), 3));
+
+        QCOMPARE(model.rowCount(), 4);
+        QCOMPARE(resets.count(), 0);
+        QCOMPARE(inserted.count(), 0);
+        QCOMPARE(removed.count(), 0);
+        QCOMPARE(moved.count(), 0);
+        QList<int> changedRows;
+        for (int i = 0; i < changed.count(); ++i) changedRows.append(changed.at(i).at(0).value<QModelIndex>().row());
+        QCOMPARE(changedRows, (QList<int>{1, 1, 1, 3, 3, 3}));
+
+        QCOMPARE(model.data(model.index(0), ConversationModel::NameRole).toString(), QStringLiteral("Fixture Chat A"));
+        QCOMPARE(model.data(model.index(1), ConversationModel::NameRole).toString(), QStringLiteral("Fixture Renamed B"));
+        QVERIFY(model.data(model.index(1), ConversationModel::IsMutedRole).toBool());
+        QCOMPARE(model.data(model.index(1), ConversationModel::DraftRole).toString(), QStringLiteral("Fixture draft"));
+        QVERIFY(!model.data(model.index(2), ConversationModel::IsMutedRole).toBool());
+        QVERIFY(model.data(model.index(3), ConversationModel::IsTypingRole).toBool());
+        QCOMPARE(model.data(model.index(3), ConversationModel::SenderPrefixRole).toString(), QStringLiteral("Fixture Sender"));
+        QCOMPARE(model.data(model.index(3), ConversationModel::AvatarUrlRole).toString(), QStringLiteral("fixture://avatar/c-4"));
+        QCOMPARE(model.data(model.index(3), ConversationModel::MemberCountRole).toInt(), 3);
+
+        changed.clear();
+        model.setSearchFilter(QStringLiteral("renamed"));
+        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(convIdAt(model, 0), QStringLiteral("c-2"));
+        QCOMPARE(resets.count(), 0);
+
+        model.setMuted(QStringLiteral("c-1"), false);
+        model.setTyping(QStringLiteral("c-2"), true);
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(changed.first().at(0).value<QModelIndex>().row(), 0);
+        QVERIFY(model.data(model.index(0), ConversationModel::IsTypingRole).toBool());
+        QCOMPARE(model.data(model.index(0), ConversationModel::TypingNameRole).toString(), QString());
+
+        changed.clear();
+        model.setTyping(QStringLiteral("c-2"), true, QStringLiteral("Fixture Member"));
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(model.data(model.index(0), ConversationModel::TypingNameRole).toString(), QStringLiteral("Fixture Member"));
+        model.setTyping(QStringLiteral("c-2"), true, QStringLiteral("Fixture Member"));
+        QCOMPARE(changed.count(), 1);
+        model.setTyping(QStringLiteral("c-2"), false, QStringLiteral("Fixture Member"));
+        QCOMPARE(changed.count(), 2);
+        QVERIFY(!model.data(model.index(0), ConversationModel::IsTypingRole).toBool());
+        QCOMPARE(model.data(model.index(0), ConversationModel::TypingNameRole).toString(), QString());
+
+        changed.clear();
+        model.setSearchFilter(QString());
+        QCOMPARE(model.rowCount(), 4);
+        QCOMPARE(convIdAt(model, 0), QStringLiteral("c-1"));
+        QCOMPARE(convIdAt(model, 1), QStringLiteral("c-2"));
+        QCOMPARE(convIdAt(model, 2), QStringLiteral("c-3"));
+        QCOMPARE(convIdAt(model, 3), QStringLiteral("c-4"));
+
+        model.recordMessage(QStringLiteral("c-4"), QStringLiteral("Fixture preview"), QString(), 500, false);
+        QCOMPARE(moved.count(), 1);
+        QCOMPARE(model.rowCount(), 4);
+        QCOMPARE(convIdAt(model, 0), QStringLiteral("c-4"));
+        QCOMPARE(convIdAt(model, 1), QStringLiteral("c-1"));
+        QCOMPARE(convIdAt(model, 2), QStringLiteral("c-2"));
+        QCOMPARE(convIdAt(model, 3), QStringLiteral("c-3"));
+
+        changed.clear();
+        inserted.clear();
+        removed.clear();
+        model.setMuted(QStringLiteral("c-2"), false);
+        model.setDraft(QStringLiteral("c-3"), QStringLiteral("Fixture draft 3"));
+        model.setTyping(QStringLiteral("c-4"), false);
+        QCOMPARE(changed.count(), 3);
+        QCOMPARE(changed.at(0).at(0).value<QModelIndex>().row(), 2);
+        QCOMPARE(changed.at(1).at(0).value<QModelIndex>().row(), 3);
+        QCOMPARE(changed.at(2).at(0).value<QModelIndex>().row(), 0);
+        QVERIFY(!model.data(model.index(0), ConversationModel::IsTypingRole).toBool());
+        QCOMPARE(model.data(model.index(3), ConversationModel::DraftRole).toString(), QStringLiteral("Fixture draft 3"));
+        QCOMPARE(resets.count(), 0);
+        QCOMPARE(inserted.count(), 0);
+        QCOMPARE(removed.count(), 0);
+    }
+
+    void testMediaRunCacheSurvivesTextInsert() {
+        MessageModel model;
+        const QString conv = QStringLiteral("c-run-cache");
+        loadImageRun(model, conv, 40);
+        QCOMPARE(model.rowCount(), 40);
+        QCOMPARE(headRows(model), QStringLiteral("0,16,32"));
+        QCOMPARE(model.data(model.index(0), MessageModel::MediaRunRole).toList().size(), 16);
+        QCOMPARE(model.data(model.index(32), MessageModel::MediaRunRole).toList().size(), 8);
+
+        MessageItem caption;
+        caption.id = QStringLiteral("run-text");
+        caption.senderId = QStringLiteral("u-new");
+        caption.messageType = QStringLiteral("text");
+        caption.text = QStringLiteral("Fixture caption");
+        caption.ts = runBaseMs() + 19500;
+        model.mergeMessages(conv, {caption});
+        QCOMPARE(model.rowCount(), 41);
+        QCOMPARE(model.data(model.index(20), MessageModel::IdRole).toString(), QStringLiteral("run-text"));
+        QCOMPARE(headRows(model), QStringLiteral("0,16,20,21,37"));
+        QCOMPARE(model.data(model.index(16), MessageModel::MediaRunRole).toList().size(), 4);
+        QCOMPARE(model.data(model.index(21), MessageModel::MediaRunRole).toList().size(), 16);
+
+        MessageModel fresh;
+        loadFreshCopy(model, conv, 0, fresh);
+        compareRows(model, fresh);
+    }
+
+    void testMediaRunCacheSurvivesRemoveInsideRun() {
+        MessageModel model;
+        const QString conv = QStringLiteral("c-run-cache");
+        loadImageRun(model, conv, 40);
+        QCOMPARE(headRows(model), QStringLiteral("0,16,32"));
+
+        model.removeMessage(conv, QStringLiteral("run-5"));
+        QCOMPARE(model.rowCount(), 39);
+        QCOMPARE(headRows(model), QStringLiteral("0,16,32"));
+        QCOMPARE(model.data(model.index(0), MessageModel::MediaRunRole).toList().size(), 16);
+
+        MessageModel fresh;
+        loadFreshCopy(model, conv, 0, fresh);
+        compareRows(model, fresh);
+    }
+
+    void testMediaRunCacheSplitsOnRecall() {
+        MessageModel model;
+        const QString conv = QStringLiteral("c-run-cache");
+        loadImageRun(model, conv, 40);
+
+        model.markRecalled(conv, QStringLiteral("run-5"), QStringLiteral("Fixture recalled"));
+        QCOMPARE(headRows(model), QStringLiteral("0,5,6,22,38"));
+        QCOMPARE(model.data(model.index(4), MessageModel::InMediaRunRole).toBool(), true);
+        QCOMPARE(model.data(model.index(0), MessageModel::MediaRunRole).toList().size(), 5);
+        QCOMPARE(model.data(model.index(5), MessageModel::MediaRunRole).toList().size(), 0);
+        QCOMPARE(model.data(model.index(6), MessageModel::MediaRunRole).toList().size(), 16);
+
+        MessageModel fresh;
+        loadFreshCopy(model, conv, 0, fresh);
+        compareRows(model, fresh);
+    }
+
+    void testUnreadMarkerInvalidatesRunCache() {
+        MessageModel model;
+        const QString conv = QStringLiteral("c-run-cache");
+        loadImageRun(model, conv, 40);
+
+        model.setUnreadMarker(conv, 5);
+        QCOMPARE(model.unreadMarkerRow(), 35);
+        QCOMPARE(headRows(model), QStringLiteral("0,16,32,35,36"));
+        MessageModel marked;
+        loadFreshCopy(model, conv, 5, marked);
+        compareRows(model, marked);
+
+        model.clearUnreadMarker();
+        QCOMPARE(model.unreadMarkerRow(), -1);
+        QCOMPARE(headRows(model), QStringLiteral("0,16,32"));
+        MessageModel cleared;
+        loadFreshCopy(model, conv, 0, cleared);
+        compareRows(model, cleared);
+    }
+
+    void testQuoteChangeInvalidatesRunCache() {
+        MessageModel model;
+        const QString conv = QStringLiteral("c-run-cache");
+        loadImageRun(model, conv, 40);
+
+        MessageItem quoted;
+        quoted.id = QStringLiteral("srv-run-10");
+        quoted.cliMsgId = QStringLiteral("cli-run-10");
+        quoted.senderId = QStringLiteral("u-new");
+        quoted.messageType = QStringLiteral("image");
+        quoted.mediaUrl = QStringLiteral("https://cdn.example/run-10.jpg");
+        quoted.quoteMsgId = QStringLiteral("run-3");
+        quoted.quoteSender = QStringLiteral("Fixture Sender");
+        quoted.quoteText = QStringLiteral("Fixture quoted");
+        quoted.ts = runBaseMs() + 10000;
+        model.mergeMessages(conv, {quoted});
+        QCOMPARE(model.rowCount(), 40);
+        QCOMPARE(model.data(model.index(10), MessageModel::IdRole).toString(), QStringLiteral("srv-run-10"));
+        QCOMPARE(headRows(model), QStringLiteral("0,10,11,27"));
+
+        MessageModel fresh;
+        loadFreshCopy(model, conv, 0, fresh);
+        compareRows(model, fresh);
+    }
+
+    void testPollUpdateKeepsRunCacheConsistent() {
+        MessageModel model;
+        const QString conv = QStringLiteral("c-run-cache");
+        loadImageRun(model, conv, 40);
+
+        MessageItem poll;
+        poll.id = QStringLiteral("run-poll");
+        poll.senderId = QStringLiteral("u-new");
+        poll.messageType = QStringLiteral("poll");
+        poll.text = QStringLiteral("Fixture question");
+        poll.pollData = {{"poll_id", 77LL}, {"question", QStringLiteral("Fixture question")}};
+        poll.ts = runBaseMs() + 20500;
+        model.mergeMessages(conv, {poll});
+        QCOMPARE(model.rowCount(), 41);
+        QCOMPARE(headRows(model), QStringLiteral("0,16,21,22,38"));
+
+        model.setPollData(77LL, {{"poll_id", 77LL}, {"question", QStringLiteral("Fixture updated question")}}, conv);
+        QCOMPARE(model.data(model.index(21), MessageModel::TextRole).toString(), QStringLiteral("Fixture updated question"));
+        QCOMPARE(headRows(model), QStringLiteral("0,16,21,22,38"));
+
+        MessageModel fresh;
+        loadFreshCopy(model, conv, 0, fresh);
+        compareRows(model, fresh);
+    }
+
+    void testCloudItemsFilterSortGroupAndCounts() {
+        const qint64 base = QDateTime(QDate(2026, 11, 2), QTime(9, 0)).toMSecsSinceEpoch();
+        auto fixture = [](const char* msgId, const char* type, const char* title, const char* url,
+                          qint64 ts, double size, const char* dayKey) {
+            QVariantMap m{{QStringLiteral("msgId"), QString::fromLatin1(msgId)},
+                          {QStringLiteral("itemType"), QString::fromLatin1(type)},
+                          {QStringLiteral("title"), QString::fromLatin1(title)},
+                          {QStringLiteral("url"), QString::fromLatin1(url)},
+                          {QStringLiteral("ts"), ts},
+                          {QStringLiteral("fileSize"), size},
+                          {QStringLiteral("dayKey"), QString::fromLatin1(dayKey)}};
+            return QVariant(m);
+        };
+        const QVariantList items{
+            fixture("m1", "media", "alpha photo", "https://img.test/a.jpg", base, 300, "2026-11-02"),
+            fixture("m2", "file", "gamma.pdf", "https://files.test/g", base - 86400000LL, 5000, "2026-11-01"),
+            fixture("m3", "link", "beta note", "https://example.test/beta", base + 1000, 0, "2026-11-02"),
+            fixture("m4", "file", "delta.txt", "https://files.test/d", base - 2000, 100, "2026-11-02"),
+        };
+        CloudItemsModel model([items](const QString& kind) {
+            if (kind == QLatin1String("all")) return items;
+            QVariantList out;
+            for (const QVariant& v : items) {
+                if (v.toMap().value(QStringLiteral("itemType")).toString() == kind) out.append(v);
+            }
+            return out;
+        });
+        auto rowIds = [&model]() {
+            QStringList ids;
+            for (int row = 0; row < model.rowCount(); ++row) {
+                ids.append(model.data(model.index(row), CloudItemsModel::MsgIdRole).toString());
+            }
+            return ids.join(QLatin1Char(','));
+        };
+
+        model.refresh();
+        QCOMPARE(rowIds(), QStringLiteral("m3,m1,m4,m2"));
+        QCOMPARE(model.tabCounts(), (QList<int>{4, 1, 0, 2, 1, 0, 0, 0}));
+        QVERIFY(model.groupedByDay());
+        QCOMPARE(model.data(model.index(0), CloudItemsModel::DayKeyRole).toString(), QStringLiteral("2026-11-02"));
+
+        model.setSearchText(QStringLiteral("  BETA "));
+        QCOMPARE(rowIds(), QStringLiteral("m3"));
+        model.setSearchText(QStringLiteral("files.test"));
+        QCOMPARE(rowIds(), QStringLiteral("m4,m2"));
+        model.setSearchText(QStringLiteral("PHÓTO"));
+        QCOMPARE(rowIds(), QStringLiteral("m1"));
+        model.setSearchText(QString());
+
+        model.setSortMode(1);
+        QCOMPARE(rowIds(), QStringLiteral("m2,m4,m1,m3"));
+        model.setSortMode(2);
+        QCOMPARE(rowIds(), QStringLiteral("m1,m3,m4,m2"));
+        QVERIFY(!model.groupedByDay());
+        QCOMPARE(model.data(model.index(0), CloudItemsModel::DayKeyRole).toString(), QString());
+        model.setSortMode(3);
+        QCOMPARE(rowIds(), QStringLiteral("m2,m1,m4,m3"));
+
+        model.setSortMode(0);
+        model.setActiveTab(1);
+        QCOMPARE(rowIds(), QStringLiteral("m1"));
+        QCOMPARE(model.sourceCount(), 1);
+        QCOMPARE(model.tabCounts(), (QList<int>{4, 1, 0, 2, 1, 0, 0, 0}));
+        model.setActiveTab(0);
+
+        model.toggleSelected(QStringLiteral("m1"));
+        model.toggleSelected(QStringLiteral("m2"));
+        QCOMPARE(model.selectedIds(), (QStringList{QStringLiteral("m1"), QStringLiteral("m2")}));
+        QVERIFY(model.data(model.index(1), CloudItemsModel::PickedRole).toBool());
+        model.prepareMenu(QStringLiteral("m1"));
+        QCOMPARE(model.menuTargets(), (QStringList{QStringLiteral("m1"), QStringLiteral("m2")}));
+        model.prepareMenu(QStringLiteral("m3"));
+        QCOMPARE(model.menuTargets(), (QStringList{QStringLiteral("m3")}));
+
+        model.setActiveTab(1);
+        QCOMPARE(model.selectedIds(), (QStringList{QStringLiteral("m1")}));
+        model.toggleSelected(QStringLiteral("m1"));
+        QCOMPARE(model.selectedCount(), 0);
+    }
+
+    void testCloudItemsVideoVoiceFiltersAndDrop() {
+        auto fixture = [](const char* msgId, const char* type, const char* title, qint64 ts, double size) {
+            QVariantMap m{{QStringLiteral("msgId"), QString::fromLatin1(msgId)},
+                          {QStringLiteral("itemType"), QString::fromLatin1(type)},
+                          {QStringLiteral("title"), QString::fromUtf8(title)},
+                          {QStringLiteral("url"), QStringLiteral("https://media.test/") + QString::fromLatin1(msgId)},
+                          {QStringLiteral("ts"), ts},
+                          {QStringLiteral("fileSize"), size}};
+            return QVariant(m);
+        };
+        auto items = std::make_shared<QVariantList>(QVariantList{
+            fixture("p1", "media", "photo one", 5000, 10),
+            fixture("v1", "video", "clip một", 4000, 900),
+            fixture("v2", "video", "clip two", 3000, 300),
+            fixture("a1", "voice", "Tin nhắn thoại", 2000, 40),
+            fixture("f1", "file", "report.pdf", 1000, 70),
+        });
+        CloudItemsModel model([items](const QString& kind) {
+            if (kind == QLatin1String("all")) return *items;
+            QVariantList out;
+            for (const QVariant& v : std::as_const(*items)) {
+                if (v.toMap().value(QStringLiteral("itemType")).toString() == kind) out.append(v);
+            }
+            return out;
+        });
+        auto rowIds = [&model]() {
+            QStringList ids;
+            for (int row = 0; row < model.rowCount(); ++row) {
+                ids.append(model.data(model.index(row), CloudItemsModel::MsgIdRole).toString());
+            }
+            return ids.join(QLatin1Char(','));
+        };
+
+        model.refresh();
+        QCOMPARE(model.tabCounts(), (QList<int>{5, 1, 2, 1, 0, 1, 0, 0}));
+        model.setActiveTab(2);
+        QCOMPARE(rowIds(), QStringLiteral("v1,v2"));
+        model.setSearchText(QStringLiteral("MOT"));
+        QCOMPARE(rowIds(), QStringLiteral("v1"));
+        model.setSearchText(QString());
+        model.setActiveTab(5);
+        QCOMPARE(rowIds(), QStringLiteral("a1"));
+        model.setSearchText(QStringLiteral("nhan thoai"));
+        QCOMPARE(rowIds(), QStringLiteral("a1"));
+        model.setSearchText(QString());
+
+        model.setActiveTab(0);
+        model.setSortMode(4);
+        QCOMPARE(rowIds(), QStringLiteral("p1,a1,f1,v2,v1"));
+        model.setSortMode(3);
+        QCOMPARE(rowIds(), QStringLiteral("v1,v2,f1,a1,p1"));
+        model.setSortMode(0);
+
+        model.toggleSelected(QStringLiteral("v1"));
+        model.toggleSelected(QStringLiteral("a1"));
+        model.prepareMenu(QStringLiteral("v1"));
+        QCOMPARE(model.menuCount(), 2);
+        items->removeIf([](const QVariant& v) {
+            const QString id = v.toMap().value(QStringLiteral("msgId")).toString();
+            return id == QLatin1String("v1") || id == QLatin1String("a1");
+        });
+        model.dropItems({QStringLiteral("v1"), QStringLiteral("a1")});
+        QCOMPARE(rowIds(), QStringLiteral("p1,v2,f1"));
+        QCOMPARE(model.sourceCount(), 3);
+        QCOMPARE(model.tabCounts(), (QList<int>{3, 1, 1, 1, 0, 0, 0, 0}));
+        QCOMPARE(model.selectedCount(), 0);
+        QCOMPARE(model.menuCount(), 0);
+
+        model.setActiveTab(2);
+        QCOMPARE(rowIds(), QStringLiteral("v2"));
+        items->removeIf([](const QVariant& v) {
+            return v.toMap().value(QStringLiteral("msgId")).toString() == QLatin1String("v2");
+        });
+        model.dropItems({QStringLiteral("v2")});
+        QCOMPARE(model.count(), 0);
+        QCOMPARE(model.tabCounts(), (QList<int>{2, 1, 0, 1, 0, 0, 0, 0}));
+        model.refresh();
+        QCOMPARE(model.tabCounts(), (QList<int>{2, 1, 0, 1, 0, 0, 0, 0}));
+
+        model.setActiveTab(0);
+        model.toggleSelected(QStringLiteral("p1"));
+        model.dropItems({QStringLiteral("missing")});
+        QCOMPARE(model.selectedCount(), 1);
+        model.clearSelection();
+        QCOMPARE(model.selectedCount(), 0);
+        QCOMPARE(rowIds(), QStringLiteral("p1,f1"));
+    }
+
+    void testDenseHashMapAndSet() {
+        StringMap<int> map;
+        QCOMPARE(denseValue(map, QStringLiteral("missing"), -1), -1);
+        map.insert_or_assign(QStringLiteral("alpha"), 1);
+        map.insert_or_assign(QStringLiteral("beta"), 2);
+        QCOMPARE(denseValue(map, QStringLiteral("alpha"), -1), 1);
+        QCOMPARE(denseValue(map, QStringLiteral("beta"), -1), 2);
+        QVERIFY(map.contains(QStringView(QStringLiteral("alpha"))));
+        map.insert_or_assign(QStringLiteral("alpha"), 42);
+        QCOMPARE(denseValue(map, QStringLiteral("alpha"), -1), 42);
+        QCOMPARE(map.erase(QStringLiteral("alpha")), size_t(1));
+        QCOMPARE(denseValue(map, QStringLiteral("alpha"), -1), -1);
+
+        for (int i = 0; i < 500; ++i) {
+            map.insert_or_assign(QStringLiteral("k-%1").arg(i), i * 3);
+        }
+        map.rehash(1024);
+        QCOMPARE(denseValue(map, QStringLiteral("beta"), -1), 2);
+        for (int i = 0; i < 500; ++i) {
+            QCOMPARE(denseValue(map, QStringLiteral("k-%1").arg(i), -1), i * 3);
+        }
+
+        StringSet set;
+        for (int i = 0; i < 500; ++i) {
+            set.insert(QStringLiteral("s-%1").arg(i));
+        }
+        set.rehash(1024);
+        for (int i = 0; i < 500; ++i) {
+            const QString key = QStringLiteral("s-%1").arg(i);
+            QVERIFY(set.contains(key));
+            QVERIFY(set.contains(QStringView(key)));
+        }
+        for (int i = 0; i < 250; ++i) {
+            QCOMPARE(set.erase(QStringLiteral("s-%1").arg(i)), size_t(1));
+        }
+        QCOMPARE(int(set.size()), 250);
+        for (int i = 0; i < 250; ++i) {
+            QVERIFY(!set.contains(QStringLiteral("s-%1").arg(i)));
+            QVERIFY(set.contains(QStringLiteral("s-%1").arg(i + 250)));
+        }
+    }
+
+    void testMessageSplitterMeasuresUtf8Bytes() {
+        QCOMPARE(MessageSplitter::utf8Length(u"a"), 1);
+        QCOMPARE(MessageSplitter::utf8Length(QStringLiteral("é")), 2);
+        QCOMPARE(MessageSplitter::utf8Length(QStringLiteral("ế")), 3);
+        QCOMPARE(MessageSplitter::utf8Length(QStringLiteral("😀")), 4);
+        const QJsonArray styles{QJsonObject{{"start", 0}, {"len", 1}, {"st", "b"}}};
+        QVERIFY(MessageSplitter::wireSize(QStringLiteral("a"), styles) > 1);
+        QVERIFY(MessageSplitter::fitsOneMessage(QString(3000, QLatin1Char('a')), {}));
+        QVERIFY(!MessageSplitter::fitsOneMessage(QString(3001, QLatin1Char('a')), {}));
+    }
+
+    void testMessageSplitterKeepsShortTextWhole() {
+        const QJsonArray mentions{QJsonObject{{"uid", "u1"}, {"pos", 0}, {"len", 3}}};
+        const QJsonArray styles{QJsonObject{{"start", 4}, {"len", 4}, {"st", "i"}}};
+        const auto pieces = MessageSplitter::split(QStringLiteral("@An chào bạn"), mentions, styles);
+        QCOMPARE(pieces.size(), 1);
+        QCOMPARE(pieces.at(0).text, QStringLiteral("@An chào bạn"));
+        QCOMPARE(pieces.at(0).mentions, mentions);
+        QCOMPARE(pieces.at(0).styles, styles);
+    }
+
+    void testMessageSplitterPrefersWholeLines() {
+        QStringList lines;
+        for (int i = 0; i < 120; ++i) lines << QStringLiteral("dòng %1 ").arg(i) + QString(40, QLatin1Char('x'));
+        const QString text = lines.join(QLatin1Char('\n'));
+        const auto pieces = MessageSplitter::split(text, {}, {});
+        QVERIFY(pieces.size() > 1);
+        QStringList rejoined;
+        for (const auto& piece : pieces) {
+            QVERIFY(MessageSplitter::utf8Length(piece.text) <= MessageSplitter::kMaxWireBytes);
+            QVERIFY(piece.text.startsWith(QStringLiteral("dòng ")));
+            QVERIFY(piece.text.endsWith(QString(40, QLatin1Char('x'))));
+            rejoined << piece.text;
+        }
+        QCOMPARE(rejoined.join(QLatin1Char('\n')), text);
+    }
+
+    void testMessageSplitterCutsLongLineBetweenWords() {
+        QStringList words;
+        for (int i = 0; i < 900; ++i) words << QStringLiteral("tiếng%1").arg(i % 10);
+        const QString text = words.join(QLatin1Char(' '));
+        const auto pieces = MessageSplitter::split(text, {}, {});
+        QVERIFY(pieces.size() > 1);
+        QStringList rejoined;
+        for (const auto& piece : pieces) {
+            QVERIFY(MessageSplitter::utf8Length(piece.text) <= MessageSplitter::kMaxWireBytes);
+            QVERIFY(piece.text.startsWith(QStringLiteral("tiếng")));
+            QVERIFY(piece.text.back().isDigit());
+            rejoined << piece.text;
+        }
+        QCOMPARE(rejoined.join(QLatin1Char(' ')), text);
+    }
+
+    void testMessageSplitterKeepsMentionsAndGraphemesWhole() {
+        const QString family = QStringLiteral("👨‍👩‍👧");
+        QString emojis;
+        for (int i = 0; i < 400; ++i) emojis += family;
+        const auto emojiPieces = MessageSplitter::split(emojis, {}, {});
+        QVERIFY(emojiPieces.size() > 1);
+        for (const auto& piece : emojiPieces) {
+            QCOMPARE(piece.text.size() % family.size(), 0);
+            QVERIFY(piece.text.startsWith(family));
+        }
+
+        const QString name = QStringLiteral("@Người Dùng");
+        const int pos = 2960;
+        const QString text = QString(pos, QLatin1Char('a')) + name + QString(200, QLatin1Char('b'));
+        const QJsonArray mentions{QJsonObject{{"uid", "u1"}, {"pos", pos}, {"len", int(name.size())}}};
+        const QJsonArray styles{QJsonObject{{"start", 0}, {"len", int(text.size())}, {"st", "b"}}};
+        const auto pieces = MessageSplitter::split(text, mentions, styles);
+        QCOMPARE(pieces.size(), 2);
+        QVERIFY(pieces.at(0).mentions.isEmpty());
+        QCOMPARE(pieces.at(1).mentions.size(), 1);
+        const QJsonObject moved = pieces.at(1).mentions.at(0).toObject();
+        QCOMPARE(pieces.at(1).text.mid(moved.value("pos").toInt(), moved.value("len").toInt()), name);
+        for (const auto& piece : pieces) {
+            QVERIFY(MessageSplitter::wireSize(piece.text, piece.styles) <= MessageSplitter::kMaxWireBytes);
+            QCOMPARE(piece.styles.size(), 1);
+            const QJsonObject st = piece.styles.at(0).toObject();
+            QCOMPARE(st.value("start").toInt(), 0);
+            QCOMPARE(st.value("len").toInt(), int(piece.text.size()));
+        }
+    }
+
+    void testStyledHtmlSplitsCommaJoinedStyles() {
+        const QString text = QStringLiteral("Xin chào\nmục một");
+        const QVariantList styles{
+            QVariantMap{{"start", 0}, {"len", 8}, {"st", "b,i,c_db342e,f_18"}},
+            QVariantMap{{"start", 9}, {"len", 7}, {"st", "lst_1,u"}},
+        };
+        const QString html = MessageModel::styledHtml(text, {}, styles);
+        QVERIFY(html.contains(QStringLiteral("<b>")));
+        QVERIFY(html.contains(QStringLiteral("<i>")));
+        QVERIFY(html.contains(QStringLiteral("color:#db342e")));
+        QVERIFY(html.contains(QStringLiteral("font-size:")));
+        QVERIFY(html.contains(QStringLiteral("<u>")));
+        QVERIFY(html.contains(QStringLiteral("• ")));
+    }
+
+    void testLatestOwnMessageIdAtOrBeforeInMessageModel() {
+        MessageModel model;
+        const QString convId = QStringLiteral("conv-1");
+        auto makeMsg = [](const QString& id, qint64 ts, bool isMine) {
+            MessageItem m;
+            m.id = id;
+            m.cliMsgId = QStringLiteral("cli-") + id;
+            m.senderId = isMine ? QStringLiteral("u-me") : QStringLiteral("u-peer");
+            m.isMine = isMine;
+            m.messageType = QStringLiteral("text");
+            m.text = QStringLiteral("msg ") + id;
+            m.ts = ts;
+            return m;
+        };
+        model.mergeMessages(convId, {
+            makeMsg(QStringLiteral("100"), 1000, true),
+            makeMsg(QStringLiteral("101"), 1500, false),
+            makeMsg(QStringLiteral("102"), 2000, true),
+            makeMsg(QStringLiteral("103"), 2500, false),
+            makeMsg(QStringLiteral("local-1"), 3000, true),
+            makeMsg(QStringLiteral("nonnum-1"), 3500, true),
+        });
+        QCOMPARE(model.latestOwnMessageIdAtOrBefore(convId, 0), QString());
+        QCOMPARE(model.latestOwnMessageIdAtOrBefore(convId, 999), QString());
+        QCOMPARE(model.latestOwnMessageIdAtOrBefore(convId, 1000), QStringLiteral("100"));
+        QCOMPARE(model.latestOwnMessageIdAtOrBefore(convId, 1500), QStringLiteral("100"));
+        QCOMPARE(model.latestOwnMessageIdAtOrBefore(convId, 2000), QStringLiteral("102"));
+        QCOMPARE(model.latestOwnMessageIdAtOrBefore(convId, 4000), QStringLiteral("102"));
+        QCOMPARE(model.latestOwnMessageIdAtOrBefore(QStringLiteral("missing"), 4000), QString());
+    }
+
+    void testMessageKindRolesForPlainAndSystemRows() {
+        MessageItem plain;
+        plain.id = QStringLiteral("fx-kind-text");
+        plain.cliMsgId = QStringLiteral("cli-fx-kind-text");
+        plain.senderId = QStringLiteral("u-fx-a");
+        plain.text = QStringLiteral("Fixture plain line");
+        plain.ts = 1000;
+        MessageItem notice;
+        notice.id = QStringLiteral("fx-kind-system");
+        notice.cliMsgId = QStringLiteral("cli-fx-kind-system");
+        notice.senderId = QStringLiteral("system");
+        notice.messageType = QStringLiteral("system");
+        notice.text = QStringLiteral("Fixture notice");
+        notice.ts = 2000;
+        MessageModel model;
+        model.loadConversation(QStringLiteral("fx-kind"));
+        model.mergeMessages(QStringLiteral("fx-kind"), {plain, notice});
+        QCOMPARE(model.rowCount(), 2);
+
+        const QModelIndex textIdx = model.index(0);
+        QCOMPARE(model.data(textIdx, MessageModel::RowKindRole).toInt(), int(MessageKinds::RowBubble));
+        QCOMPARE(model.data(textIdx, MessageModel::CardKindRole).toInt(), int(MessageKinds::CardNone));
+        QCOMPARE(model.data(textIdx, MessageModel::LayoutFlagsRole).toInt(), 0);
+        QCOMPARE(model.data(textIdx, MessageModel::LinkifiedTextRole).toString(), QStringLiteral("Fixture plain line"));
+        QCOMPARE(model.data(textIdx, MessageModel::HasUnreadReactionRole).toBool(), false);
+
+        const QModelIndex noticeIdx = model.index(1);
+        QCOMPARE(model.data(noticeIdx, MessageModel::RowKindRole).toInt(), int(MessageKinds::RowSystem));
+        QCOMPARE(model.data(noticeIdx, MessageModel::CardKindRole).toInt(), int(MessageKinds::CardNone));
+    }
+
+    void testMessageKindRolesForLinkCards() {
+        MessageItem bare;
+        bare.id = QStringLiteral("fx-kind-link");
+        bare.cliMsgId = QStringLiteral("cli-fx-kind-link");
+        bare.senderId = QStringLiteral("u-fx-b");
+        bare.messageType = QStringLiteral("link");
+        bare.text = QStringLiteral("Fixture guide https://example.com/a");
+        bare.extra.insert(QStringLiteral("desc"), QStringLiteral("Fixture see example.com/x"));
+        bare.ts = 1000;
+        MessageItem hrefCard;
+        hrefCard.id = QStringLiteral("fx-kind-link-href");
+        hrefCard.cliMsgId = QStringLiteral("cli-fx-kind-link-href");
+        hrefCard.senderId = QStringLiteral("u-fx-b");
+        hrefCard.messageType = QStringLiteral("link");
+        hrefCard.text = QStringLiteral("Fixture <b>title</b>");
+        hrefCard.href = QStringLiteral("https://example.com/b");
+        hrefCard.extra.insert(QStringLiteral("desc"), QStringLiteral("Fixture <i>desc</i>"));
+        hrefCard.ts = 2000;
+        MessageModel model;
+        model.loadConversation(QStringLiteral("fx-link"));
+        model.mergeMessages(QStringLiteral("fx-link"), {bare, hrefCard});
+        QCOMPARE(model.rowCount(), 2);
+
+        const QModelIndex bareIdx = model.index(0);
+        QCOMPARE(model.data(bareIdx, MessageModel::RowKindRole).toInt(), int(MessageKinds::RowBubble));
+        QCOMPARE(model.data(bareIdx, MessageModel::CardKindRole).toInt(), int(MessageKinds::CardLink));
+        QCOMPARE(model.data(bareIdx, MessageModel::LayoutFlagsRole).toInt(), int(MessageKinds::FlagHasCard));
+        QVERIFY(model.data(bareIdx, MessageModel::LinkifiedTextRole).toString()
+                    .contains(QStringLiteral("<a href=\"https://example.com/a\">")));
+        QVERIFY(model.data(bareIdx, MessageModel::LinkifiedDescRole).toString()
+                    .contains(QStringLiteral("<a href=\"https://example.com/x\">")));
+
+        const QModelIndex hrefIdx = model.index(1);
+        QCOMPARE(model.data(hrefIdx, MessageModel::CardKindRole).toInt(), int(MessageKinds::CardLink));
+        QCOMPARE(model.data(hrefIdx, MessageModel::LinkifiedTextRole).toString(),
+                 QStringLiteral("Fixture &lt;b&gt;title&lt;/b&gt;"));
+        QCOMPARE(model.data(hrefIdx, MessageModel::LinkifiedDescRole).toString(),
+                 QStringLiteral("Fixture &lt;i&gt;desc&lt;/i&gt;"));
+    }
+
+    void testMessageKindRolesForPhotos() {
+        MessageItem bare;
+        bare.id = QStringLiteral("fx-kind-photo");
+        bare.cliMsgId = QStringLiteral("cli-fx-kind-photo");
+        bare.senderId = QStringLiteral("u-fx-c");
+        bare.messageType = QStringLiteral("image");
+        bare.mediaUrl = QStringLiteral("https://cdn.example/fx-photo.jpg");
+        bare.ts = 1000;
+        MessageItem captioned;
+        captioned.id = QStringLiteral("fx-kind-photo-cap");
+        captioned.cliMsgId = QStringLiteral("cli-fx-kind-photo-cap");
+        captioned.senderId = QStringLiteral("u-fx-c");
+        captioned.messageType = QStringLiteral("image");
+        captioned.mediaUrl = QStringLiteral("https://cdn.example/fx-photo-cap.jpg");
+        captioned.text = QStringLiteral("Fixture caption");
+        captioned.ts = 2000;
+        MessageModel model;
+        model.loadConversation(QStringLiteral("fx-photo"));
+        model.mergeMessages(QStringLiteral("fx-photo"), {bare, captioned});
+        QCOMPARE(model.rowCount(), 2);
+
+        const int photoFlag = int(MessageKinds::FlagPhoto);
+        const int bubblelessFlag = int(MessageKinds::FlagBubbleless);
+        QCOMPARE(model.data(model.index(0), MessageModel::RowKindRole).toInt(), int(MessageKinds::RowBubble));
+        QCOMPARE(model.data(model.index(0), MessageModel::CardKindRole).toInt(), int(MessageKinds::CardNone));
+        QCOMPARE(model.data(model.index(0), MessageModel::LayoutFlagsRole).toInt(), photoFlag | bubblelessFlag);
+        QCOMPARE(model.data(model.index(1), MessageModel::LayoutFlagsRole).toInt(), photoFlag);
+    }
+
+    void testHasUnreadReactionRoleFollowsResolver() {
+        MessageItem reacted;
+        reacted.id = QStringLiteral("fx-react-a");
+        reacted.cliMsgId = QStringLiteral("cli-fx-react-a");
+        reacted.senderId = QStringLiteral("u-fx-me");
+        reacted.isMine = true;
+        reacted.text = QStringLiteral("Fixture reacted");
+        reacted.ts = 1000;
+        MessageItem quiet;
+        quiet.id = QStringLiteral("fx-react-b");
+        quiet.cliMsgId = QStringLiteral("cli-fx-react-b");
+        quiet.senderId = QStringLiteral("u-fx-d");
+        quiet.text = QStringLiteral("Fixture quiet");
+        quiet.ts = 2000;
+        MessageModel model;
+        model.loadConversation(QStringLiteral("fx-react"));
+        model.mergeMessages(QStringLiteral("fx-react"), {reacted, quiet});
+        model.setUnreadReactionResolver([](const QString& msgId) { return msgId == QStringLiteral("fx-react-a"); });
+        QCOMPARE(model.data(model.index(0), MessageModel::HasUnreadReactionRole).toBool(), true);
+        QCOMPARE(model.data(model.index(1), MessageModel::HasUnreadReactionRole).toBool(), false);
+
+        QSignalSpy spy(&model, &QAbstractItemModel::dataChanged);
+        model.refreshUnreadReactions();
+        QCOMPARE(spy.count(), 1);
+        QVERIFY(spy.first().at(2).value<QList<int>>().contains(MessageModel::HasUnreadReactionRole));
+    }
+
+    void testDerivedRolesFollowItemAndSharedOriginChanges() {
+        MessageItem card;
+        card.id = QStringLiteral("fx-derive-link");
+        card.cliMsgId = QStringLiteral("cli-fx-derive-link");
+        card.senderId = QStringLiteral("u-fx-e");
+        card.messageType = QStringLiteral("link");
+        card.text = QStringLiteral("Fixture card");
+        card.extra.insert(QStringLiteral("desc"), QStringLiteral("Fixture plain desc"));
+        card.ts = 1000;
+        MessageModel model;
+        model.loadConversation(QStringLiteral("fx-derive"));
+        model.mergeMessages(QStringLiteral("fx-derive"), {card});
+        const QModelIndex idx = model.index(0);
+        QCOMPARE(model.data(idx, MessageModel::LinkifiedDescRole).toString(), QStringLiteral("Fixture plain desc"));
+        QCOMPARE(model.data(idx, MessageModel::ExtraRole).toMap().value(QStringLiteral("desc")).toString(),
+                 QStringLiteral("Fixture plain desc"));
+
+        model.setMessageExtra(QStringLiteral("fx-derive"), QStringLiteral("fx-derive-link"), QString(),
+                              QVariantMap{{QStringLiteral("desc"), QStringLiteral("Fixture edited desc")}});
+        QCOMPARE(model.data(idx, MessageModel::LinkifiedDescRole).toString(), QStringLiteral("Fixture edited desc"));
+
+        model.setSharedOrigin(QStringLiteral("fx-derive-link"),
+                              QVariantMap{{QStringLiteral("desc"), QStringLiteral("Fixture shared desc")}});
+        QCOMPARE(model.data(idx, MessageModel::LinkifiedDescRole).toString(), QStringLiteral("Fixture shared desc"));
+        QCOMPARE(model.data(idx, MessageModel::ExtraRole).toMap().value(QStringLiteral("desc")).toString(),
+                 QStringLiteral("Fixture shared desc"));
+
+        model.setSharedOrigin(QStringLiteral("fx-derive-link"), QVariantMap{});
+        QCOMPARE(model.data(idx, MessageModel::LinkifiedDescRole).toString(), QStringLiteral("Fixture edited desc"));
+    }
+
+    void testRecallAndExtraUpdatesEmitDerivedRoles() {
+        MessageItem photo;
+        photo.id = QStringLiteral("fx-recall-photo");
+        photo.cliMsgId = QStringLiteral("cli-fx-recall-photo");
+        photo.senderId = QStringLiteral("u-fx-r");
+        photo.messageType = QStringLiteral("image");
+        photo.ts = 1000;
+        MessageModel model;
+        model.loadConversation(QStringLiteral("fx-recall"));
+        model.mergeMessages(QStringLiteral("fx-recall"), {photo});
+        const QModelIndex idx = model.index(0);
+        QVERIFY(model.data(idx, MessageModel::LayoutFlagsRole).toInt() & MessageKinds::FlagBubbleless);
+
+        QSignalSpy changed(&model, &QAbstractItemModel::dataChanged);
+        auto rowRoles = [&changed]() {
+            QList<int> roles;
+            for (const QList<QVariant>& args : changed) {
+                if (args.at(0).value<QModelIndex>().row() == 0) roles += args.at(2).value<QList<int>>();
+            }
+            return roles;
+        };
+        model.markRecalled(QStringLiteral("fx-recall"), QStringLiteral("fx-recall-photo"),
+                           QStringLiteral("Fixture recalled"), QStringLiteral("undo"));
+        QVERIFY(!(model.data(idx, MessageModel::LayoutFlagsRole).toInt() & MessageKinds::FlagBubbleless));
+        QCOMPARE(model.data(idx, MessageModel::RowKindRole).toInt(), int(MessageKinds::RowBubble));
+        const QList<int> recallRoles = rowRoles();
+        QVERIFY(!recallRoles.isEmpty());
+        for (int role : {MessageModel::RowKindRole, MessageModel::CardKindRole, MessageModel::LayoutFlagsRole,
+                         MessageModel::LinkifiedTextRole, MessageModel::LinkifiedDescRole}) {
+            QVERIFY(recallRoles.contains(role));
+        }
+
+        changed.clear();
+        model.setMessageExtra(QStringLiteral("fx-recall"), QStringLiteral("fx-recall-photo"), QString(),
+                              QVariantMap{{QStringLiteral("desc"), QStringLiteral("Fixture extra desc")}});
+        QVERIFY(rowRoles().contains(MessageModel::LinkifiedDescRole));
+
+        changed.clear();
+        model.setSharedOrigin(QStringLiteral("fx-recall-photo"),
+                              QVariantMap{{QStringLiteral("sharedName"), QStringLiteral("Fixture origin")}});
+        QVERIFY(rowRoles().contains(MessageModel::LayoutFlagsRole));
+    }
+};
+
+QTEST_MAIN(TestModels)
+#include "test_models.moc"
+

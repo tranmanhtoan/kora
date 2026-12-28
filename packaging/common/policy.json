@@ -1,0 +1,21 @@
+{
+  "UpdatesDisabled": false,
+  "UpdatePinnedVersion": "1.9.0",
+  "UpdateDelayDays": 7,
+  "NotificationPreview": false,
+  "AppLockRequired": true,
+  "AppLockMinutes": 5,
+  "Autostart": true,
+  "ScreenRecordingAllowed": false,
+  "CopyTextAllowed": true,
+  "MassSendAllowed": false,
+  "MultipleAccountsAllowed": false,
+  "DownloadFolder": "/srv/nola-downloads",
+  "Proxy": "http://proxy.example:3128",
+  "BackupStoreKinds": "s3",
+  "BackupS3Endpoint": "https://s3.example.com",
+  "BackupS3Region": "ap-southeast-1",
+  "BackupS3Bucket": "company-nola",
+  "BackupS3Prefix": "nola",
+  "BackupRequired": false
+}

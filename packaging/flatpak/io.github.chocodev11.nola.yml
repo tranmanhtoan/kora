@@ -1,0 +1,48 @@
+id: io.github.chocodev11.nola
+runtime: org.kde.Platform
+runtime-version: '6.11'
+sdk: org.kde.Sdk
+command: nola
+rename-desktop-file: nola.desktop
+rename-icon: nola
+
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=all
+  - --share=network
+  - --socket=pulseaudio
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --talk-name=org.freedesktop.Notifications
+  - --filesystem=xdg-download
+
+modules:
+  - name: openh264
+    no-autogen: true
+    make-install-args:
+      - PREFIX=/app
+    sources:
+      - type: archive
+        url: https://github.com/cisco/openh264/archive/refs/tags/v2.7.0.tar.gz
+        sha256: 5178775c8b440073e70920e97d195efff721c0e56d0a78cc82c919e95d54924d
+
+  - name: libsodium
+    config-opts:
+      - --disable-static
+    sources:
+      - type: archive
+        url: https://github.com/jedisct1/libsodium/releases/download/1.0.20-RELEASE/libsodium-1.0.20.tar.gz
+        sha256: ebb65ef6ca439333c2bb41a0c1990587288da07f6c7fd07cb3a18cc18d30ce19
+
+  - name: nola
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DBUILD_TESTING=OFF
+      - -DZALOS_QML_AOT=ON
+    post-install:
+      - sed -i 's|<launchable type="desktop-id">nola.desktop</launchable>|<launchable type="desktop-id">io.github.chocodev11.nola.desktop</launchable>|' /app/share/metainfo/io.github.chocodev11.nola.metainfo.xml
+    sources:
+      - type: dir
+        path: ../..

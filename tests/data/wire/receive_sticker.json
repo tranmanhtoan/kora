@@ -1,0 +1,34 @@
+{
+  "kind": "message",
+  "required": [
+    "msgType",
+    "msgId",
+    "cliMsgId",
+    "uidFrom",
+    "ts",
+    "content",
+    "content.id"
+  ],
+  "wire": {
+    "msgId": "7001",
+    "cliMsgId": "1700000000001",
+    "msgType": "chat.sticker",
+    "uidFrom": "u-peer",
+    "idTo": "u-me",
+    "dName": "Fixture Peer",
+    "ts": "1700000000000",
+    "content": {
+      "id": 4101,
+      "catId": 10,
+      "type": 7
+    }
+  },
+  "expect": {
+    "id": "7001",
+    "threadId": "u-peer",
+    "senderId": "u-peer",
+    "isMine": false,
+    "type": "sticker",
+    "mediaUrl": "https://f.invalid/sticker.png"
+  }
+}

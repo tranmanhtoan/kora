@@ -1,0 +1,36 @@
+{
+  "kind": "message",
+  "required": [
+    "msgType",
+    "msgId",
+    "cliMsgId",
+    "uidFrom",
+    "ts",
+    "content",
+    "content.globalMsgId",
+    "content.deleteMsg"
+  ],
+  "wire": {
+    "msgId": "7001",
+    "cliMsgId": "1700000000001",
+    "msgType": "chat.undo",
+    "uidFrom": "u-peer",
+    "idTo": "u-me",
+    "dName": "Fixture Peer",
+    "ts": "1700000000000",
+    "content": {
+      "globalMsgId": "6900",
+      "cliMsgId": "1699999999000",
+      "deleteMsg": 1
+    }
+  },
+  "expect": {
+    "id": "7001",
+    "threadId": "u-peer",
+    "senderId": "u-peer",
+    "isMine": false,
+    "type": "text",
+    "text": "Tin nhắn đã thu hồi",
+    "isRecalled": true
+  }
+}

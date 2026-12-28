@@ -1,0 +1,11 @@
+if(POLICY CMP0207)
+    cmake_policy(SET CMP0207 NEW)
+endif()
+file(GET_RUNTIME_DEPENDENCIES
+    LIBRARIES "${TOOLCHAIN_BIN}/libcurl-4.dll"
+    RESOLVED_DEPENDENCIES_VAR deps
+    UNRESOLVED_DEPENDENCIES_VAR missing
+    DIRECTORIES "${TOOLCHAIN_BIN}"
+    PRE_EXCLUDE_REGEXES "^api-ms-" "^ext-ms-"
+    POST_EXCLUDE_REGEXES "[Ss][Yy][Ss][Tt][Ee][Mm]32")
+file(COPY "${TOOLCHAIN_BIN}/libcurl-4.dll" ${deps} DESTINATION "${TARGET_DIR}")

@@ -1,0 +1,25 @@
+{
+  "kind": "reply",
+  "call": "sendText",
+  "isGroup": true,
+  "path": "/api/group/sendmsg",
+  "required": [
+    "error_code",
+    "data.error_code",
+    "data",
+    "data.data",
+    "data.data.msgId"
+  ],
+  "wire": {
+    "error_code": 0,
+    "data": {
+      "error_code": 0,
+      "data": {
+        "msgId": "8002"
+      }
+    }
+  },
+  "expect": {
+    "msgId": "8002"
+  }
+}

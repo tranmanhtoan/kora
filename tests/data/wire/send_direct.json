@@ -1,0 +1,24 @@
+{
+  "kind": "reply",
+  "call": "sendText",
+  "path": "/api/message/sms",
+  "required": [
+    "error_code",
+    "data.error_code",
+    "data",
+    "data.data",
+    "data.data.msgId"
+  ],
+  "wire": {
+    "error_code": 0,
+    "data": {
+      "error_code": 0,
+      "data": {
+        "msgId": "8001"
+      }
+    }
+  },
+  "expect": {
+    "msgId": "8001"
+  }
+}

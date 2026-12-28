@@ -1,0 +1,33 @@
+{
+  "kind": "message",
+  "required": [
+    "msgType",
+    "msgId",
+    "cliMsgId",
+    "uidFrom",
+    "ts",
+    "content",
+    "content.href"
+  ],
+  "wire": {
+    "msgId": "7001",
+    "cliMsgId": "1700000000001",
+    "msgType": "chat.doodle",
+    "uidFrom": "u-peer",
+    "idTo": "u-me",
+    "dName": "Fixture Peer",
+    "ts": "1700000000000",
+    "content": {
+      "href": "https://f.invalid/draw.png",
+      "thumb": "https://f.invalid/draw-thumb.png"
+    }
+  },
+  "expect": {
+    "id": "7001",
+    "threadId": "u-peer",
+    "senderId": "u-peer",
+    "isMine": false,
+    "type": "image",
+    "href": "https://f.invalid/draw.png"
+  }
+}

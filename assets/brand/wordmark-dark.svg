@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 44" width="160" height="44">
+  <defs>
+    <linearGradient id="kora-wm-d" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7C7DF5"/>
+      <stop offset="100%" stop-color="#A78BFA"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="4" width="36" height="36" rx="9" fill="url(#kora-wm-d)"/>
+  <path fill="#FFFFFF" d="M12 11h4v22h-4V11zm6 11l8.5-11h4.8L22.5 22l9.2 11h-5L18 22z"/>
+  <text x="48" y="31" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="26" font-weight="700" letter-spacing="-0.5" fill="#F4F4F5">Kora</text>
+</svg>

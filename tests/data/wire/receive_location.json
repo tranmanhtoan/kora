@@ -1,0 +1,35 @@
+{
+  "kind": "message",
+  "required": [
+    "msgType",
+    "msgId",
+    "cliMsgId",
+    "uidFrom",
+    "ts",
+    "content",
+    "content.params.latitude",
+    "content.params.longitude"
+  ],
+  "wire": {
+    "msgId": "7001",
+    "cliMsgId": "1700000000001",
+    "msgType": "chat.location.new",
+    "uidFrom": "u-peer",
+    "idTo": "u-me",
+    "dName": "Fixture Peer",
+    "ts": "1700000000000",
+    "content": {
+      "title": "Fixture park",
+      "params": "{\"latitude\": \"10.5\", \"longitude\": \"106.5\"}"
+    }
+  },
+  "expect": {
+    "id": "7001",
+    "threadId": "u-peer",
+    "senderId": "u-peer",
+    "isMine": false,
+    "type": "location",
+    "text": "Fixture park",
+    "href": "https://www.google.com/maps?q=10.500000,106.500000"
+  }
+}

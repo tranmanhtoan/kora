@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitions revision="1.0" schemaVersion="1.0"
+    xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <policyNamespaces>
+    <target prefix="nola" namespace="Nola.Policies.Nola" />
+  </policyNamespaces>
+  <resources minRequiredRevision="1.0" />
+  <supportedOn>
+    <definitions>
+      <definition name="SupportedNola" displayName="$(string.SupportedNola)" />
+    </definitions>
+  </supportedOn>
+  <categories>
+    <category name="Nola" displayName="$(string.Nola)" />
+  </categories>
+  <policies>
+    <policy name="UpdatesDisabled" class="Both" displayName="$(string.UpdatesDisabled)"
+        explainText="$(string.UpdatesDisabledExplain)" key="Software\Policies\Nola" valueName="UpdatesDisabled">
+      <parentCategory ref="Nola" />
+      <supportedOn ref="SupportedNola" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="UpdatePinnedVersion" class="Both" displayName="$(string.UpdatePinnedVersion)"
+        explainText="$(string.UpdatePinnedVersionExplain)" key="Software\Policies\Nola" presentation="$(presentation.UpdatePinnedVersion)">
+      <parentCategory ref="Nola" />
+      <supportedOn ref="SupportedNola" />
+      <elements>
+        <text id="UpdatePinnedVersionValue" valueName="UpdatePinnedVersion" required="true" />
+      </elements>
+    </policy>
+    <policy name="UpdateDelayDays" class="Both" displayName="$(string.UpdateDelayDays)"
+        explainText="$(string.UpdateDelayDaysExplain)" key="Software\Policies\Nola" presentation="$(presentation.UpdateDelayDays)">
+      <parentCategory ref="Nola" />
+      <supportedOn ref="SupportedNola" />
+      <elements>
+        <decimal id="UpdateDelayDaysValue" valueName="UpdateDelayDays" minValue="0" maxValue="365" required="true" />
+      </elements>
+    </policy>
+    <policy name="NotificationPreview" class="Both" displayName="$(string.NotificationPreview)"
+        explainText="$(string.NotificationPreviewExplain)" key="Software\Policies\Nola" valueName="NotificationPreview">
+      <parentCategory ref="Nola" />
+      <supportedOn ref="SupportedNola" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="AppLockRequired" class="Both" displayName="$(string.AppLockRequired)"
+        explainText="$(string.AppLockRequiredExplain)" key="Software\Policies\Nola" valueName="AppLockRequired">
+      <parentCategory ref="Nola" />
+      <supportedOn ref="SupportedNola" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="AppLockMinutes" class="Both" displayName="$(string.AppLockMinutes)"
+        explainText="$(string.AppLockMinutesExplain)" key="Software\Policies\Nola" presentation="$(presentation.AppLockMinutes)">
+      <parentCategory ref="Nola" />
+      <supportedOn ref="SupportedNola" />
+      <elements>
+        <decimal id="AppLockMinutesValue" valueName="AppLockMinutes" minValue="0" maxValue="1440" required="true" />
+      </elements>
+    </policy>
+    <policy name="Autostart" class="Both" displayName="$(string.Autostart)"
+        explainText="$(string.AutostartExplain)" key="Software\Policies\Nola" valueName="Autostart">
+      <parentCategory ref="Nola" />
+      <supportedOn ref="SupportedNola" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="ScreenRecordingAllowed" class="Both" displayName="$(string.ScreenRecordingAllowed)"
+        explainText="$(string.ScreenRecordingAllowedExplain)" key="Software\Policies\Nola" valueName="ScreenRecordingAllowed">
+      <parentCategory ref="Nola" />
+      <supportedOn ref="SupportedNola" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="CopyTextAllowed" class="Both" displayName="$(string.CopyTextAllowed)"
+        explainText="$(string.CopyTextAllowedExplain)" key="Software\Policies\Nola" valueName="CopyTextAllowed">
+      <parentCategory ref="Nola" />
+      <supportedOn ref="SupportedNola" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="MassSendAllowed" class="Both" displayName="$(string.MassSendAllowed)"
+        explainText="$(string.MassSendAllowedExplain)" key="Software\Policies\Nola" valueName="MassSendAllowed">
+      <parentCategory ref="Nola" />
+      <supportedOn ref="SupportedNola" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="MultipleAccountsAllowed" class="Both" displayName="$(string.MultipleAccountsAllowed)"
+        explainText="$(string.MultipleAccountsAllowedExplain)" key="Software\Policies\Nola" valueName="MultipleAccountsAllowed">
+      <parentCategory ref="Nola" />
+      <supportedOn ref="SupportedNola" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="DownloadFolder" class="Both" displayName="$(string.DownloadFolder)"
+        explainText="$(string.DownloadFolderExplain)" key="Software\Policies\Nola" presentation="$(presentation.DownloadFolder)">
+      <parentCategory ref="Nola" />
+      <supportedOn ref="SupportedNola" />
+      <elements>
+        <text id="DownloadFolderValue" valueName="DownloadFolder" required="true" />
+      </elements>
+    </policy>
+    <policy name="Proxy" class="Both" displayName="$(string.Proxy)"
+        explainText="$(string.ProxyExplain)" key="Software\Policies\Nola" presentation="$(presentation.Proxy)">
+      <parentCategory ref="Nola" />
+      <supportedOn ref="SupportedNola" />
+      <elements>
+        <text id="ProxyValue" valueName="Proxy" required="true" />
+      </elements>
+    </policy>
+    <policy name="BackupStoreKinds" class="Both" displayName="$(string.BackupStoreKinds)"
+        explainText="$(string.BackupStoreKindsExplain)" key="Software\Policies\Nola" presentation="$(presentation.BackupStoreKinds)">
+      <parentCategory ref="Nola" />
+      <supportedOn ref="SupportedNola" />
+      <elements>
+        <text id="BackupStoreKindsValue" valueName="BackupStoreKinds" required="true" />
+      </elements>
+    </policy>
+    <policy name="BackupS3Endpoint" class="Both" displayName="$(string.BackupS3Endpoint)"
+        explainText="$(string.BackupS3EndpointExplain)" key="Software\Policies\Nola" presentation="$(presentation.BackupS3Endpoint)">
+      <parentCategory ref="Nola" />
+      <supportedOn ref="SupportedNola" />
+      <elements>
+        <text id="BackupS3EndpointValue" valueName="BackupS3Endpoint" required="true" />
+      </elements>
+    </policy>
+    <policy name="BackupS3Region" class="Both" displayName="$(string.BackupS3Region)"
+        explainText="$(string.BackupS3RegionExplain)" key="Software\Policies\Nola" presentation="$(presentation.BackupS3Region)">
+      <parentCategory ref="Nola" />
+      <supportedOn ref="SupportedNola" />
+      <elements>
+        <text id="BackupS3RegionValue" valueName="BackupS3Region" required="true" />
+      </elements>
+    </policy>
+    <policy name="BackupS3Bucket" class="Both" displayName="$(string.BackupS3Bucket)"
+        explainText="$(string.BackupS3BucketExplain)" key="Software\Policies\Nola" presentation="$(presentation.BackupS3Bucket)">
+      <parentCategory ref="Nola" />
+      <supportedOn ref="SupportedNola" />
+      <elements>
+        <text id="BackupS3BucketValue" valueName="BackupS3Bucket" required="true" />
+      </elements>
+    </policy>
+    <policy name="BackupS3Prefix" class="Both" displayName="$(string.BackupS3Prefix)"
+        explainText="$(string.BackupS3PrefixExplain)" key="Software\Policies\Nola" presentation="$(presentation.BackupS3Prefix)">
+      <parentCategory ref="Nola" />
+      <supportedOn ref="SupportedNola" />
+      <elements>
+        <text id="BackupS3PrefixValue" valueName="BackupS3Prefix" required="true" />
+      </elements>
+    </policy>
+    <policy name="BackupRequired" class="Both" displayName="$(string.BackupRequired)"
+        explainText="$(string.BackupRequiredExplain)" key="Software\Policies\Nola" valueName="BackupRequired">
+      <parentCategory ref="Nola" />
+      <supportedOn ref="SupportedNola" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+  </policies>
+</policyDefinitions>

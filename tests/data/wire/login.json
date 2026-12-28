@@ -1,0 +1,30 @@
+{
+  "kind": "login",
+  "required": [
+    "data",
+    "data.error_code",
+    "data.data.zpw_enk",
+    "data.data.uid",
+    "data.data.zpw_service_map_v3"
+  ],
+  "wire": {
+    "error_code": 0,
+    "data": {
+      "error_code": 0,
+      "data": {
+        "uid": "u-me",
+        "zpw_enk": "QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE=",
+        "send2me_id": "u-cloud",
+        "zpw_service_map_v3": {
+          "chat": [
+            "https://chat.f.invalid"
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "uid": "u-me",
+    "chatHost": "https://chat.f.invalid"
+  }
+}

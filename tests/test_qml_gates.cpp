@@ -1,0 +1,531 @@
+// SPDX-License-Identifier: MIT
+#include <QTest>
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QFileInfo>
+#include <QDirIterator>
+#include <QFile>
+#include <QImage>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QMap>
+#include <QRegularExpression>
+#include <QSet>
+#include <QStringList>
+
+#include <algorithm>
+#include <functional>
+
+namespace {
+
+const QString kBareControls = QStringLiteral(
+    "Button|TextField|ComboBox|TextArea|Switch|CheckBox|RadioButton|SpinBox|Slider|ToolButton|RoundButton|"
+    "ScrollView|ScrollBar|Popup|Dialog|ToolTip|BusyIndicator|ProgressBar|ItemDelegate|TabBar|TabButton|Drawer|Page");
+
+QStringList readLines(const QString& path) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) return {};
+    return QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'));
+}
+
+QStringList blockFrom(const QStringList& lines, int start) {
+    int depth = 0;
+    QStringList out;
+    for (int j = start; j < lines.size(); ++j) {
+        depth += lines[j].count(QLatin1Char('{')) - lines[j].count(QLatin1Char('}'));
+        out << lines[j];
+        if (depth <= 0 && j > start) break;
+    }
+    return out;
+}
+
+QStringList qmlFiles(const QString& dir) {
+    QStringList out;
+    QDirIterator it(dir, {QStringLiteral("*.qml")}, QDir::Files, QDirIterator::Subdirectories);
+    while (it.hasNext()) out << it.next().mid(dir.size() + 1);
+    out.sort();
+    return out;
+}
+
+}
+
+class TestQmlGates : public QObject {
+    Q_OBJECT
+
+private slots:
+    void qmlStyle();
+    void qmlAotCoverage();
+    void cppInvariants();
+    void textInvariants();
+    void uiVisualDiff();
+};
+
+void TestQmlGates::qmlStyle() {
+    const QString qmlDir = QStringLiteral(ZALOS_SOURCE_DIR) + QStringLiteral("/src/qml");
+    const QStringList iconLines = readLines(qmlDir + QStringLiteral("/common/ZIcon.qml"));
+    QVERIFY2(!iconLines.isEmpty(), "src/qml/ZIcon.qml not readable");
+
+    QSet<QString> icons;
+    const QRegularExpression caseRe(QStringLiteral(R"re(case "([a-z_0-9]+)")re"));
+    for (const QString& line : iconLines) {
+        for (auto it = caseRe.globalMatch(line); it.hasNext();) icons.insert(it.next().captured(1));
+    }
+
+    const QRegularExpression bareControl(QStringLiteral(R"re(^\s*()re") + kBareControls + QStringLiteral(R"re()\s*\{)re"));
+    const QRegularExpression zIcon(QStringLiteral(R"re(\bZIcon\b)re"));
+    const QRegularExpression zIconOpen(QStringLiteral(R"re(\bZIcon\s*\{)re"));
+    const QRegularExpression iconProp(QStringLiteral(R"re(^\s*(name|iconName|icon)\s*:)re"));
+    const QRegularExpression iconAssign(QStringLiteral(R"re(\b(name|iconName|icon)\s*:\s*([^;}\n]+))re"));
+    const QRegularExpression stringCompare(QStringLiteral(R"re([!=]==\s*"[^"]*")re"));
+    const QRegularExpression quotedIcon(QStringLiteral(R"re("([a-z_0-9]+)")re"));
+    const QRegularExpression zaloBlueLight(QStringLiteral(R"re(^\s*color:.*zaloBlueLight)re"));
+    const QRegularExpression zaloBlueColor(QStringLiteral(R"re((?<!border\.)color:\s*Theme\.zaloBlue\s*(\}|$))re"));
+    const QRegularExpression shortcut(QStringLiteral(R"re(\bsequence:\s*"([^"]+)")re"));
+    const QRegularExpression hoverEnd(QStringLiteral(R"re(hoverColor|containsMouse|hovered)re"));
+    const QRegularExpression colorBinding(QStringLiteral(R"re((?<![\w.])color:)re"));
+    const QRegularExpression clearToken(QStringLiteral(R"re(ThemeManager\.(\w+)ClearColor\b)re"));
+    const QRegularExpression colorToken(QStringLiteral(R"re(\b(?:ThemeManager|Theme)\.(\w+)\b|\b\w+\.(hover)Color\(\))re"));
+    const QRegularExpression fontLiteral(QStringLiteral(R"re(pixelSize:\s*[0-9])re"));
+    const QRegularExpression roundedOpen(QStringLiteral(R"re(^\s*(?:[\w.]+:\s*)?ZRoundedImage\s*\{\s*$)re"));
+    const QRegularExpression editOpen(QStringLiteral(R"re(^\s*(?:[\w.]+:\s*)?(TextEdit|TextInput|T\.TextField|T\.TextArea)\s*\{\s*$)re"));
+    const QRegularExpression textOpen(QStringLiteral(R"re(^\s*(?:[\w.]+:\s*)?(Text|TextEdit|TextInput)\s*\{\s*$)re"));
+    const QRegularExpression textBinding(QStringLiteral(R"re(^\s*text:\s*(.*)$)re"));
+    const QRegularExpression bareMenu(QStringLiteral(R"re(^\s*(Menu|MenuItem|MenuSeparator)\s*\{)re"));
+    const QRegularExpression staticText(QStringLiteral(R"re(^(I18n\.t\(.*\)|"[^"]*"|qsTr\(.*\))\s*$)re"));
+    const QRegularExpression versionedImport(QStringLiteral(R"re(^import\s+Qt[A-Za-z.]+\s+[0-9])re"));
+    const QRegularExpression bannedDialogRe(QStringLiteral(R"re(import\s+QtQuick\.Dialogs|\b(FileDialog|FolderDialog|MessageDialog)\b)re"));
+    const QRegularExpression boundTriggerRe(QStringLiteral(R"re(\bdelegate:|^\s*component\s+|\bRepeater\s*\{)re"));
+    const QRegularExpression r18BanRe(QStringLiteral(R"re(qsTr\(|qsTranslate\(|qsTrId\(|console\.(log|debug|info|warn|error)\(|Qt\.callLater\(|font\.pointSize:|\bToolTip\.|\bmodel\.[a-zA-Z_])re"));
+    const QRegularExpression sourceCompEffectRe(QStringLiteral(R"re(sourceComponent:.*\bZVideoView\b)re"));
+    const QRegularExpression sectionPropRe(QStringLiteral(R"re(^\s*section\.property\s*:\s*(.+)$)re"));
+    const QRegularExpression staticStringLitRe(QStringLiteral(R"re(^"[^"]*"$)re"));
+
+    QStringList errors;
+    for (const QString& name : qmlFiles(qmlDir)) {
+        const QStringList lines = readLines(qmlDir + QLatin1Char('/') + name);
+        const QString base = name.mid(name.lastIndexOf(QLatin1Char('/')) + 1);
+        const QString fullText = lines.join(QLatin1Char('\n'));
+        if (boundTriggerRe.match(fullText).hasMatch() && !fullText.contains(QStringLiteral("pragma ComponentBehavior: Bound")))
+            errors << QStringLiteral("%1: R17 missing pragma ComponentBehavior: Bound").arg(name);
+        for (int i = 0; i < lines.size(); ++i) {
+            const QString& line = lines[i];
+            const QString where = QStringLiteral("%1:%2").arg(name).arg(i + 1);
+
+            if (line.trimmed().startsWith(QStringLiteral("import QtQuick.Controls")))
+                errors << QStringLiteral("%1: R14 QtQuick.Controls import (Z-kit is built on QtQuick.Templates)").arg(where);
+            if (versionedImport.match(line.trimmed()).hasMatch() || bannedDialogRe.match(line).hasMatch())
+                errors << QStringLiteral("%1: R16 versioned Qt import or banned QtQuick.Dialogs").arg(where);
+            if (r18BanRe.match(line).hasMatch())
+                errors << QStringLiteral("%1: R18 banned QML pattern").arg(where);
+            if (line.trimmed().startsWith(QStringLiteral("import QtQuick.Effects")))
+                errors << QStringLiteral("%1: R19 QtQuick.Effects import is banned").arg(where);
+            if (line.trimmed().startsWith(QStringLiteral("import QtMultimedia"))
+                && name != QLatin1String("call/CallOverlay.qml")
+                && name != QLatin1String("chat/ImageViewer.qml")
+                && name != QLatin1String("chat/ChatInlineVideoPlayer.qml")
+                && name != QLatin1String("common/ZVideoView.qml"))
+                errors << QStringLiteral("%1: R19 QtMultimedia import outside allowed files").arg(where);
+            if (sourceCompEffectRe.match(line).hasMatch())
+                errors << QStringLiteral("%1: R19 sourceComponent loading Effects/Multimedia wrapper").arg(where);
+            if (const QRegularExpressionMatch sp = sectionPropRe.match(line); sp.hasMatch()
+                && !staticStringLitRe.match(sp.captured(1).trimmed()).hasMatch())
+                errors << QStringLiteral("%1: R22 dynamic section.property binding (crashes ListView with reuseItems; keep static and hide section.delegate)").arg(where);
+            const QRegularExpressionMatch control = bareControl.match(line);
+            if (control.hasMatch() && !base.startsWith(QLatin1Char('Z'))) {
+                bool hasBackground = false;
+                for (const QString& l : blockFrom(lines, i)) hasBackground |= l.contains(QStringLiteral("background:"));
+                if (!hasBackground)
+                    errors << QStringLiteral("%1: R1 bare %2 (use ZButton/ZTextField/ZComboBox/ZSwitch/ZCheckBox/ZRadio)")
+                                  .arg(where, control.captured(1));
+            }
+
+            if (zaloBlueLight.match(line).hasMatch()) {
+                const QStringList blk = blockFrom(lines, i);
+                for (int k = 1; k < blk.size(); ++k) {
+                    if (zaloBlueColor.match(blk[k]).hasMatch())
+                        errors << QStringLiteral("%1:%2: R2 Theme.zaloBlue on a zaloBlueLight background (use Theme.zaloBlueTonalText)")
+                                      .arg(name).arg(i + k + 1);
+                }
+            }
+
+            if (zIcon.match(line).hasMatch() || iconProp.match(line).hasMatch()) {
+                bool inIcon = zIcon.match(line).hasMatch();
+                for (int k = qMax(0, i - 3); k < i && !inIcon; ++k) inIcon = zIconOpen.match(lines[k]).hasMatch();
+                for (auto it = iconAssign.globalMatch(line); it.hasNext();) {
+                    const QRegularExpressionMatch assign = it.next();
+                    const QString prop = assign.captured(1);
+                    if (prop == QLatin1String("name") && !inIcon) continue;
+                    QString value = assign.captured(2);
+                    value.remove(stringCompare);
+                    for (auto lit = quotedIcon.globalMatch(value); lit.hasNext();) {
+                        const QString literal = lit.next().captured(1);
+                        if (!icons.contains(literal))
+                            errors << QStringLiteral("%1: R3 unknown icon \"%2\" (ZIcon draws: see its case list)").arg(where, literal);
+                    }
+                }
+            }
+
+            const QRegularExpressionMatch sequence = shortcut.match(line);
+            if (sequence.hasMatch() && sequence.captured(1) != QLatin1String("Esc"))
+                errors << QStringLiteral("%1: R4 literal shortcut \"%2\" (add it to ShortcutMap)").arg(where, sequence.captured(1));
+
+            if (line.contains(QStringLiteral("\"transparent\"")) && line.contains(QLatin1Char('?')) && hoverEnd.match(line).hasMatch())
+                errors << QStringLiteral("%1: R5 \"transparent\" as a hover end (use ThemeManager.hoverClearColor)").arg(where);
+
+            if (colorBinding.match(line).hasMatch()) {
+                QString expr = line;
+                int last = i;
+                while (last + 1 < lines.size() && last - i < 8) {
+                    const QString prev = lines[last].trimmed();
+                    const QString next = lines[last + 1].trimmed();
+                    if (!prev.endsWith(QLatin1Char('?')) && !next.startsWith(QLatin1Char('?')) && !next.startsWith(QLatin1Char(':')))
+                        break;
+                    expr += QLatin1Char(' ') + lines[++last];
+                }
+                if (last > i && expr.contains(QStringLiteral("\"transparent\"")) && hoverEnd.match(expr).hasMatch())
+                    errors << QStringLiteral("%1: R5 multi-line \"transparent\" as a hover end (use ThemeManager.hoverClearColor)").arg(where);
+                if (const QRegularExpressionMatch cm = clearToken.match(expr); cm.hasMatch()) {
+                    bool animated = false;
+                    for (int k = last + 1; k < lines.size() && k <= last + 3 && !animated; ++k)
+                        animated = lines[k].contains(QStringLiteral("Behavior on color"));
+                    const QString pair = cm.captured(1);
+                    QString foreign;
+                    for (auto it = colorToken.globalMatch(expr); animated && it.hasNext() && foreign.isEmpty();) {
+                        const QRegularExpressionMatch t = it.next();
+                        const QString name = t.captured(1).isEmpty() ? t.captured(2) + QStringLiteral("Color") : t.captured(1);
+                        if (name != pair + QStringLiteral("Color") && name != pair + QStringLiteral("ClearColor")) foreign = name;
+                    }
+                    if (!foreign.isEmpty())
+                        errors << QStringLiteral("%1: R15 animated color mixes %2 with %3ClearColor (layer the states and animate opacity)").arg(where, foreign, pair);
+                }
+            }
+
+            if (line.contains(QStringLiteral("Qt.openUrlExternally(")))
+                errors << QStringLiteral("%1: R6 direct Qt.openUrlExternally (use ZaloClient.openExternalUrl)").arg(where);
+
+            if (QRegularExpression(QStringLiteral(R"re(\.atYEnd\b)re")).match(line).hasMatch())
+                errors << QStringLiteral("%1: R7 ListView.atYEnd (use distanceToEnd)").arg(where);
+
+            if (const QRegularExpressionMatch m = bareMenu.match(line); m.hasMatch())
+                errors << QStringLiteral("%1: R13 bare %2 (use ZPopupMenu/ZMenuRow/ZMenuDivider)").arg(where, m.captured(1));
+
+            if (roundedOpen.match(line).hasMatch()) {
+                const QStringList blk = blockFrom(lines, i);
+                const qsizetype childIndent = (blk.first().size() - blk.first().trimmed().size()) + 4;
+                bool fit = false;
+                bool sized = false;
+                for (int k = 1; k < blk.size(); ++k) {
+                    const QString& b = blk[k];
+                    if (b.size() - b.trimmed().size() != childIndent) continue;
+                    if (b.contains(QStringLiteral("fillMode: Image.PreserveAspectFit"))) fit = true;
+                    if (b.trimmed().startsWith(QStringLiteral("sourceSize"))) {
+                        sized = true;
+                        if (b.contains(QStringLiteral("devicePixelRatio")))
+                            errors << QStringLiteral("%1: R24 ZRoundedImage sourceSize scaled by devicePixelRatio (Qt applies DPR; double scaling smears the rounded corners)").arg(where);
+                    }
+                }
+                if (sized && !fit)
+                    errors << QStringLiteral("%1: R24 cropped ZRoundedImage sets sourceSize (it decodes at its own rounded box; a larger decode is downscaled and smears the corners)").arg(where);
+            }
+
+            if (const QRegularExpressionMatch em = editOpen.match(line); em.hasMatch()) {
+                const QString editBody = blockFrom(lines, i).mid(1).join(QLatin1Char('\n'));
+                if (!editBody.contains(QStringLiteral("selectionColor: ThemeManager.accentColor"))
+                    || !editBody.contains(QStringLiteral("selectedTextColor: ThemeManager.selectionTextColor")))
+                    errors << QStringLiteral("%1: R23 %2 selection not themed (selectionColor: ThemeManager.accentColor + selectedTextColor: ThemeManager.selectionTextColor)").arg(where, em.captured(1));
+            }
+
+            if (textOpen.match(line).hasMatch()) {
+                const QStringList blk = blockFrom(lines, i);
+                const QString body = blk.mid(1).join(QLatin1Char('\n'));
+                const auto indentOf = [](const QString& line) {
+                    return line.size() - line.trimmed().size();
+                };
+                const qsizetype childIndent = indentOf(blk.first()) + 4;
+                QString binding;
+                for (int k = 1; k < blk.size() && binding.isEmpty(); ++k) {
+                    if (indentOf(blk[k]) != childIndent) continue;
+                    const QRegularExpressionMatch m = textBinding.match(blk[k]);
+                    if (m.hasMatch()) binding = m.captured(1).trimmed();
+                }
+                if (!binding.isEmpty() && !body.contains(QStringLiteral("textFormat"))
+                    && !staticText.match(binding).hasMatch())
+                    errors << QStringLiteral("%1: R12 dynamic text without textFormat (use Text.PlainText)").arg(where);
+                if (!body.contains(QStringLiteral("font.family")) && !body.contains(QStringLiteral("font:")))
+                    errors << QStringLiteral("%1: R20 Text/TextEdit/TextInput missing font.family or font:").arg(where);
+            }
+
+            if (base != QLatin1String("Theme.qml") && fontLiteral.match(line).hasMatch())
+                errors << QStringLiteral("%1: R11 literal font.pixelSize (use a Theme.font* token)").arg(where);
+        }
+    }
+
+    QDirIterator hdrIt(QStringLiteral(ZALOS_SOURCE_DIR) + QStringLiteral("/src/core"), {QStringLiteral("*.h")},
+                       QDir::Files, QDirIterator::Subdirectories);
+    while (hdrIt.hasNext()) {
+        const QString path = hdrIt.next();
+        const QString rel = path.mid(QStringLiteral(ZALOS_SOURCE_DIR).size() + 1);
+        const QStringList lines = readLines(path);
+        for (int i = 0; i < lines.size(); ++i) {
+            if (lines[i].contains(QStringLiteral("Q_PROPERTY("))
+                && !lines[i].contains(QStringLiteral("FINAL"))
+                && !lines[i].contains(QStringLiteral("CONSTANT"))) {
+                errors << QStringLiteral("%1:%2: R8 Q_PROPERTY missing FINAL or CONSTANT").arg(rel).arg(i + 1);
+            }
+        }
+    }
+
+    const QString cmakeText = readLines(QStringLiteral(ZALOS_SOURCE_DIR) + QStringLiteral("/CMakeLists.txt")).join(QLatin1Char('\n'));
+    for (const QString& name : qmlFiles(qmlDir)) {
+        if (!cmakeText.contains(QStringLiteral("src/qml/") + name))
+            errors << QStringLiteral("CMakeLists.txt: R9 missing src/qml/%1 in qt_add_qml_module").arg(name);
+    }
+
+    const QString settingsText = readLines(qmlDir + QStringLiteral("/settings/SettingsModal.qml")).join(QLatin1Char('\n'));
+    const QRegularExpression tabKeysRe(QStringLiteral(R"re(tabKeys:\s*\[([^\]]+)\])re"));
+    const QRegularExpressionMatch tkMatch = tabKeysRe.match(settingsText);
+    if (tkMatch.hasMatch()) {
+        QStringList keys;
+        const QRegularExpression keyLitRe(QStringLiteral(R"re("([a-z_]+)")re"));
+        for (auto it = keyLitRe.globalMatch(tkMatch.captured(1)); it.hasNext();) keys << it.next().captured(1);
+        for (const QString& k : keys) {
+            if (!settingsText.contains(QStringLiteral("key: \"%1\"").arg(k)))
+                errors << QStringLiteral("SettingsModal.qml: R10 rail model missing tab \"%1\"").arg(k);
+            if (k != QLatin1String("general") && !settingsText.contains(QStringLiteral("case \"%1\":").arg(k)))
+                errors << QStringLiteral("SettingsModal.qml: R10 activeTabHeight() missing case \"%1\"").arg(k);
+        }
+    }
+    for (const QString& e : errors) qInfo("%s", qPrintable(e));
+    QVERIFY2(errors.isEmpty(), qPrintable(QStringLiteral("QML style: %1 problem(s)").arg(errors.size())));
+}
+
+void TestQmlGates::qmlAotCoverage() {
+    const QString envDir = qEnvironmentVariable("ZALOS_AOTSTATS_DIR");
+    const QString aotDir = envDir.isEmpty() ? (QStringLiteral(ZALOS_BUILD_DIR) + QStringLiteral("/.rcc/qmlcache")) : envDir;
+    QStringList files;
+    QDirIterator it(aotDir, {QStringLiteral("*.aotstats")},
+                    QDir::Files, QDirIterator::Subdirectories);
+    while (it.hasNext()) files << it.next();
+    QVERIFY2(!files.isEmpty(), "no .aotstats found: build the zalos target first");
+
+    qsizetype total = 0;
+    qsizetype compiled = 0;
+    QMap<QString, int> reasons;
+    QStringList missingMembers;
+    qsizetype staleFiles = 0;
+    const QRegularExpression named(QStringLiteral(R"re((name|property) "?\w+"?)re"));
+    const QRegularExpression missingCallRe(QStringLiteral(R"re(Type (\S+) does not have a property (\w+) for calling)re"));
+    for (const QString& path : files) {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
+        const QJsonArray modules = doc.isObject() ? doc.object().value(QStringLiteral("modules")).toArray() : doc.array();
+        for (const QJsonValue& module : modules) {
+            for (const QJsonValue& moduleFileValue : module.toObject().value(QStringLiteral("moduleFiles")).toArray()) {
+                const QJsonObject moduleFile = moduleFileValue.toObject();
+                const QString qmlPath = moduleFile.value(QStringLiteral("filePath")).toString();
+                if (!qmlPath.isEmpty() && !QFileInfo::exists(qmlPath)) {
+                    ++staleFiles;
+                    continue;
+                }
+                for (const QJsonValue& entryValue : moduleFile.value(QStringLiteral("entries")).toArray()) {
+                    const QJsonObject entry = entryValue.toObject();
+                    ++total;
+                    const bool ok = entry.contains(QStringLiteral("codegenResult"))
+                                        ? entry.value(QStringLiteral("codegenResult")).toInt(-1) == 0
+                                        : entry.value(QStringLiteral("codegenSuccessfull")).toBool();
+                    if (ok) {
+                        ++compiled;
+                    } else {
+                        const QString message = entry.contains(QStringLiteral("message"))
+                                                    ? entry.value(QStringLiteral("message")).toString()
+                                                    : entry.value(QStringLiteral("errorMessage")).toString();
+                        QString key = message;
+                        key.replace(named, QStringLiteral("\\1 X"));
+                        ++reasons[key.left(90)];
+                        const QRegularExpressionMatch missing = missingCallRe.match(message);
+                        if (missing.hasMatch())
+                            missingMembers << QStringLiteral("%1:%2: %3.%4() does not exist")
+                                                  .arg(QFileInfo(qmlPath).fileName())
+                                                  .arg(entry.value(QStringLiteral("line")).toInt())
+                                                  .arg(missing.captured(1), missing.captured(2));
+                    }
+                }
+            }
+        }
+    }
+    const double share = 100.0 * double(compiled) / double(qMax<qsizetype>(1, total));
+    qInfo("QML AOT: %lld/%lld bindings/functions compiled to C++ (%.2f%%, minimum %.1f%%)",
+          compiled, total, share, double(ZALOS_AOT_MIN));
+    QList<QPair<int, QString>> top;
+    for (auto it2 = reasons.cbegin(); it2 != reasons.cend(); ++it2) top << qMakePair(it2.value(), it2.key());
+    std::sort(top.begin(), top.end(), [](const QPair<int, QString>& a, const QPair<int, QString>& b) { return a.first > b.first; });
+    for (int i = 0; i < qMin(5, int(top.size())); ++i) qInfo("  %5d  %s", top[i].first, qPrintable(top[i].second));
+    if (staleFiles > 0) qInfo("  skipped %lld .aotstats record(s) of deleted QML files", staleFiles);
+    for (const QString& m : missingMembers) qInfo("  missing C++ member: %s", qPrintable(m));
+    QVERIFY2(missingMembers.isEmpty(), qPrintable(QStringLiteral("QML calls %1 C++ method(s) that do not exist").arg(missingMembers.size())));
+    QVERIFY2(share >= ZALOS_AOT_MIN, qPrintable(QStringLiteral("AOT coverage %1% is below %2%").arg(share, 0, 'f', 2).arg(double(ZALOS_AOT_MIN), 0, 'f', 1)));
+}
+
+void TestQmlGates::textInvariants() {
+    const QString root = QStringLiteral(ZALOS_SOURCE_DIR);
+    const QRegularExpression commentRe(QStringLiteral(R"re(^\s*(//|/\*))re"));
+    const QRegularExpression allowedCommentRe(QStringLiteral(R"re(SPDX|NOLINT|TODO|FIXME|#include|#pragma)re"));
+    const QRegularExpression jargonRe(QStringLiteral(R"re(\b(E2EE|db-cross|wayland|pipewire|API|token|ZDB)\b)re"),
+                                      QRegularExpression::CaseInsensitiveOption);
+    const QRegularExpression userStringRe(QStringLiteral(
+        R"re((I18n\.t\(|\bL\(|^\s*(text|title|placeholderText|label|tooltip|ToolTip\.text)\s*:))re"));
+    const QRegularExpression singleI18nRe(QStringLiteral(R"re(I18n\.t\(\s*"[^"]*"\s*\))re"));
+    const QRegularExpression singleLRe(QStringLiteral(R"re(\bL\(\s*(QStringLiteral\(\s*"[^"]*"\s*\)|"[^"]*")\s*\))re"));
+    const QRegularExpression vnTypoRe(QStringLiteral(R"re(Huỷ|Xoá)re"));
+
+    QStringList errors;
+    const QStringList dirs{root + QStringLiteral("/src"), root + QStringLiteral("/tests")};
+    const QStringList exts{QStringLiteral("*.h"), QStringLiteral("*.cpp"), QStringLiteral("*.qml"), QStringLiteral("*.js")};
+    for (const QString& dir : dirs) {
+        QDirIterator it(dir, exts, QDir::Files, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            const QString path = it.next();
+            const QString rel = path.mid(root.size() + 1);
+            const QStringList lines = readLines(path);
+            for (int i = 0; i < lines.size(); ++i) {
+                const QString& line = lines[i];
+                const QString where = QStringLiteral("%1:%2").arg(rel).arg(i + 1);
+                if (commentRe.match(line).hasMatch() && !allowedCommentRe.match(line).hasMatch())
+                    errors << QStringLiteral("%1: R3 explanatory comment (move the why to coding-comment)").arg(where);
+                if (userStringRe.match(line).hasMatch() && jargonRe.match(line).hasMatch())
+                    errors << QStringLiteral("%1: R2 jargon in user-visible text").arg(where);
+                if (singleI18nRe.match(line).hasMatch() || singleLRe.match(line).hasMatch())
+                    errors << QStringLiteral("%1: R1 user-visible text without a second language").arg(where);
+                if (vnTypoRe.match(line).hasMatch() && rel.startsWith(QLatin1String("src/")))
+                    errors << QStringLiteral("%1: R21 Vietnamese tone-mark typo (use Hủy / Xóa)").arg(where);
+            }
+        }
+    }
+    for (const QString& e : std::as_const(errors)) qInfo("  %s", qPrintable(e));
+    QVERIFY2(errors.isEmpty(), qPrintable(QStringLiteral("%1 text invariant violations").arg(errors.size())));
+}
+
+void TestQmlGates::cppInvariants() {
+    const QString srcRoot = QStringLiteral(ZALOS_SOURCE_DIR) + QStringLiteral("/src");
+    const QString coreDir = srcRoot + QStringLiteral("/core");
+    const QString qmlDir = srcRoot + QStringLiteral("/qml");
+    const QString engineDir = QStringLiteral(ZALOS_SOURCE_DIR) + QStringLiteral("/engines/zcall-cpp");
+
+    const QRegularExpression sleepRe(QStringLiteral(R"re(\b(QThread::(m|u)?sleep|std::this_thread::sleep_for)\b)re"));
+    const QRegularExpression hackCommentRe(QStringLiteral(R"re(//\s*(HACK|WORKAROUND)\b)re"),
+                                           QRegularExpression::CaseInsensitiveOption);
+    const QRegularExpression leakedCookieRe(QStringLiteral(R"re(\b(zpw_sek|zpsid)=[A-Za-z0-9._+/=-]{8,})re"));
+    const QRegularExpression absHomeRe(QStringLiteral("/home/nnmt"));
+    const QRegularExpression glibcxx20Re(QStringLiteral(R"re(#\s*include\s*<format>|\bstd::chrono::tzdb\b)re"));
+    const QRegularExpression unsafePaletteRe(QStringLiteral(R"re(QPalette::(Light|Midlight|Mid|Dark|Shadow|BrightText)\b)re"));
+    const QRegularExpression rawNamRe(QStringLiteral(
+        R"re(\bnew\s+QNetworkAccessManager\b|make_(unique|shared)<QNetworkAccessManager>|\bQNetworkAccessManager\s+[A-Za-z_]\w*\s*[;({])re"));
+
+    QStringList errors;
+
+    QDirIterator coreIt(coreDir, {QStringLiteral("*.h"), QStringLiteral("*.cpp")},
+                        QDir::Files, QDirIterator::Subdirectories);
+    while (coreIt.hasNext()) {
+        const QString path = coreIt.next();
+        const QString rel = path.mid(QStringLiteral(ZALOS_SOURCE_DIR).size() + 1);
+        const bool allowDesktopOpen = (rel == QLatin1String("src/core/fs/file_utils.cpp")
+                                       || rel == QLatin1String("src/core/network/zalo_client.cpp"));
+        const QStringList lines = readLines(path);
+        for (int i = 0; i < lines.size(); ++i) {
+            const QString& line = lines[i];
+            const QString where = QStringLiteral("%1:%2").arg(rel).arg(i + 1);
+            if (glibcxx20Re.match(line).hasMatch())
+                errors << QStringLiteral("%1: C6 <format>/std::chrono::tzdb pulls GLIBCXX > 3.4.30 (breaks AppImage on Ubuntu 22.04)").arg(where);
+            if (sleepRe.match(line).hasMatch())
+                errors << QStringLiteral("%1: C1 blocking sleep on core thread").arg(where);
+            if (hackCommentRe.match(line).hasMatch())
+                errors << QStringLiteral("%1: C2 HACK/WORKAROUND comment").arg(where);
+            if (!allowDesktopOpen && line.contains(QStringLiteral("QDesktopServices::openUrl")))
+                errors << QStringLiteral("%1: C3 direct QDesktopServices::openUrl (use Fs::FileUtils::openLocalPath)").arg(where);
+            if (absHomeRe.match(line).hasMatch() || leakedCookieRe.match(line).hasMatch())
+                errors << QStringLiteral("%1: C5 hardcoded home path or raw session cookie").arg(where);
+            if (unsafePaletteRe.match(line).hasMatch())
+                errors << QStringLiteral("%1: C7 unsafe QPalette role (use surface/border/text roles)").arg(where);
+            if (rawNamRe.match(line).hasMatch())
+                errors << QStringLiteral("%1: C8 raw QNetworkAccessManager (use Network::SafeNetworkAccessManager)").arg(where);
+        }
+    }
+
+    QDirIterator engineIt(engineDir, {QStringLiteral("*.h"), QStringLiteral("*.cpp")},
+                          QDir::Files, QDirIterator::Subdirectories);
+    while (engineIt.hasNext()) {
+        const QString path = engineIt.next();
+        if (path.contains(QStringLiteral("/third_party/"))) continue;
+        const QString rel = path.mid(QStringLiteral(ZALOS_SOURCE_DIR).size() + 1);
+        const QStringList lines = readLines(path);
+        for (int i = 0; i < lines.size(); ++i) {
+            if (glibcxx20Re.match(lines[i]).hasMatch())
+                errors << QStringLiteral("%1:%2: C6 <format>/std::chrono::tzdb pulls GLIBCXX > 3.4.30 (breaks AppImage on Ubuntu 22.04)")
+                              .arg(rel).arg(i + 1);
+        }
+    }
+
+    QDirIterator srcOtherIt(srcRoot, {QStringLiteral("*.h"), QStringLiteral("*.cpp"), QStringLiteral("*.qml"), QStringLiteral("*.js")},
+                            QDir::Files, QDirIterator::Subdirectories);
+    while (srcOtherIt.hasNext()) {
+        const QString path = srcOtherIt.next();
+        if (path.startsWith(coreDir + QLatin1Char('/'))) continue;
+        const QString rel = path.mid(QStringLiteral(ZALOS_SOURCE_DIR).size() + 1);
+        const QStringList lines = readLines(path);
+        for (int i = 0; i < lines.size(); ++i) {
+            const QString& line = lines[i];
+            const QString where = QStringLiteral("%1:%2").arg(rel).arg(i + 1);
+            if (hackCommentRe.match(line).hasMatch())
+                errors << QStringLiteral("%1: C2 HACK/WORKAROUND comment").arg(where);
+            if (absHomeRe.match(line).hasMatch() || leakedCookieRe.match(line).hasMatch())
+                errors << QStringLiteral("%1: C5 hardcoded home path or raw session cookie").arg(where);
+            if (unsafePaletteRe.match(line).hasMatch())
+                errors << QStringLiteral("%1: C7 unsafe QPalette role (use surface/border/text roles)").arg(where);
+            if (rawNamRe.match(line).hasMatch())
+                errors << QStringLiteral("%1: C8 raw QNetworkAccessManager (use Network::SafeNetworkAccessManager)").arg(where);
+        }
+    }
+
+    for (const QString& e : errors) qInfo("%s", qPrintable(e));
+    QVERIFY2(errors.isEmpty(), qPrintable(QStringLiteral("C++/QML invariants: %1 problem(s)").arg(errors.size())));
+}
+
+void TestQmlGates::uiVisualDiff() {
+    const QString buildDir = QStringLiteral(ZALOS_BUILD_DIR);
+    QSet<QString> found;
+    for (const QString& pattern : {QStringLiteral("test_chat_*.png"), QStringLiteral("test_qr_view.png"),
+                                   QStringLiteral("test_call_*.png"), QStringLiteral("ui_*.png")}) {
+        for (const QString& name : QDir(buildDir).entryList({pattern}, QDir::Files)) found << buildDir + QLatin1Char('/') + name;
+    }
+    if (found.isEmpty()) QSKIP("no screenshots found in the build directory: run test_system first");
+
+    QStringList paths = found.values();
+    std::sort(paths.begin(), paths.end());
+    QStringList failures;
+    for (const QString& path : paths) {
+        const QString filename = QFileInfo(path).fileName();
+        const QImage image(path);
+        if (image.isNull()) {
+            failures << QStringLiteral("ERROR reading %1").arg(filename);
+            continue;
+        }
+        if (image.width() < 300 || image.height() < 300) {
+            failures << QStringLiteral("FAIL: %1 dimensions too small: %2x%3").arg(filename).arg(image.width()).arg(image.height());
+            continue;
+        }
+        QSet<QRgb> unique;
+        for (int row = 0; row < 32; ++row)
+            for (int column = 0; column < 32; ++column)
+                unique.insert(image.pixel((image.width() - 1) * column / 31, (image.height() - 1) * row / 31));
+        if (unique.size() < 2)
+            failures << QStringLiteral("FAIL: %1 has zero visual entropy (completely dead canvas)").arg(filename);
+    }
+    for (const QString& f : failures) qInfo("  %s", qPrintable(f));
+    QVERIFY2(failures.isEmpty(), qPrintable(QStringLiteral("%1 of %2 screenshots failed").arg(failures.size()).arg(paths.size())));
+}
+
+QTEST_APPLESS_MAIN(TestQmlGates)
+#include "test_qml_gates.moc"

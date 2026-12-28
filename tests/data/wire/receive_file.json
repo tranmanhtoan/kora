@@ -1,0 +1,36 @@
+{
+  "kind": "message",
+  "required": [
+    "msgType",
+    "msgId",
+    "cliMsgId",
+    "uidFrom",
+    "ts",
+    "content",
+    "content.href"
+  ],
+  "wire": {
+    "msgId": "7001",
+    "cliMsgId": "1700000000001",
+    "msgType": "share.file",
+    "uidFrom": "u-peer",
+    "idTo": "u-me",
+    "dName": "Fixture Peer",
+    "ts": "1700000000000",
+    "content": {
+      "title": "report",
+      "href": "https://f.invalid/report.pdf",
+      "params": "{\"fileExt\": \"pdf\", \"fileSize\": \"4096\"}"
+    }
+  },
+  "expect": {
+    "id": "7001",
+    "threadId": "u-peer",
+    "senderId": "u-peer",
+    "isMine": false,
+    "type": "file",
+    "text": "report.pdf",
+    "href": "https://f.invalid/report.pdf",
+    "fileSize": 4096
+  }
+}

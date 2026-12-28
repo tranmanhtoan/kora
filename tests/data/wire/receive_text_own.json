@@ -1,0 +1,30 @@
+{
+  "kind": "message",
+  "required": [
+    "msgType",
+    "msgId",
+    "cliMsgId",
+    "uidFrom",
+    "ts",
+    "content",
+    "idTo"
+  ],
+  "wire": {
+    "msgId": "7001",
+    "cliMsgId": "1700000000001",
+    "msgType": "webchat",
+    "uidFrom": "0",
+    "idTo": "u-peer",
+    "dName": "Fixture Peer",
+    "ts": "1700000000000",
+    "content": "Fixture reply"
+  },
+  "expect": {
+    "id": "7001",
+    "threadId": "u-peer",
+    "senderId": "u-me",
+    "isMine": true,
+    "type": "text",
+    "text": "Fixture reply"
+  }
+}

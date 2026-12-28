@@ -1,0 +1,40 @@
+{
+  "kind": "reply",
+  "call": "history",
+  "isGroup": true,
+  "path": "/api/cm/getrecentv2",
+  "required": [
+    "error_code",
+    "data.error_code",
+    "data",
+    "data.data",
+    "data.data.groupMsgs"
+  ],
+  "wire": {
+    "error_code": 0,
+    "data": {
+      "error_code": 0,
+      "data": {
+        "groupMsgs": [
+          {
+            "msgId": "6001",
+            "cliMsgId": "1700000000001",
+            "msgType": "webchat",
+            "uidFrom": "u-peer",
+            "idTo": "g-team",
+            "dName": "Fixture Peer",
+            "ts": "1700000000000",
+            "content": "Fixture old message"
+          }
+        ],
+        "hasMore": 0,
+        "lastMsgId": "6001"
+      }
+    }
+  },
+  "expect": {
+    "ids": [
+      "6001"
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "kind": "reply",
+  "call": "undo",
+  "path": "/api/message/undo",
+  "required": [
+    "error_code",
+    "data.error_code"
+  ],
+  "wire": {
+    "error_code": 0,
+    "data": {
+      "error_code": 0,
+      "data": {
+        "status": 0
+      }
+    }
+  },
+  "expect": {}
+}

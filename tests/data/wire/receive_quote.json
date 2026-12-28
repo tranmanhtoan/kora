@@ -1,0 +1,43 @@
+{
+  "kind": "message",
+  "required": [
+    "msgType",
+    "msgId",
+    "cliMsgId",
+    "uidFrom",
+    "ts",
+    "content",
+    "quote.ownerId",
+    "quote.globalMsgId"
+  ],
+  "wire": {
+    "msgId": "7001",
+    "cliMsgId": "1700000000001",
+    "msgType": "webchat",
+    "uidFrom": "u-peer",
+    "idTo": "u-me",
+    "dName": "Fixture Peer",
+    "ts": "1700000000000",
+    "content": "Fixture answer",
+    "quote": {
+      "ownerId": "u-me",
+      "globalMsgId": "6900",
+      "cliMsgId": "1699999999000",
+      "cliMsgType": 1,
+      "msg": "Fixture question",
+      "fromD": "Fixture Me",
+      "ts": "1699999999000"
+    }
+  },
+  "expect": {
+    "id": "7001",
+    "threadId": "u-peer",
+    "senderId": "u-peer",
+    "isMine": false,
+    "type": "text",
+    "text": "Fixture answer",
+    "quoteMsgId": "6900",
+    "quoteSender": "Bạn",
+    "quoteText": "Fixture question"
+  }
+}

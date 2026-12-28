@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.chocodev11.nola</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT AND BSD-3-Clause AND BSD-2-Clause AND Apache-2.0 AND OFL-1.1 AND LGPL-2.1-or-later AND LGPL-3.0-only AND Unicode-3.0</project_license>
+  <name>Nola</name>
+  <summary>Unofficial desktop client for Zalo</summary>
+  <description>
+    <p>
+      Nola is an unofficial, open-source messaging client for Linux and Windows for Zalo built with Qt6 (C++20 and QML).
+      It is a fork of Zalos. Zalo does not allow unapproved third-party clients, so your account may be locked.
+    </p>
+  </description>
+  <launchable type="desktop-id">nola.desktop</launchable>
+  <developer id="io.github.chocodev11">
+    <name>Nola Contributors</name>
+  </developer>
+  <provides>
+    <binary>nola</binary>
+  </provides>
+  <releases>
+    <release version="1.9.0" date="2026-12-27">
+      <description>
+        <p>Copy text and tables from pictures, several accounts at once, quick PDF view, screen recording on Windows, quiet hours, undo send and more places for the encrypted backup.</p>
+      </description>
+    </release>
+    <release version="1.8.0" date="2026-12-26">
+      <description>
+        <p>First public release: new look, encrypted backup to your own storage and a Windows version.</p>
+      </description>
+    </release>
+    <release version="1.7.1" date="2026-12-24">
+      <description>
+        <p>First build of the fork, based on Zalos 1.7.1.</p>
+      </description>
+    </release>
+  </releases>
+  <content_rating type="oars-1.1"/>
+</component>

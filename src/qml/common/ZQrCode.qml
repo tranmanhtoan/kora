@@ -1,0 +1,75 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Templates as T
+import Zalos
+
+Rectangle {
+    id: root
+    property QrCodeView qr: null
+    readonly property string imageUrl: root.qr ? root.qr.imageUrl : ""
+    property bool zoomable: false
+    property string zoomCaption: ""
+
+    implicitWidth: Theme.dp(96)
+    implicitHeight: implicitWidth
+    color: "#FFFFFF"
+    radius: Theme.corner(4)
+
+    Image {
+        anchors.fill: parent
+        anchors.margins: Theme.dp(4)
+        source: root.imageUrl
+        asynchronous: true
+        smooth: false
+        fillMode: Image.PreserveAspectFit
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        enabled: root.zoomable && root.imageUrl !== ""
+        cursorShape: Qt.PointingHandCursor
+        onClicked: zoomLoader.active = true
+    }
+
+    Loader {
+        id: zoomLoader
+        active: false
+        sourceComponent: Component {
+            ZPopup {
+                id: zoom
+                parent: T.Overlay.overlay
+                anchors.centerIn: parent
+                modal: true
+                padding: Theme.dp(20)
+                closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
+                onClosed: zoomLoader.active = false
+                Component.onCompleted: zoom.open()
+
+                background: ZSurface {
+                    border.color: ThemeManager.popupBorderColor
+                    radius: Theme.corner(16)
+                }
+
+                contentItem: ColumnLayout {
+                    spacing: Theme.dp(12)
+                    ZText {
+                        Layout.alignment: Qt.AlignHCenter
+                        visible: root.zoomCaption !== ""
+                        text: root.zoomCaption
+                        font.pixelSize: Theme.fontSubtitle
+                        font.weight: Font.DemiBold
+                    }
+                    Image {
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.preferredWidth: Theme.dp(300)
+                        Layout.preferredHeight: Theme.dp(300)
+                        source: root.imageUrl
+                        smooth: false
+                        fillMode: Image.PreserveAspectFit
+                    }
+                }
+            }
+        }
+    }
+}

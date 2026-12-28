@@ -1,0 +1,71 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Zalos
+
+Rectangle {
+    id: quickLikeButton
+    required property string msgId
+
+    signal barOpened()
+    signal barClosed()
+
+    implicitWidth: 22
+    implicitHeight: 22
+    radius: 11
+    color: quickLikeMouse.containsMouse ? ThemeManager.inputFillHoverColor : Theme.reactionBackground
+    border.color: ThemeManager.borderColor
+    border.width: 1
+    Text {
+        textFormat: Text.PlainText
+        objectName: "quickReactEmoji"
+        anchors.centerIn: parent
+        opacity: quickLikeMouse.containsMouse ? 1.0 : 0.45
+        text: ZaloClient.defaultReactionEmoji
+        font.family: Theme.fontFamily
+        font.pixelSize: Theme.fontCaption
+        renderType: Text.NativeRendering
+    }
+    MouseArea {
+        id: quickLikeMouse
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: {
+            ZaloClient.reactToMessage(quickLikeButton.msgId, ZaloClient.defaultReaction);
+            quickReactBar.close();
+        }
+    }
+    Timer {
+        interval: 350
+        running: quickLikeMouse.containsMouse && !quickReactBar.visible
+        onTriggered: quickReactBar.open()
+    }
+    Timer {
+        interval: 250
+        running: quickReactBar.visible && !quickLikeMouse.containsMouse && !quickReactBarHover.hovered
+        onTriggered: quickReactBar.close()
+    }
+    ZPopupMenu {
+        id: quickReactBar
+        objectName: "quickReactBar"
+        x: Math.round((quickLikeButton.width - width) / 2)
+        y: -height - Theme.dp(6)
+        minMenuWidth: 0
+        margins: Theme.dp(4)
+        padding: Theme.dp(4)
+        cornerRadius: height / 2
+        onOpened: quickLikeButton.barOpened()
+        onClosed: quickLikeButton.barClosed()
+        contentItem: Item {
+            implicitWidth: quickStrip.implicitWidth
+            implicitHeight: quickStrip.implicitHeight
+            HoverHandler { id: quickReactBarHover }
+            ChatReactionStrip {
+                id: quickStrip
+                anchors.fill: parent
+                msgId: quickLikeButton.msgId
+                onPicked: quickReactBar.close()
+            }
+        }
+    }
+}

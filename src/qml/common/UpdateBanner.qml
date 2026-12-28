@@ -1,0 +1,240 @@
+import QtQuick.Templates as T
+import QtQuick
+import QtQuick.Layouts
+import Zalos
+
+Rectangle {
+    id: root
+    objectName: "updateBanner"
+
+    readonly property bool showUpdate: ZaloClient.updates.updateBannerVisible
+    readonly property bool showWhatsNew: !root.showUpdate && ZaloClient.updates.whatsNewVersion !== ""
+    readonly property bool busy: ZaloClient.updates.updatingApp
+    readonly property bool restart: ZaloClient.updates.updateInstalledRestartRequired
+    readonly property bool ready: ZaloClient.updates.updateReadyToInstall
+    readonly property bool failed: ZaloClient.updates.updateFailed && !root.busy && !root.restart
+
+    visible: root.showUpdate || root.showWhatsNew
+    implicitHeight: visible ? content.implicitHeight + 20 : 0
+    color: ThemeManager.infoBackgroundColor
+
+    function titleText(): string {
+        if (root.showWhatsNew)
+            return I18n.t("Kora đã được cập nhật lên %1", "Kora was updated to %1").arg(ZaloClient.updates.whatsNewVersion);
+        if (root.restart)
+            return I18n.t("Đã cài xong Kora %1", "Kora %1 is installed").arg(ZaloClient.updates.latestVersion);
+        if (root.ready)
+            return I18n.t("Đã tải xong Kora %1", "Kora %1 is ready").arg(ZaloClient.updates.latestVersion);
+        if (root.busy || root.failed)
+            return ZaloClient.updates.updateStatus;
+        return I18n.t("Đã có Kora %1", "Kora %1 is available").arg(ZaloClient.updates.latestVersion);
+    }
+
+    function subtitleText(): string {
+        if (root.showWhatsNew) return I18n.t("Xem những thay đổi trong bản này.", "See what changed in this version.");
+        if (root.restart) return I18n.t("Khởi động lại để dùng bản mới. Tin nhắn vẫn được giữ nguyên.",
+                                        "Restart to use the new version. Your messages stay as they are.");
+        if (root.ready) return ZaloClient.updates.updateStatus;
+        if (root.busy || root.failed) return "";
+        if (ZaloClient.updates.updateRequired)
+            return I18n.t("Bản đang dùng không còn được hỗ trợ. Hãy cập nhật để tiếp tục dùng ổn định.",
+                          "This version is no longer supported. Update to keep things working.");
+        return ZaloClient.updates.canInAppUpdate
+               ? I18n.t("Kora sẽ tải, kiểm tra tệp rồi cài đặt. Bạn vẫn nhắn tin được trong lúc chờ.",
+                        "Kora downloads, verifies and installs it. You can keep chatting meanwhile.")
+               : I18n.t("Tải bản mới từ trang phát hành của Kora.", "Download it from the Kora release page.");
+    }
+
+    ColumnLayout {
+        id: content
+        anchors.left: root.left
+        anchors.right: root.right
+        anchors.verticalCenter: root.verticalCenter
+        anchors.leftMargin: 12
+        anchors.rightMargin: 6
+        spacing: 8
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+
+            ZIcon {
+                Layout.alignment: Qt.AlignTop
+                Layout.topMargin: 2
+                name: root.showWhatsNew || root.restart ? "check" : (root.failed ? "info" : "download")
+                size: 16
+                color: root.failed ? Theme.badgeRed : Theme.zaloBlueTonalText
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+
+                ZText {
+                    objectName: "updateBannerTitle"
+                    Layout.fillWidth: true
+                    text: root.titleText()
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 3
+                    elide: Text.ElideRight
+                    font.weight: Font.DemiBold
+                }
+
+                ZText {
+                    visible: text !== ""
+                    Layout.fillWidth: true
+                    text: root.subtitleText()
+                    wrapMode: Text.WordWrap
+                    font.pixelSize: Theme.fontCaption
+                    color: ThemeManager.secondaryTextColor
+                }
+            }
+
+            ZIconButton {
+                objectName: "updateBannerClose"
+                Layout.alignment: Qt.AlignTop
+                visible: !root.busy && !root.restart && !(root.showUpdate && ZaloClient.updates.updateRequired)
+                iconName: "close"
+                iconSize: 12
+                tooltip: root.showWhatsNew ? I18n.t("Đóng", "Close") : I18n.t("Để sau", "Later")
+                onClicked: root.showWhatsNew ? ZaloClient.updates.dismissWhatsNew() : ZaloClient.updates.dismissUpdateBanner()
+            }
+        }
+
+        Rectangle {
+            id: progressTrack
+            visible: root.busy
+            Layout.fillWidth: true
+            Layout.rightMargin: 6
+            Layout.preferredHeight: 4
+            radius: 2
+            color: ThemeManager.hoverColor
+
+            Rectangle {
+                anchors.left: progressTrack.left
+                anchors.top: progressTrack.top
+                anchors.bottom: progressTrack.bottom
+                width: progressTrack.width * Math.max(0.0, Math.min(1.0, ZaloClient.updates.updateProgress))
+                radius: 2
+                color: Theme.zaloBlue
+            }
+        }
+
+        Flow {
+            visible: !root.busy
+            Layout.fillWidth: true
+            Layout.leftMargin: 24
+            spacing: 8
+
+            ZButton {
+                objectName: "updateBannerPrimary"
+                visible: !root.showWhatsNew
+                implicitHeight: 28
+                variant: "primary"
+                iconName: root.restart || root.ready ? "refresh" : "download"
+                text: root.restart ? I18n.t("Khởi động lại", "Restart")
+                      : root.ready ? I18n.t("Cài đặt và mở lại", "Install and reopen")
+                      : root.failed && ZaloClient.updates.canInAppUpdate ? I18n.t("Thử lại", "Try again")
+                      : ZaloClient.updates.canInAppUpdate ? I18n.t("Cập nhật", "Update") : I18n.t("Tải về", "Download")
+                onClicked: {
+                    if (root.restart) ZaloClient.restartApp();
+                    else if (root.ready) ZaloClient.updates.installAndRestart();
+                    else if (ZaloClient.updates.canInAppUpdate) ZaloClient.updates.installAvailableUpdate();
+                    else ZaloClient.openExternalUrl(ZaloClient.updates.updateUrl);
+                }
+            }
+
+            ZButton {
+                objectName: "updateBannerNotes"
+                visible: root.showWhatsNew || (!root.restart && ZaloClient.updates.updateAvailable)
+                implicitHeight: 28
+                variant: root.showWhatsNew ? "tonal" : "secondary"
+                text: root.showWhatsNew ? I18n.t("Có gì mới", "What's new") : I18n.t("Xem thay đổi", "What changed")
+                onClicked: {
+                    if (root.showWhatsNew) ZaloClient.openExternalUrl(ZaloClient.updates.whatsNewUrl);
+                    else if (ZaloClient.updates.updateNotes !== "") notesPopup.open();
+                    else ZaloClient.openExternalUrl(ZaloClient.updates.updateUrl);
+                }
+            }
+        }
+    }
+
+    ZPopup {
+        id: notesPopup
+        objectName: "updateNotesPopup"
+        parent: T.Overlay.overlay
+        anchors.centerIn: T.Overlay.overlay
+        width: Math.min(T.Overlay.overlay ? T.Overlay.overlay.width - 32 : 480, 480)
+        height: Math.min(T.Overlay.overlay ? T.Overlay.overlay.height - 40 : 520, 520)
+        modal: true
+        padding: 16
+        closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
+        background: Rectangle {
+            color: ThemeManager.surfaceColor
+            radius: Theme.corner(12)
+            border.color: ThemeManager.popupBorderColor
+        }
+        contentItem: ColumnLayout {
+            spacing: 12
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                ZText {
+                    Layout.fillWidth: true
+                    text: I18n.t("Có gì mới trong Kora %1", "What's new in Kora %1").arg(ZaloClient.updates.latestVersion)
+                    elide: Text.ElideRight
+                    font.pixelSize: Theme.fontSubtitle
+                    font.weight: Font.DemiBold
+                }
+
+                ZIconButton {
+                    iconName: "close"
+                    iconSize: 16
+                    tooltip: I18n.t("Đóng", "Close")
+                    onClicked: notesPopup.close()
+                }
+            }
+
+            ZScrollView {
+                id: notesScroll
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                contentWidth: availableWidth
+
+                ZText {
+                    width: notesScroll.contentWidth
+                    text: ZaloClient.updates.updateNotes
+                    wrapMode: Text.WordWrap
+                    lineHeight: 1.2
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                ZButton {
+                    variant: "secondary"
+                    iconName: "open_external"
+                    text: I18n.t("Trang phát hành", "Release page")
+                    onClicked: ZaloClient.openExternalUrl(ZaloClient.updates.updateUrl)
+                }
+
+                Item { Layout.fillWidth: true }
+
+                ZButton {
+                    visible: ZaloClient.updates.updateAvailable && !ZaloClient.updates.updatingApp && !ZaloClient.updates.updateInstalledRestartRequired && !root.ready
+                    text: ZaloClient.updates.canInAppUpdate ? I18n.t("Cập nhật", "Update") : I18n.t("Tải về", "Download")
+                    onClicked: {
+                        notesPopup.close();
+                        if (ZaloClient.updates.canInAppUpdate) ZaloClient.updates.installAvailableUpdate();
+                        else ZaloClient.openExternalUrl(ZaloClient.updates.updateUrl);
+                    }
+                }
+            }
+        }
+    }
+}

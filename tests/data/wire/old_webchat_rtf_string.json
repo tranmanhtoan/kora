@@ -1,0 +1,38 @@
+{
+  "kind": "message",
+  "required": [
+    "msgType",
+    "msgId",
+    "cliMsgId",
+    "uidFrom",
+    "ts",
+    "content"
+  ],
+  "wire": {
+    "msgId": "7001",
+    "cliMsgId": "1700000000001",
+    "msgType": "webchat",
+    "uidFrom": "u-peer",
+    "idTo": "u-me",
+    "dName": "Fixture Peer",
+    "ts": "1700000000000",
+    "content": "{\"action\": \"rtf\", \"title\": \"Fixture bold\", \"params\": \"{\\\"styles\\\": [{\\\"start\\\": 0, \\\"len\\\": 7, \\\"st\\\": \\\"b\\\"}]}\"}"
+  },
+  "expect": {
+    "id": "7001",
+    "threadId": "u-peer",
+    "senderId": "u-peer",
+    "isMine": false,
+    "type": "text",
+    "text": "Fixture bold",
+    "extra": {
+      "styles": [
+        {
+          "start": 0,
+          "len": 7,
+          "st": "b"
+        }
+      ]
+    }
+  }
+}

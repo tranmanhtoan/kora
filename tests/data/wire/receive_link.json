@@ -1,0 +1,43 @@
+{
+  "kind": "message",
+  "required": [
+    "msgType",
+    "msgId",
+    "cliMsgId",
+    "uidFrom",
+    "ts",
+    "content",
+    "content.action",
+    "content.href"
+  ],
+  "wire": {
+    "msgId": "7001",
+    "cliMsgId": "1700000000001",
+    "msgType": "chat.recommended",
+    "uidFrom": "u-peer",
+    "idTo": "u-me",
+    "dName": "Fixture Peer",
+    "ts": "1700000000000",
+    "content": {
+      "action": "recommened.link",
+      "title": "Fixture article",
+      "href": "https://f.invalid/article",
+      "thumb": "https://f.invalid/article.jpg",
+      "description": "Fixture summary",
+      "params": ""
+    }
+  },
+  "expect": {
+    "id": "7001",
+    "threadId": "u-peer",
+    "senderId": "u-peer",
+    "isMine": false,
+    "type": "link",
+    "text": "Fixture article",
+    "href": "https://f.invalid/article",
+    "extra": {
+      "desc": "Fixture summary",
+      "domain": "f.invalid"
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "kind": "message",
+  "required": [
+    "msgType",
+    "msgId",
+    "cliMsgId",
+    "uidFrom",
+    "ts",
+    "content",
+    "content.action",
+    "content.params"
+  ],
+  "wire": {
+    "msgId": "7001",
+    "cliMsgId": "1700000000001",
+    "msgType": "chat.recommended",
+    "uidFrom": "u-peer",
+    "idTo": "u-me",
+    "dName": "Fixture Peer",
+    "ts": "1700000000000",
+    "content": {
+      "action": "recommened.calltime",
+      "params": "{\"calltype\": 0, \"isCaller\": 0, \"duration\": 65}"
+    }
+  },
+  "expect": {
+    "id": "7001",
+    "threadId": "u-peer",
+    "senderId": "u-peer",
+    "isMine": false,
+    "type": "call",
+    "text": "Cuộc gọi thoại đến",
+    "extra": {
+      "seconds": 65,
+      "missed": false
+    }
+  }
+}

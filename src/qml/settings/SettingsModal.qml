@@ -1,0 +1,492 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Templates as T
+import QtQuick.Layouts
+import Zalos
+
+Item {
+    id: root
+    readonly property bool compactWindow: (Window.window ? Window.window.width : 1000) < Theme.dp(720)
+    readonly property bool shortWindow: (Window.window ? Window.window.height : 800) < Theme.dp(600)
+    anchors.fill: parent
+    visible: ZaloClient.ui.showSettingsModal
+    z: 998
+
+    readonly property var systemSounds: ZaloClient.cachedSystemSounds
+    readonly property list<string> tabKeys: ["general", "appearance", "navigation", "conversations", "chat", "notifications", "privacy", "security", "data", "cache", "ai_mcp", "about"]
+    property string currentTab: normalizeTab(ZaloClient.ui.settingsInitialTab)
+
+    readonly property bool compact: dialogCard.width < Math.max(Theme.dp(500), navRail.naturalWidth + Theme.dp(260))
+
+    property string pendingSection: ""
+
+    ListModel {
+        id: navTabsModel
+        ListElement { key: "general"; iconName: "settings"; vi: "Cài đặt chung"; en: "General" }
+        ListElement { key: "appearance"; iconName: "palette"; vi: "Giao diện chung"; en: "Appearance" }
+        ListElement { key: "navigation"; iconName: "sidebar_panel"; vi: "Thanh điều hướng"; en: "Navigation bar" }
+        ListElement { key: "conversations"; iconName: "format_list_bulleted"; vi: "Thanh hội thoại"; en: "Conversation bar" }
+        ListElement { key: "chat"; iconName: "chat"; vi: "Trò chuyện"; en: "Chat Settings" }
+        ListElement { key: "notifications"; iconName: "bell"; vi: "Thông báo"; en: "Notifications" }
+        ListElement { key: "privacy"; iconName: "lock"; vi: "Quyền riêng tư"; en: "Privacy" }
+        ListElement { key: "security"; iconName: "shield"; vi: "Bảo mật"; en: "Security" }
+        ListElement { key: "data"; iconName: "archive"; vi: "Dữ liệu"; en: "Data" }
+        ListElement { key: "cache"; iconName: "trash"; vi: "Bộ nhớ tạm"; en: "Temporary cache" }
+        ListElement { key: "ai_mcp"; iconName: "sparkles"; vi: "AI & MCP"; en: "AI & MCP" }
+        ListElement { key: "about"; iconName: "info"; vi: "Về ứng dụng"; en: "About" }
+    }
+
+    function stepTab(delta: int): void {
+        let index = -1;
+        for (let i = 0; i < root.tabKeys.length; ++i) {
+            if (root.tabKeys[i] === root.currentTab) {
+                index = i;
+                break;
+            }
+        }
+        const next = Math.max(0, Math.min(root.tabKeys.length - 1, index + delta));
+        root.currentTab = root.tabKeys[next];
+    }
+
+    function normalizeTab(key: string): string {
+        for (let i = 0; i < tabKeys.length; ++i) {
+            const tab = tabKeys[i];
+            if (key === tab || TextUtils.startsWith(key, tab + ":"))
+                return tab;
+        }
+        return "general";
+    }
+
+    function sectionOf(key: string): string {
+        let first = -1;
+        for (let i = 0; i < key.length; ++i) {
+            if (TextUtils.substring(key, i, i + 1) !== ":")
+                continue;
+            if (first < 0) {
+                if (i === 0)
+                    return "";
+                first = i + 1;
+            } else {
+                return TextUtils.substring(key, first, i);
+            }
+        }
+        return first < 0 ? "" : TextUtils.substring(key, first, key.length);
+    }
+
+    function applyInitialTab(): void {
+        const key = ZaloClient.ui.settingsInitialTab;
+        currentTab = normalizeTab(key);
+        pendingSection = sectionOf(key);
+        pendingScrollY = -1;
+        scrollToPendingSection(0);
+    }
+
+    onCurrentTabChanged: (settingsScroll.contentItem as Flickable).contentY = 0
+
+    property int pendingScrollAttempt: 0
+    property real pendingScrollY: -1
+    Timer {
+        id: pendingScrollTimer
+        interval: 16
+        onTriggered: root.scrollToPendingSection(root.pendingScrollAttempt)
+    }
+
+    function scrollToPendingSection(attempt: int): void {
+        if (pendingSection === "") return;
+        const page = currentTab === "data" ? (dataTabLoader.item as SettingsDataTab) : null;
+        const target = !page ? null
+            : (pendingSection === "backup" ? page.backupSectionItem
+               : (pendingSection === "autosave" ? page.autoSaveSectionItem : null));
+        if (!target || target.height <= 0 || target.y <= 0) {
+            if (attempt < 8) {
+                root.pendingScrollAttempt = attempt + 1;
+                pendingScrollTimer.restart();
+            }
+            return;
+        }
+        const flick = (settingsScroll.contentItem as Flickable);
+        const pad = contentContainer.contentPadding;
+        const maxY = flick.contentHeight - flick.height;
+        const y = PopupPlacement.mapY(target, contentContainer, 0, 0) - pad;
+        flick.contentY = Math.max(0, Math.min(y, maxY));
+        const settled = Math.abs(y - pendingScrollY) < 1;
+        pendingScrollY = y;
+        if ((y > maxY || !settled) && attempt < 8) {
+            root.pendingScrollAttempt = attempt + 1;
+            pendingScrollTimer.restart();
+            return;
+        }
+        pendingSection = "";
+    }
+
+    Timer { id: openSettleTimer; interval: 250 }
+
+    function onShown(): void {
+        openSettleTimer.restart();
+        applyInitialTab();
+        tabFlick.forceActiveFocus();
+        ZaloClient.loadSystemSoundsAsync();
+    }
+
+    Component.onCompleted: {
+        if (visible) root.onShown();
+    }
+    onVisibleChanged: {
+        if (visible) root.onShown();
+    }
+
+    Connections {
+        target: ZaloClient.ui
+        function onSettingsModalChanged(): void {
+            if (ZaloClient.ui.showSettingsModal)
+                root.applyInitialTab();
+        }
+    }
+
+    ZModalScrim {
+        shade: 0.55
+        onDismissed: ZaloClient.ui.closeSettings()
+    }
+
+    Rectangle {
+        id: dialogCard
+        anchors.centerIn: parent
+        readonly property bool fullWindow: root.compactWindow || root.shortWindow
+        width: fullWindow ? root.width : Math.max(0, Math.min(root.width - Theme.dp(32), Theme.dp(820)))
+        height: fullWindow ? root.height : Math.max(0, Math.min(root.height - Theme.dp(32),
+                                     Math.max(Theme.dp(520), Theme.dp(52) + contentContainer.implicitHeight + Theme.dp(8),
+                                              Theme.dp(78) + tabColumn.implicitHeight)))
+        Behavior on height {
+            enabled: !openSettleTimer.running
+            NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+        }
+        radius: fullWindow ? 0 : Theme.radiusLarge
+        color: ThemeManager.surfaceColor
+        border.width: 0
+        clip: true
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.AllButtons
+            onWheel: function(wheel: WheelEvent): void { wheel.accepted = true; }
+        }
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: dialogCard.fullWindow ? 0 : 1
+            spacing: 0
+
+            Item {
+                id: settingsHeaderBar
+                Layout.fillWidth: true
+                Layout.preferredHeight: Theme.dp(52)
+
+                ZText {
+                    anchors.left: settingsHeaderBar.left
+                    anchors.leftMargin: Theme.dp(20)
+                    anchors.right: closeButton.left
+                    anchors.rightMargin: Theme.dp(12)
+                    anchors.verticalCenter: settingsHeaderBar.verticalCenter
+                    text: I18n.t("Cài đặt", "Settings")
+                    font.weight: Font.DemiBold
+                    font.pixelSize: Theme.fontTitle
+                    elide: Text.ElideRight
+                }
+
+                ZIconButton {
+                    id: closeButton
+                    anchors.right: settingsHeaderBar.right
+                    anchors.rightMargin: Theme.dp(12)
+                    anchors.verticalCenter: settingsHeaderBar.verticalCenter
+                    width: Theme.dp(32)
+                    height: Theme.dp(32)
+                    iconName: "close"
+                    iconSize: 14
+                    iconColor: ThemeManager.secondaryTextColor
+                    tooltip: I18n.t("Đóng", "Close")
+                    onClicked: ZaloClient.ui.closeSettings()
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: 0
+
+                Rectangle {
+                    id: navRail
+                    objectName: "settingsNavRail"
+                    readonly property int naturalWidth: Math.max(
+                        Theme.dp(196),
+                        Math.ceil(tabColumn.implicitWidth) + Theme.dp(17) + (tabFlick.contentHeight > tabFlick.height ? Theme.dp(8) : 0)
+                    )
+                    Layout.fillHeight: true
+                    Layout.preferredWidth: root.compact ? Theme.dp(56) : navRail.naturalWidth
+                    Layout.minimumWidth: root.compact ? Theme.dp(56) : navRail.naturalWidth
+                    color: "transparent"
+
+                    Rectangle {
+                        antialiasing: true
+                        objectName: "settingsNavDivider"
+                        x: navRail.width - 1
+                        y: tabFlick.y
+                        width: 1
+                        height: Math.min(tabColumn.implicitHeight, tabFlick.height)
+                        color: ThemeManager.borderColor
+                    }
+
+                    Flickable {
+                        id: tabFlick
+                        T.ScrollBar.vertical: ZScrollBar { policy: T.ScrollBar.AsNeeded }
+                        anchors.fill: parent
+                        anchors.topMargin: Theme.dp(12)
+                        anchors.bottomMargin: Theme.dp(12)
+                        anchors.leftMargin: Theme.dp(8)
+                        anchors.rightMargin: Theme.dp(9)
+                        contentHeight: tabColumn.implicitHeight
+                        boundsBehavior: Flickable.StopAtBounds
+                        clip: true
+                        activeFocusOnTab: true
+                        TapHandler {
+                            gesturePolicy: TapHandler.ReleaseWithinBounds
+                            onTapped: tabFlick.forceActiveFocus()
+                        }
+                        Keys.onUpPressed: function(event: KeyEvent): void { root.stepTab(-1); event.accepted = true; }
+                        Keys.onDownPressed: function(event: KeyEvent): void { root.stepTab(1); event.accepted = true; }
+
+                        ColumnLayout {
+                            id: tabColumn
+                            width: tabFlick.width
+                            spacing: Theme.dp(2)
+
+                            Repeater {
+                                model: navTabsModel
+
+                                Rectangle {
+                                    id: tabItem
+                                    objectName: "settingsNavTab"
+                                    required property string key
+                                    required property string iconName
+                                    required property string vi
+                                    required property string en
+                                    readonly property string tabLabel: I18n.t(tabItem.vi, tabItem.en)
+                                    readonly property bool active: root.currentTab === tabItem.key
+
+                                    TextMetrics {
+                                        id: tabMetrics
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: Theme.fontBody
+                                        font.weight: Font.DemiBold
+                                        text: tabItem.tabLabel
+                                    }
+
+                                    Layout.fillWidth: true
+                                    implicitWidth: Theme.dp(12) + tabIcon.scaledSize + Theme.dp(10)
+                                                   + Math.max(Math.ceil(tabMetrics.advanceWidth), Math.ceil(tabMetrics.boundingRect.width))
+                                                   + Theme.dp(14)
+                                    Layout.preferredHeight: Theme.dp(40)
+                                    radius: Theme.corner(8)
+                                    color: active ? (ThemeManager.selectedColor)
+                                                  : (tabMouse.containsMouse ? (ThemeManager.hoverColor) : ThemeManager.hoverClearColor)
+
+                                    ZIcon {
+                                        id: tabIcon
+                                        objectName: "settingsNavIcon"
+                                        x: root.compact ? Math.round((tabItem.width - width) / 2) : Theme.dp(12)
+                                        anchors.verticalCenter: tabItem.verticalCenter
+                                        name: tabItem.iconName
+                                        size: 18
+                                        color: tabItem.active ? Theme.zaloBlueTonalText : ThemeManager.secondaryTextColor
+                                    }
+
+                                    ZText {
+                                        objectName: "settingsNavLabel"
+                                        visible: !root.compact
+                                        anchors.left: tabIcon.right
+                                        anchors.leftMargin: Theme.dp(10)
+                                        anchors.right: tabItem.right
+                                        anchors.rightMargin: Theme.dp(10)
+                                        anchors.verticalCenter: tabItem.verticalCenter
+                                        text: tabItem.tabLabel
+                                        font.weight: tabItem.active ? Font.DemiBold : Font.Normal
+                                        color: tabItem.active ? Theme.zaloBlueTonalText : ThemeManager.textColor
+                                        elide: Text.ElideRight
+                                    }
+
+                                    MouseArea {
+                                        id: tabMouse
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        hoverEnabled: true
+                                        onClicked: root.currentTab = tabItem.key
+                                    }
+
+                                    ZTip {
+                                        shown: root.compact && tabMouse.containsMouse
+                                        openDelay: 400
+                                        text: tabItem.tabLabel
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                ZScrollView {
+                    id: settingsScroll
+                    objectName: "settingsScroll"
+                    T.ScrollBar.vertical.objectName: "settingsScrollBar"
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    contentWidth: availableWidth
+                    T.ScrollBar.horizontal.policy: T.ScrollBar.AlwaysOff
+
+                    Item {
+                        id: contentContainer
+                        width: settingsScroll.availableWidth
+                        implicitHeight: activeTabHeight() + 2 * contentPadding
+
+                        readonly property int contentPadding: root.compact ? Theme.dp(14) : Theme.dp(20)
+
+                        function activeTabHeight(): real {
+                            switch (root.currentTab) {
+                            case "appearance": return appearanceTabLoader.implicitHeight;
+                            case "navigation": return navigationTabLoader.implicitHeight;
+                            case "conversations": return conversationsTabLoader.implicitHeight;
+                            case "chat": return chatTabLoader.implicitHeight;
+                            case "notifications": return notificationsTabLoader.implicitHeight;
+                            case "privacy": return privacyTabLoader.implicitHeight;
+                            case "security": return securityTabLoader.implicitHeight;
+                            case "data": return dataTabLoader.implicitHeight;
+                            case "cache": return cacheTabLoader.implicitHeight;
+                            case "about": return aboutTabLoader.implicitHeight;
+                            default: return generalTabLoader.implicitHeight;
+                            }
+                        }
+
+                        Loader {
+                            id: generalTabLoader
+                            active: root.currentTab === "general"
+                            x: contentContainer.contentPadding
+                            y: contentContainer.contentPadding
+                            width: contentContainer.width - 2 * contentContainer.contentPadding
+                            sourceComponent: SettingsGeneralTab {}
+                        }
+
+                        Loader {
+                            id: appearanceTabLoader
+                            active: root.currentTab === "appearance"
+                            x: contentContainer.contentPadding
+                            y: contentContainer.contentPadding
+                            width: contentContainer.width - 2 * contentContainer.contentPadding
+                            sourceComponent: SettingsAppearanceTab { compact: root.compact }
+                        }
+
+                        Loader {
+                            id: navigationTabLoader
+                            active: root.currentTab === "navigation"
+                            x: contentContainer.contentPadding
+                            y: contentContainer.contentPadding
+                            width: contentContainer.width - 2 * contentContainer.contentPadding
+                            sourceComponent: SettingsNavigationTab { compact: root.compact }
+                        }
+
+                        Loader {
+                            id: conversationsTabLoader
+                            active: root.currentTab === "conversations"
+                            x: contentContainer.contentPadding
+                            y: contentContainer.contentPadding
+                            width: contentContainer.width - 2 * contentContainer.contentPadding
+                            sourceComponent: SettingsConversationTab {}
+                        }
+
+                        Loader {
+                            id: chatTabLoader
+                            active: root.currentTab === "chat"
+                            x: contentContainer.contentPadding
+                            y: contentContainer.contentPadding
+                            width: contentContainer.width - 2 * contentContainer.contentPadding
+                            sourceComponent: SettingsChatTab {}
+                        }
+
+                        Loader {
+                            id: notificationsTabLoader
+                            active: root.currentTab === "notifications"
+                            x: contentContainer.contentPadding
+                            y: contentContainer.contentPadding
+                            width: contentContainer.width - 2 * contentContainer.contentPadding
+                            sourceComponent: SettingsNotificationsTab { systemSounds: root.systemSounds }
+                        }
+
+                        Loader {
+                            id: privacyTabLoader
+                            active: root.currentTab === "privacy"
+                            x: contentContainer.contentPadding
+                            y: contentContainer.contentPadding
+                            width: contentContainer.width - 2 * contentContainer.contentPadding
+                            sourceComponent: SettingsPrivacyTab {}
+                        }
+
+                        Loader {
+                            id: securityTabLoader
+                            active: root.currentTab === "security"
+                            x: contentContainer.contentPadding
+                            y: contentContainer.contentPadding
+                            width: contentContainer.width - 2 * contentContainer.contentPadding
+                            sourceComponent: SettingsSecurityTab {}
+                        }
+
+                        Loader {
+                            id: dataTabLoader
+                            active: root.currentTab === "data"
+                            x: contentContainer.contentPadding
+                            y: contentContainer.contentPadding
+                            width: contentContainer.width - 2 * contentContainer.contentPadding
+                            source: active ? Qt.resolvedUrl("SettingsDataTab.qml") : ""
+                            onLoaded: root.scrollToPendingSection(0)
+                        }
+
+                        Loader {
+                            id: cacheTabLoader
+                            active: root.currentTab === "cache"
+                            x: contentContainer.contentPadding
+                            y: contentContainer.contentPadding
+                            width: contentContainer.width - 2 * contentContainer.contentPadding
+                            source: active ? Qt.resolvedUrl("SettingsCacheTab.qml") : ""
+                        }
+
+                        Loader {
+                            id: aiMcpTabLoader
+                            active: root.currentTab === "ai_mcp"
+                            x: contentContainer.contentPadding
+                            y: contentContainer.contentPadding
+                            width: contentContainer.width - 2 * contentContainer.contentPadding
+                            source: active ? Qt.resolvedUrl("SettingsAiMcpTab.qml") : ""
+                        }
+
+                        Loader {
+                            id: aboutTabLoader
+                            active: root.currentTab === "about"
+                            x: contentContainer.contentPadding
+                            y: contentContainer.contentPadding
+                            width: contentContainer.width - 2 * contentContainer.contentPadding
+                            source: active ? Qt.resolvedUrl("SettingsAboutTab.qml") : ""
+                        }
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            objectName: "settingsDialogBorder"
+            visible: !dialogCard.fullWindow
+            anchors.fill: parent
+            z: 100
+            radius: dialogCard.radius
+            color: "transparent"
+            border.color: ThemeManager.borderColor
+            border.width: 1
+        }
+    }
+}

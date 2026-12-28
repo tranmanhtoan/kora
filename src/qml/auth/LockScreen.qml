@@ -1,0 +1,118 @@
+import QtQuick
+import QtQuick.Layouts
+import Zalos
+
+Rectangle {
+    id: root
+    color: ThemeManager.backgroundColor
+    property bool failed: false
+    readonly property bool setup: !ZaloClient.appLock.hasPasscode
+    readonly property bool setupReady: passField.length >= 4 && confirmField.text === passField.text
+
+    function submit(): void {
+        if (passField.length === 0) return;
+        if (root.setup) {
+            if (root.setupReady) ZaloClient.appLock.setPasscode("", passField.text);
+            return;
+        }
+        root.failed = !ZaloClient.appLock.unlock(passField.text);
+        passField.text = "";
+        if (root.failed) passField.forceActiveFocus();
+    }
+
+    MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: function(wheel: WheelEvent): void { wheel.accepted = true; } }
+    Component.onCompleted: passField.forceActiveFocus()
+
+    ColumnLayout {
+        anchors.centerIn: parent
+        width: Math.min(root.width - 48, 320)
+        spacing: 14
+
+        Image {
+            Layout.alignment: Qt.AlignHCenter
+            source: "qrc:/Zalos/assets/brand/cat-asleep.svg"
+            sourceSize.width: Math.ceil(96 * Screen.devicePixelRatio)
+            sourceSize.height: Math.ceil(96 * Screen.devicePixelRatio)
+            width: 96
+            height: 96
+        }
+        ZText {
+            Layout.alignment: Qt.AlignHCenter
+            text: root.setup ? I18n.t("Đặt mã khóa", "Set a passcode") : I18n.t("Kora đã khóa", "Kora is locked")
+            font.pixelSize: Theme.fontHeadline
+            font.weight: Font.DemiBold
+        }
+        ZText {
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            text: root.setup ? I18n.t("Tổ chức của bạn yêu cầu khóa Kora bằng mã, ít nhất 4 ký tự",
+                                      "Your organisation requires a passcode of at least 4 characters")
+                             : I18n.t("Nhập mã khóa để tiếp tục", "Enter your passcode to continue")
+            color: ThemeManager.secondaryTextColor
+        }
+        ZTextField {
+            id: passField
+            Layout.fillWidth: true
+            echoMode: TextInput.Password
+            enabled: ZaloClient.appLock.retryAfterSeconds === 0
+            onEnabledChanged: if (enabled) forceActiveFocus()
+            placeholderText: root.setup ? I18n.t("Mã mới", "New passcode") : I18n.t("Mã khóa", "Passcode")
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSubtitle
+            onAccepted: root.submit()
+        }
+        ZTextField {
+            id: confirmField
+            objectName: "passcodeSetupConfirm"
+            Layout.fillWidth: true
+            visible: root.setup
+            echoMode: TextInput.Password
+            placeholderText: I18n.t("Nhập lại mã mới", "Re-enter new passcode")
+            onAccepted: root.submit()
+        }
+        ZText {
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            visible: text.length > 0
+            text: ZaloClient.appLock.retryAfterSeconds > 0
+                  ? I18n.t("Sai quá nhiều lần. Thử lại sau ", "Too many attempts. Try again in ")
+                    + ZaloClient.appLock.retryAfterSeconds + I18n.t(" giây", " seconds")
+                  : (root.failed ? I18n.t("Mã khóa không đúng", "Wrong passcode") : "")
+            color: Theme.badgeRed
+            font.pixelSize: Theme.fontSmall
+        }
+        ZButton {
+            Layout.fillWidth: true
+            objectName: "unlockButton"
+            text: root.setup ? I18n.t("Đặt mã", "Set passcode") : I18n.t("Mở khóa", "Unlock")
+            enabled: passField.enabled && (root.setup ? root.setupReady : passField.length > 0)
+            onClicked: root.submit()
+        }
+        ZButton {
+            objectName: "forgotPasscodeButton"
+            visible: !root.setup
+            Layout.alignment: Qt.AlignHCenter
+            variant: "tonal"
+            text: I18n.t("Quên mã khóa?", "Forgot passcode?")
+            onClicked: forgotDialog.open()
+        }
+    }
+
+    ZConfirmDialog {
+        id: forgotDialog
+        objectName: "forgotPasscodeDialog"
+        maxWidth: 360
+        danger: true
+        title: I18n.t("Đăng xuất để đặt lại mã khóa?", "Sign out to reset the passcode?")
+        okText: I18n.t("Đăng xuất", "Sign out")
+        ZText {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: I18n.t("Kora sẽ xóa mã khóa, đăng xuất và xóa tin nhắn đã lưu trên máy này. Đăng nhập lại để tải lại tin nhắn.",
+                         "Kora removes the passcode, signs you out and deletes the messages saved on this computer. Sign in again to reload your messages.")
+        }
+        onAccepted: ZaloClient.forgetPasscodeAndLogout()
+    }
+}

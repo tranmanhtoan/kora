@@ -1,0 +1,137 @@
+#include "file_utils.h"
+#include "network/file_name_policy.h"
+#include <QDateTime>
+#include <QFileInfo>
+#include <QDir>
+#include <QCoreApplication>
+#include "app_identity.h"
+
+#include <QDesktopServices>
+#include <QFile>
+#include <QProcess>
+#include <QStandardPaths>
+#include <QUrl>
+
+#include <filesystem>
+#include <system_error>
+
+namespace Zalos::Core::Fs {
+
+bool FileUtils::linkOrCopy(const QString& source, const QString& target) {
+    std::error_code error;
+    std::filesystem::create_hard_link(QFileInfo(source).filesystemFilePath(), QFileInfo(target).filesystemFilePath(), error);
+    return !error || QFile::copy(source, target);
+}
+
+bool FileUtils::sandboxed() {
+    return qEnvironmentVariableIsSet("FLATPAK_ID") || qEnvironmentVariableIsSet("SNAP");
+}
+
+QProcessEnvironment FileUtils::launchEnvironment(const QProcessEnvironment& env) {
+    QProcessEnvironment out = env;
+    const QString appDir = env.value(QStringLiteral("APPDIR"));
+    const auto isPrivate = [&appDir](const QString& entry) {
+        if (entry.isEmpty()) return true;
+        if (!appDir.isEmpty() && (entry == appDir || entry.startsWith(appDir + QLatin1Char('/')))) return true;
+        return entry.contains(QLatin1String("/qt6-fallback")) || entry.contains(QLatin1String("/" ZALOS_APP_SLUG "/qt6"))
+               || entry.contains(QLatin1String("/" ZALOS_APP_SLUG "/fallback")) || entry.contains(QLatin1String("/xkb-fallback"))
+               || entry.contains(QLatin1String("/openssl3-fallback")) || entry.startsWith(QLatin1String("/opt/qt6"));
+    };
+    const auto filterList = [&](const QString& key) {
+        if (!out.contains(key)) return;
+        QStringList kept;
+        for (const QString& entry : out.value(key).split(QLatin1Char(':'))) {
+            if (!isPrivate(entry)) kept << entry;
+        }
+        if (kept.isEmpty()) out.remove(key);
+        else out.insert(key, kept.join(QLatin1Char(':')));
+    };
+    filterList(QStringLiteral("LD_LIBRARY_PATH"));
+    filterList(QStringLiteral("PATH"));
+    filterList(QStringLiteral("XDG_DATA_DIRS"));
+    for (const char* key : {"QT_PLUGIN_PATH", "QML_IMPORT_PATH", "QML2_IMPORT_PATH", "ZALOS_BUNDLED_QT",
+                            "GLIBC_TUNABLES", "QT_QPA_PLATFORMTHEME", "APPDIR", "APPIMAGE", "ARGV0", "OWD",
+                            "XDG_ACTIVATION_TOKEN", "DESKTOP_STARTUP_ID", "ZCALL_TOKEN", "ZCALL_UI_TOKEN"}) {
+        out.remove(QString::fromLatin1(key));
+    }
+    if (out.contains(QStringLiteral("ZALOS_OWN_SCALE_FACTOR"))) {
+        out.remove(QStringLiteral("QT_SCALE_FACTOR"));
+        out.remove(QStringLiteral("ZALOS_OWN_SCALE_FACTOR"));
+    }
+    if (!out.contains(QStringLiteral("PATH"))) out.insert(QStringLiteral("PATH"), QStringLiteral("/usr/local/bin:/usr/bin:/bin"));
+    return out;
+}
+
+QString FileUtils::trustedAppImagePath() {
+    const QString appImage = qEnvironmentVariable("APPIMAGE");
+    const QString appDir = qEnvironmentVariable("APPDIR");
+    if (appImage.trimmed().isEmpty() || appDir.trimmed().isEmpty()) return {};
+    const QString exe = QCoreApplication::applicationFilePath();
+    return exe.startsWith(QDir::cleanPath(appDir) + QLatin1Char('/')) ? appImage : QString();
+}
+
+QString FileUtils::urlLauncher() {
+#ifdef Q_OS_WIN
+    return QString();
+#else
+    const QString xdgOpen = QStandardPaths::findExecutable(QStringLiteral("xdg-open"));
+    if (!xdgOpen.isEmpty()) return QLatin1Char('"') + xdgOpen + QStringLiteral("\" \"$1\"");
+    const QString gio = QStandardPaths::findExecutable(QStringLiteral("gio"));
+    if (!gio.isEmpty()) return QLatin1Char('"') + gio + QStringLiteral("\" open \"$1\"");
+    return QString();
+#endif
+}
+
+bool FileUtils::openUrlDetached(const QString& url, const QString& failureFile) {
+    if (url.isEmpty()) return false;
+    const QString launcher = urlLauncher();
+    const QString sh = QStandardPaths::findExecutable(QStringLiteral("sh"));
+    if (launcher.isEmpty() || sh.isEmpty()) return false;
+    QString script = launcher;
+    if (!failureFile.isEmpty()) script += QStringLiteral(" || echo $? > \"$2\"");
+    QProcess proc;
+    proc.setProgram(sh);
+    proc.setArguments({QStringLiteral("-c"), script, QStringLiteral(ZALOS_APP_SLUG "-open"), url, failureFile});
+    proc.setProcessEnvironment(launchEnvironment(QProcessEnvironment::systemEnvironment()));
+    proc.setStandardInputFile(QProcess::nullDevice());
+    proc.setStandardOutputFile(QProcess::nullDevice());
+    proc.setStandardErrorFile(QProcess::nullDevice());
+    return proc.startDetached();
+}
+
+bool FileUtils::openLocalPath(const QString& path) {
+    if (path.isEmpty()) return false;
+#ifndef Q_OS_WIN
+    if (!sandboxed()) {
+        const QString xdgOpen = QStandardPaths::findExecutable(QStringLiteral("xdg-open"));
+        if (!xdgOpen.isEmpty()) {
+            QProcess proc;
+            proc.setProgram(xdgOpen);
+            proc.setArguments({path});
+            proc.setProcessEnvironment(launchEnvironment(QProcessEnvironment::systemEnvironment()));
+            proc.setStandardInputFile(QProcess::nullDevice());
+            proc.setStandardOutputFile(QProcess::nullDevice());
+            proc.setStandardErrorFile(QProcess::nullDevice());
+            if (proc.startDetached()) return true;
+        }
+    }
+#endif
+    return QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+}
+
+QString FileUtils::uniqueFilePath(const QString& dir, const QString& fileName) {
+    const QString cleaned = Network::FileNamePolicy::sanitize(fileName);
+    const QString name = cleaned.isEmpty() ? QStringLiteral("file") : cleaned;
+    QString candidate = QDir(dir).filePath(name);
+    if (!QFileInfo::exists(candidate)) return candidate;
+    const QFileInfo info(name);
+    const QString base = info.completeBaseName().isEmpty() ? name : info.completeBaseName();
+    const QString suffix = info.suffix().isEmpty() || info.completeBaseName().isEmpty() ? QString() : "." + info.suffix();
+    for (int n = 1; n < 10000; ++n) {
+        candidate = QDir(dir).filePath(QStringLiteral("%1 (%2)%3").arg(base).arg(n).arg(suffix));
+        if (!QFileInfo::exists(candidate)) return candidate;
+    }
+    return QDir(dir).filePath(QStringLiteral("%1 (%2)%3").arg(base, QString::number(QDateTime::currentMSecsSinceEpoch()), suffix));
+}
+
+}

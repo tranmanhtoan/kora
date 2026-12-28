@@ -1,0 +1,781 @@
+#include "test_system_chat_support.h"
+#include "core/platform/account_profiles.h"
+
+namespace AppSettings = Zalos::Core::Platform::AppSettings;
+
+class TestSystemChatSidebar : public QObject {
+    Q_OBJECT
+
+private slots:
+    void initTestCase() { systemTestSetup(); }
+    void init() { systemTestPerTest(); }
+    void cleanupTestCase() { systemTestTeardown(); }
+
+    void testHiddenBlocksLoadOnDemand() {
+        ZaloClient client;
+        ThemeManager themeMgr;
+        SystemTrayController trayCtrl;
+        client.setLoggedInForTesting(true);
+        client.setMyUidForTesting(QStringLiteral("u-me"));
+        client.setUserForTesting(QStringLiteral("u-lazy"), QStringLiteral("Fixture Lazy"), QString());
+        emit client.apiClient()->session()->messagesReceived(QJsonArray{QJsonObject{
+            {"msgId", "99810"}, {"cliMsgId", "99810"}, {"uidFrom", "u-lazy"}, {"idTo", "u-me"}, {"msgType", "webchat"},
+            {"content", "Fixture line"}, {"ts", QString::number(QDateTime::currentMSecsSinceEpoch())}}}, false, true);
+        QQmlApplicationEngine engine;
+        engine.addImageProvider("avatar", new AvatarImageProvider);
+        engine.addImageProvider("media", new AvatarImageProvider(false));
+        engine.addImageProvider("icon", new Zalos::Core::Platform::IconImageProvider);
+        engine.addImportPath("qrc:/");
+        engine.addImportPath("qrc:/qt/qml");
+        loadMainWindow(engine);
+        auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().value(0));
+        QVERIFY(window != nullptr);
+        window->resize(1280, 800);
+        TestSupport::waitForUiSettled(window, 600);
+        const auto find = [window](const QString& name) -> QQuickItem* {
+            QList<QQuickItem*> queue{window->contentItem()};
+            while (!queue.isEmpty()) {
+                QQuickItem* item = queue.takeFirst();
+                if (item->objectName() == name) return item;
+                queue.append(item->childItems());
+            }
+            return nullptr;
+        };
+
+        QQuickItem* sidebar = find(QStringLiteral("sidebar"));
+        QVERIFY(sidebar != nullptr);
+        QVERIFY(find(QStringLiteral("notificationCenterPane")) == nullptr);
+        sidebar->setProperty("notificationCenterOpen", true);
+        QQuickItem* pane = find(QStringLiteral("notificationCenterPane"));
+        QVERIFY(pane != nullptr);
+        QVERIFY(pane->isVisible());
+        QCOMPARE(pane->size(), sidebar->size());
+        QMetaObject::invokeMethod(pane, "closeRequested");
+        QVERIFY(!sidebar->property("notificationCenterOpen").toBool());
+        QTRY_VERIFY(find(QStringLiteral("notificationCenterPane")) == nullptr);
+
+        QQuickItem* row = nullptr;
+        QList<QQuickItem*> queue{window->contentItem()};
+        while (!queue.isEmpty() && !row) {
+            QQuickItem* item = queue.takeFirst();
+            if (item->property("swipeRevealWidth").isValid()) row = item;
+            queue.append(item->childItems());
+        }
+        QVERIFY(row != nullptr);
+        QVERIFY(find(QStringLiteral("swipePinAction")) == nullptr);
+        const double reveal = row->property("swipeRevealWidth").toDouble();
+        row->setProperty("swipeX", -reveal);
+        QTRY_COMPARE(row->property("swipeX").toDouble(), -reveal);
+        QQuickItem* actions = find(QStringLiteral("conversationSwipeActions"));
+        QVERIFY(actions != nullptr);
+        QVERIFY(find(QStringLiteral("swipePinAction"))->isVisible());
+        QCOMPARE(actions->mapToItem(row, QPointF(actions->width(), 0)).x(), row->width());
+        QCOMPARE(actions->width(), reveal);
+        row->setProperty("swipeX", 0);
+        QTRY_VERIFY(find(QStringLiteral("swipePinAction")) == nullptr);
+    }
+
+    void testHiddenPinAttemptsAreThrottled() {
+        const auto clearPersisted = []() {
+            AppSettings::Scope settings;
+            settings.remove(QStringLiteral("security/hiddenPinFailures"));
+            settings.remove(QStringLiteral("security/hiddenPinBlockedUntil"));
+        };
+        clearPersisted();
+        HiddenChats chats(nullptr);
+        chats.applyRemotePin(HiddenChats::pinDigest("2468"));
+        for (const char* partial : {"1", "12", "123"}) QVERIFY(!chats.revealForQuery(partial));
+        QCOMPARE(chats.retryAfterSeconds(), 0);
+        for (int i = 0; i < 10; ++i) QVERIFY(!chats.revealForQuery(QStringLiteral("0000")));
+        QCOMPARE(chats.retryAfterSeconds(), 0);
+        for (const char* wrong : {"0001", "0002", "0003"}) QVERIFY(!chats.attemptPin(wrong));
+        QCOMPARE(chats.retryAfterSeconds(), 0);
+        QVERIFY(!chats.attemptPin("0004"));
+        QVERIFY(chats.retryAfterSeconds() > 0 && chats.retryAfterSeconds() <= 30);
+        QVERIFY(!chats.attemptPin("2468"));
+        QVERIFY(!chats.revealForQuery(QStringLiteral("2468")));
+
+        HiddenChats restarted(nullptr);
+        restarted.applyRemotePin(HiddenChats::pinDigest("2468"));
+        QVERIFY(restarted.retryAfterSeconds() > 0);
+        QVERIFY(!restarted.attemptPin("2468"));
+
+        {
+            AppSettings::Scope settings;
+            settings.setValue(QStringLiteral("security/hiddenPinBlockedUntil"), QDateTime::currentMSecsSinceEpoch() - 1);
+        }
+        HiddenChats expired(nullptr);
+        expired.applyRemotePin(HiddenChats::pinDigest("2468"));
+        QCOMPARE(expired.retryAfterSeconds(), 0);
+        QVERIFY(expired.revealForQuery(QStringLiteral("2468")));
+        AppSettings::Scope settings;
+        QVERIFY(!settings.contains(QStringLiteral("security/hiddenPinFailures")));
+        clearPersisted();
+    }
+
+    void testHiddenConversationsZaloStyle() {
+        QCOMPARE(HiddenChats::pinDigest("1234"), QString("81dc9bdb52d04dc20036dbd8313ed055"));
+        ZaloClient client;
+        client.setMyUidForTesting("u-me");
+        QVERIFY(!client.hiddenChats()->hasHiddenPin());
+        QVERIFY(!client.hiddenChats()->attemptPin("1234"));
+        client.setHiddenPinHashForTesting(HiddenChats::pinDigest("2468"));
+        QVERIFY(client.hiddenChats()->hasHiddenPin());
+        QVERIFY(client.hiddenChats()->attemptPin("2468"));
+        for (const char* bad : {"2469", "24680", "246", "abcd", ""}) QVERIFY2(!client.hiddenChats()->attemptPin(bad), bad);
+
+        auto* model = client.conversationModel();
+        model->addConversation({.id = "u-hide-a", .name = "Fixture Hidden Friend", .lastMessage = "fixture secret words", .timestampStr = "10:00"});
+        model->addConversation({.id = "u-hide-b", .name = "Fixture Visible Friend", .lastMessage = "fixture hello", .timestampStr = "10:01"});
+        model->setUnreadCount("u-hide-a", 3);
+        model->setUnreadCount("u-hide-b", 2);
+        QCOMPARE(model->totalUnreadCount(), 5);
+        auto has = [model](const QString& id) {
+            for (int r = 0; r < model->rowCount(); ++r)
+                if (model->data(model->index(r, 0), ConversationModel::IdRole).toString() == id) return true;
+            return false;
+        };
+
+        client.handleSyncControlForTesting("hidden_chat", "add_remove", QJsonObject{
+            {"add_items", QJsonArray{QJsonObject{{"thread_id", "u-hide-a"}, {"is_group", "0"}}}},
+            {"del_items", QJsonArray{}}});
+        QVERIFY(client.isConversationHidden("u-hide-a"));
+        QVERIFY(!has("u-hide-a"));
+        QCOMPARE(model->totalUnreadCount(), 2);
+        QVERIFY(!client.canHideConversation("u-hide-a"));
+        QVERIFY(client.canHideConversation("u-hide-b"));
+        QVERIFY(client.needsHiddenPin("u-hide-a"));
+        QVERIFY(!client.needsHiddenPin("u-hide-b"));
+
+        model->setSearchFilter("hidden friend");
+        QVERIFY(has("u-hide-a"));
+        model->setSearchFilter("secret words");
+        QVERIFY(!has("u-hide-a"));
+        model->setSearchFilter("2468");
+        QVERIFY(model->hiddenPinReveal());
+        auto* hidden = client.hiddenSearch();
+        hidden->setQuery("2468");
+        hidden->runNow();
+        QCOMPARE(hidden->count(), 1);
+        QCOMPARE(hidden->data(hidden->index(0), MessageSearchModel::ConvIdRole).toString(), QString("u-hide-a"));
+        hidden->setQuery("2469");
+        hidden->runNow();
+        QCOMPARE(hidden->count(), 0);
+        model->setSearchFilter("");
+        QVERIFY(!model->hiddenPinReveal());
+
+        QSignalSpy hiddenUnreadSpy(client.hiddenChats(), &HiddenChats::unreadChanged);
+        emit client.apiClient()->session()->messagesReceived(QJsonArray{QJsonObject{
+            {"msgId", "9701"}, {"cliMsgId", "9701"}, {"uidFrom", "u-hide-a"}, {"idTo", "u-me"}, {"msgType", "webchat"},
+            {"content", "fixture hidden ping"}, {"ts", QString::number(QDateTime::currentMSecsSinceEpoch())}}},
+            false, false);
+        QVERIFY(client.hiddenChats()->hiddenUnread());
+        QCOMPARE(hiddenUnreadSpy.count(), 1);
+        QCOMPARE(client.notificationsForTesting()->shownForTesting("thread:u-hide-a"), 0);
+        emit client.apiClient()->session()->messagesReceived(QJsonArray{QJsonObject{
+            {"msgId", "9702"}, {"cliMsgId", "9702"}, {"uidFrom", "u-hide-b"}, {"idTo", "u-me"}, {"msgType", "webchat"},
+            {"content", "fixture visible ping"}, {"ts", QString::number(QDateTime::currentMSecsSinceEpoch())}}},
+            false, false);
+        QCOMPARE(client.notificationsForTesting()->shownForTesting("thread:u-hide-b"), 1);
+        model->setUnreadCount("u-hide-b", 2);
+        QCOMPARE(model->totalUnreadCount(), 2);
+        client.hiddenChats()->dismissUnread();
+        QVERIFY(!client.hiddenChats()->hiddenUnread());
+
+        client.handleSyncControlForTesting("hidden_chat", "add_remove", QJsonObject{
+            {"add_items", QJsonArray{}}, {"del_items", QJsonArray{QJsonObject{{"thread_id", "u-hide-a"}, {"is_group", 0}}}}});
+        QVERIFY(!client.isConversationHidden("u-hide-a"));
+        QVERIFY(has("u-hide-a"));
+        client.handleSyncControlForTesting("hidden_chat", "change_pin",
+                                           QJsonObject{{"pin", HiddenChats::pinDigest("1357").toUpper()}});
+        QVERIFY(client.hiddenChats()->attemptPin("1357"));
+        QVERIFY(!client.hiddenChats()->attemptPin("2468"));
+        client.handleSyncControlForTesting("hidden_chat", "add_remove", QJsonObject{
+            {"add_items", QJsonArray{QJsonObject{{"thread_id", "u-hide-b"}, {"is_group", 0}}}}, {"del_items", QJsonArray{}}});
+        client.handleSyncControlForTesting("hidden_chat", "reset", QJsonObject{});
+        QVERIFY(!client.hiddenChats()->hasHiddenPin());
+        QVERIFY(!client.isConversationHidden("u-hide-b"));
+        QVERIFY(!model->contains("u-hide-b"));
+        QVERIFY(model->contains("u-hide-a"));
+    }
+
+    void testMyDocumentsIsNotTheLastChat() {
+        ZaloClient client;
+        client.setLoggedInForTesting(true);
+        client.apiClient()->session()->setLoginInfoForTesting(QJsonObject{{"uid", "u-me"}, {"send2me_id", "u-docs"}});
+        QCOMPARE(client.myCloudId(), QStringLiteral("u-docs"));
+        client.setUserForTesting("u-peer", "Fixture Peer", "");
+        Zalos::Core::Models::ConversationItem peer;
+        peer.id = "u-peer";
+        peer.name = "Fixture Peer";
+        client.conversationModel()->upsertConversation(peer);
+
+        client.openMessagesTab();
+        QVERIFY(client.currentConversationId().isEmpty());
+
+        client.openMyCloud();
+        QCOMPARE(client.currentConversationId(), QStringLiteral("u-docs"));
+        client.openMessagesTab();
+        QVERIFY2(client.currentConversationId().isEmpty(), "no regular chat yet: Messages shows the welcome screen");
+
+        client.selectConversation("u-peer", "Fixture Peer", "");
+        client.openMyCloud();
+        QCOMPARE(client.currentConversationId(), QStringLiteral("u-docs"));
+        QCOMPARE(client.lastChatId(), QStringLiteral("u-peer"));
+        client.openMessagesTab();
+        QCOMPARE(client.currentConversationId(), QStringLiteral("u-peer"));
+        QCOMPARE(client.currentNavigationTab(), QStringLiteral("messages"));
+
+        client.openMessagesTab();
+        QCOMPARE(client.currentConversationId(), QStringLiteral("u-peer"));
+    }
+
+    void testAntiPeekingQuickSwitch() {
+        ZaloClient client;
+        SystemTrayController tray;
+        QObject::connect(&tray, &SystemTrayController::antiPeekingToggled, &client, &ZaloClient::setAntiPeeking);
+        QObject::connect(&client, &ZaloClient::settingsChanged, &tray, [&]() { tray.setAntiPeeking(client.antiPeeking()); });
+        client.setAntiPeeking(false);
+        emit tray.antiPeekingToggled(true);
+        QCOMPARE(client.antiPeeking(), true);
+        client.setAntiPeeking(false);
+        QCOMPARE(client.antiPeeking(), false);
+    }
+
+    void testHideStrangersQuickSwitch() {
+        ZaloClient client;
+        SystemTrayController tray;
+        QObject::connect(&tray, &SystemTrayController::hideStrangersToggled, &client, &ZaloClient::setHideStrangers);
+        QObject::connect(&client, &ZaloClient::settingsChanged, &tray, [&]() { tray.setHideStrangers(client.hideStrangers()); });
+        QCOMPARE(client.hideStrangers(), false);
+        emit tray.hideStrangersToggled(true);
+        QCOMPARE(client.hideStrangers(), true);
+        client.setHideStrangers(false);
+        QCOMPARE(client.hideStrangers(), false);
+    }
+
+    void testScrollAnchorsBoundedAndToggle() {
+        ZaloClient client;
+        client.setRememberScrollPosition(true);
+        for (int i = 0; i <= ZaloClient::kMaxScrollAnchors; ++i)
+            client.setScrollAnchor(QStringLiteral("c%1").arg(i), QStringLiteral("m%1").arg(i));
+        QCOMPARE(client.scrollAnchor(QStringLiteral("c0")), QString());
+        QCOMPARE(client.scrollAnchor(QStringLiteral("c1")), QStringLiteral("m1"));
+        client.setScrollAnchor(QStringLiteral("c1"), QStringLiteral("m1b"));
+        client.setScrollAnchor(QStringLiteral("cx"), QStringLiteral("mx"));
+        QCOMPARE(client.scrollAnchor(QStringLiteral("c1")), QStringLiteral("m1b"));
+        QCOMPARE(client.scrollAnchor(QStringLiteral("c2")), QString());
+        client.setRememberScrollPosition(false);
+        QCOMPARE(client.scrollAnchor(QStringLiteral("c1")), QString());
+        client.setScrollAnchor(QStringLiteral("c1"), QStringLiteral("m1c"));
+        client.setRememberScrollPosition(true);
+        QCOMPARE(client.scrollAnchor(QStringLiteral("c1")), QString());
+        QCOMPARE(client.scrollAnchor(QStringLiteral("cx")), QString());
+    }
+
+    void testConversationBarSettingsOrderAndStrangers() {
+        ZaloClient client;
+        client.setLoggedInForTesting(true);
+        client.setHideStrangers(false);
+        QQmlEngine engine;
+        engine.addImageProvider(QStringLiteral("icon"), new Zalos::Core::Platform::IconImageProvider);
+        engine.addImportPath(QStringLiteral("qrc:/"));
+        engine.addImportPath(QStringLiteral("qrc:/qt/qml"));
+        engine.rootContext()->setContextProperty(QStringLiteral("ZaloClient"), &client);
+        QQmlComponent comp(&engine);
+        comp.loadFromModule(QStringLiteral("Zalos"), QStringLiteral("SettingsConversationTab"));
+        QVERIFY2(comp.isReady(), qPrintable(comp.errorString()));
+        std::unique_ptr<QObject> obj(comp.create());
+        auto* tab = qobject_cast<QQuickItem*>(obj.get());
+        QVERIFY(tab != nullptr);
+        tab->setWidth(520);
+        auto* labels = tab->findChild<QQuickItem*>(QStringLiteral("convLabelStyleRow"));
+        auto* split = tab->findChild<QQuickItem*>(QStringLiteral("splitPriorityInboxToggle"));
+        auto* strangers = tab->findChild<QQuickItem*>(QStringLiteral("hideStrangersToggle"));
+        QVERIFY(labels && split && strangers);
+        QTRY_VERIFY(labels->y() < split->y() && split->y() < strangers->y());
+        QVERIFY(QMetaObject::invokeMethod(strangers, "toggled", Q_ARG(bool, true)));
+        QCOMPARE(client.hideStrangers(), true);
+        QTRY_COMPARE(strangers->property("checked").toBool(), true);
+        QVERIFY(QMetaObject::invokeMethod(strangers, "toggled", Q_ARG(bool, false)));
+        QCOMPARE(client.hideStrangers(), false);
+        auto* remember = tab->findChild<QQuickItem*>(QStringLiteral("rememberScrollToggle"));
+        QVERIFY(remember);
+        QTRY_VERIFY(strangers->y() < remember->y());
+        client.setRememberScrollPosition(true);
+        QVERIFY(QMetaObject::invokeMethod(remember, "toggled", Q_ARG(bool, false)));
+        QCOMPARE(client.rememberScrollPosition(), false);
+        QTRY_COMPARE(remember->property("checked").toBool(), false);
+        client.setRememberScrollPosition(true);
+    }
+
+    void testSidebarTypeFilterStranger() {
+        ZaloClient client;
+        ThemeManager themeMgr;
+        SystemTrayController trayCtrl;
+        client.setLoggedInForTesting(true);
+        client.setMyUidForTesting("u-me");
+
+        QQmlApplicationEngine engine;
+        engine.addImageProvider("avatar", new AvatarImageProvider);
+        engine.addImageProvider("media", new AvatarImageProvider(false));
+        engine.addImageProvider("icon", new Zalos::Core::Platform::IconImageProvider);
+        engine.addImportPath("qrc:/");
+        engine.addImportPath("qrc:/qt/qml");
+        loadMainWindow(engine);
+        auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().value(0));
+        QVERIFY(window != nullptr);
+        window->resize(1280, 800);
+        TestSupport::waitForUiSettled(window, 300);
+
+        ConversationItem friendConv;
+        friendConv.id = QStringLiteral("u-friend");
+        friendConv.name = QStringLiteral("Friend A");
+        friendConv.isGroup = false;
+        ConversationItem strangerConv;
+        strangerConv.id = QStringLiteral("u-stranger");
+        strangerConv.name = QStringLiteral("Stranger B");
+        strangerConv.isGroup = false;
+        ConversationItem myDocs;
+        myDocs.id = QStringLiteral("u-docs");
+        myDocs.name = QStringLiteral("My Documents");
+        myDocs.isGroup = false;
+        client.conversationModel()->setFriendContext({QStringLiteral("u-friend")}, {}, QStringLiteral("u-me"), true);
+        client.conversationModel()->setConversations({friendConv, strangerConv, myDocs});
+        QCOMPARE(client.conversationModel()->rowCount(), 3);
+
+        auto* btn = window->findChild<QQuickItem*>(QStringLiteral("typeFilterButton"));
+        QVERIFY(btn != nullptr);
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                          btn->mapToScene(QPointF(btn->width() / 2, btn->height() / 2)).toPoint());
+        QTest::qWait(100);
+
+        auto* menu = window->findChild<QObject*>(QStringLiteral("typeFilterMenu"));
+        QVERIFY(menu != nullptr);
+        QVERIFY(menu->property("opened").toBool());
+
+        auto* groupRow = window->findChild<QQuickItem*>(QStringLiteral("typeFilterGroup"));
+        QVERIFY(groupRow != nullptr);
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                          groupRow->mapToScene(QPointF(groupRow->width() / 2, groupRow->height() / 2)).toPoint());
+        QTest::qWait(100);
+        QCOMPARE(client.conversationModel()->typeFilter(), QStringLiteral("group"));
+
+        QMetaObject::invokeMethod(menu, "open");
+        QTest::qWait(100);
+        auto* strangerRow = window->findChild<QQuickItem*>(QStringLiteral("typeFilterStranger"));
+        QVERIFY(strangerRow != nullptr);
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                          strangerRow->mapToScene(QPointF(strangerRow->width() / 2, strangerRow->height() / 2)).toPoint());
+        QTest::qWait(100);
+
+        QCOMPARE(client.conversationModel()->typeFilter(), QStringLiteral("stranger"));
+        QCOMPARE(client.conversationModel()->rowCount(), 1);
+        QCOMPARE(client.conversationModel()->data(client.conversationModel()->index(0, 0), ConversationModel::IdRole).toString(),
+                 QStringLiteral("u-stranger"));
+    }
+
+    void testGroupSidebarSenderPrefix() {
+        ZaloClient client;
+        client.setLoggedInForTesting(true);
+        client.setMyUidForTesting(QStringLiteral("u-me"));
+        client.setUserForTesting(QStringLiteral("u-friend"), QStringLiteral("Minh Anh"), QString());
+        client.setGroupForTesting(QStringLiteral("g-team"), QStringLiteral("Project Team"), QString());
+
+        auto* session = client.apiClient()->session();
+        emit session->messagesReceived(QJsonArray{QJsonObject{
+            {"msgId", "70001"},
+            {"cliMsgId", "70001"},
+            {"uidFrom", "u-friend"},
+            {"idTo", "g-team"},
+            {"dName", "Minh Anh"},
+            {"msgType", "webchat"},
+            {"content", "Chao moi nguoi"},
+            {"ts", QString::number(1700000100000LL)}
+        }}, true, false);
+
+        QCOMPARE(client.conversationModel()->conversation(QStringLiteral("g-team")).senderPrefix,
+                 QStringLiteral("Minh Anh: "));
+
+        QTcpServer server;
+        QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+        connect(&server, &QTcpServer::newConnection, this, [&server]() {
+            while (QTcpSocket* sock = server.nextPendingConnection()) {
+                connect(sock, &QTcpSocket::readyRead, sock, [sock]() {
+                    sock->readAll();
+                    const QJsonObject payload{
+                        {"changed_profiles", QJsonObject{
+                            {"u-unknown_0", QJsonObject{{"userId", "u-unknown"}, {"displayName", "Hai Dang"}, {"avatar", ""}}}
+                        }}
+                    };
+                    const QByteArray body = QJsonDocument(QJsonObject{{"error_code", 0}, {"data", payload}})
+                                                .toJson(QJsonDocument::Compact);
+                    sock->write("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "
+                                + QByteArray::number(body.size()) + "\r\nConnection: close\r\n\r\n" + body);
+                    sock->disconnectFromHost();
+                });
+                connect(sock, &QTcpSocket::disconnected, sock, &QObject::deleteLater);
+            }
+        });
+        const QString baseUrl = QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort());
+        session->setLoginInfoForTesting(QJsonObject{
+            {"uid", "u-me"},
+            {"zpw_enk", QString::fromLatin1(QByteArray(32, 'A').toBase64())},
+            {"zpw_service_map_v3", QJsonObject{{"profile", QJsonArray{baseUrl}}}}
+        });
+
+        emit session->messagesReceived(QJsonArray{QJsonObject{
+            {"msgId", "70002"},
+            {"cliMsgId", "70002"},
+            {"uidFrom", "u-unknown"},
+            {"idTo", "g-team"},
+            {"msgType", "webchat"},
+            {"content", "Cap nhat tien do"},
+            {"ts", QString::number(1700000200000LL)}
+        }}, true, false);
+
+        QVERIFY(client.isUserLookupPendingForTesting(QStringLiteral("u-unknown")));
+        QCOMPARE(client.conversationModel()->conversation(QStringLiteral("g-team")).senderPrefix, QString());
+
+        client.resolveUnknownUsersForTesting();
+        QTRY_COMPARE_WITH_TIMEOUT(client.conversationModel()->conversation(QStringLiteral("g-team")).senderPrefix,
+                                  QStringLiteral("Hai Dang: "), 3000);
+
+        client.applyAliasesForTesting(QHash<QString, QString>{{QStringLiteral("u-unknown"), QStringLiteral("Anh Dang")}});
+        QCOMPARE(client.conversationModel()->conversation(QStringLiteral("g-team")).senderPrefix,
+                 QStringLiteral("Anh Dang: "));
+
+        emit session->messagesReceived(QJsonArray{QJsonObject{
+            {"msgId", "70003"},
+            {"cliMsgId", "70003"},
+            {"uidFrom", "u-friend"},
+            {"idTo", "g-team"},
+            {"msgType", "chat.list.action"},
+            {"content", QJsonObject{{"title", "Minh Anh joined the group"}}},
+            {"ts", QString::number(1700000300000LL)}
+        }}, true, false);
+        QCOMPARE(client.conversationModel()->conversation(QStringLiteral("g-team")).senderPrefix, QString());
+
+        {
+            ZaloOfflineStore store;
+            store.bindOwner(QStringLiteral("u-prefix-backfill"));
+            store.clearCache();
+            store.bindOwner(QStringLiteral("u-prefix-backfill"));
+            store.saveProfile({QStringLiteral("u-friend"), QStringLiteral("Minh Anh"), QString(), false, 0, true, false});
+            store.saveProfile({QStringLiteral("g-backfill"), QStringLiteral("Backfill Group"), QString(), true, 5, false, false});
+            ConversationItem conv;
+            conv.id = QStringLiteral("g-backfill");
+            conv.name = QStringLiteral("Backfill Group");
+            conv.isGroup = true;
+            conv.lastMessage = QStringLiteral("Tin cuoi trong nhom");
+            conv.senderPrefix = QString();
+            conv.lastTs = 1700000400000LL;
+            store.saveConversation(conv);
+            MessageItem msg;
+            msg.id = QStringLiteral("70004");
+            msg.senderId = QStringLiteral("u-friend");
+            msg.senderName = QString();
+            msg.text = QStringLiteral("Tin cuoi trong nhom");
+            msg.messageType = QStringLiteral("text");
+            msg.ts = 1700000400000LL;
+            store.saveMessage(QStringLiteral("g-backfill"), msg, QJsonObject(), true);
+        }
+
+        ZaloClient client2;
+        QVERIFY(client2.openOfflineCacheForTesting(QStringLiteral("u-prefix-backfill")));
+        QCOMPARE(client2.conversationModel()->conversation(QStringLiteral("g-backfill")).senderPrefix,
+                 QStringLiteral("Minh Anh: "));
+        client2.offlineStore()->clearCache();
+    }
+
+    void testAccountMenuListsTheOtherAccounts() {
+        QTemporaryDir directory;
+        ZaloClient client;
+        ThemeManager themeMgr;
+        SystemTrayController trayCtrl;
+        AccountProfiles accounts(directory.path(), QString());
+        QList<QStringList> started;
+        accounts.setLauncher([&started](const QStringList& arguments) {
+            started << arguments;
+            return true;
+        });
+        client.setLoggedInForTesting(true);
+
+        QQmlApplicationEngine engine;
+        engine.addImageProvider("avatar", new AvatarImageProvider);
+        engine.addImageProvider("media", new AvatarImageProvider(false));
+        engine.addImageProvider("icon", new Zalos::Core::Platform::IconImageProvider);
+        engine.addImportPath("qrc:/");
+        engine.addImportPath("qrc:/qt/qml");
+        loadMainWindow(engine);
+        auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().value(0));
+        QVERIFY(window != nullptr);
+        window->resize(1280, 800);
+        TestSupport::waitForUiSettled(window, 300);
+        QCOMPARE(window->title(), QStringLiteral("Nola"));
+        QVERIFY(!findVisible(window->contentItem(), QStringLiteral("otherAccountsUnread")));
+        QVERIFY(!findVisible(window->contentItem(), QStringLiteral("accountRing")));
+
+        AccountProfiles second(directory.path(), QStringLiteral("2"));
+        AccountProfiles::s_instance = &accounts;
+        second.signedIn(QStringLiteral("u-second"), QStringLiteral("Fixture Second"), {});
+        second.setUnread(7);
+        QTRY_COMPARE(accounts.unreadElsewhere(), 7);
+        QTRY_VERIFY(findVisible(window->contentItem(), QStringLiteral("otherAccountsUnread")));
+        QVERIFY(findVisible(window->contentItem(), QStringLiteral("accountRing")));
+        accounts.signedIn(QStringLiteral("u-first"), QStringLiteral("Fixture First"), {});
+        QTRY_COMPARE(window->title(), QStringLiteral("Fixture First - Nola"));
+
+        auto* menu = window->findChild<QObject*>("accountMenu");
+        QVERIFY(menu != nullptr);
+        QMetaObject::invokeMethod(menu, "open");
+        TestSupport::waitForUiSettled(window, 200);
+        window->grabWindow().save(ZALOS_BUILD_DIR "/test_account_menu.png");
+        auto* row = findVisible(window->contentItem(), QStringLiteral("accountRow_2"));
+        QVERIFY(row != nullptr);
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, row->mapToScene(QPointF(row->width() / 2, row->height() / 2)).toPoint());
+        QTRY_COMPARE(started, (QList<QStringList>{{"--profile", "2"}}));
+        QTRY_VERIFY(!menu->property("opened").toBool());
+
+        QMetaObject::invokeMethod(menu, "open");
+        TestSupport::waitForUiSettled(window, 200);
+        auto* add = findVisible(window->contentItem(), QStringLiteral("accountMenuAdd"));
+        QVERIFY(add != nullptr);
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, add->mapToScene(QPointF(add->width() / 2, add->height() / 2)).toPoint());
+        QTRY_COMPARE(started.last(), (QStringList{"--profile", "3"}));
+
+        QTRY_VERIFY(!menu->property("opened").toBool());
+        QMetaObject::invokeMethod(menu, "open");
+        TestSupport::waitForUiSettled(window, 200);
+        auto* manage = findVisible(window->contentItem(), QStringLiteral("accountMenuManage"));
+        QVERIFY(manage != nullptr);
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, manage->mapToScene(QPointF(manage->width() / 2, manage->height() / 2)).toPoint());
+        QTRY_VERIFY(findVisible(window->contentItem(), QStringLiteral("accountManagerCard")));
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTRY_VERIFY(!findVisible(window->contentItem(), QStringLiteral("accountManagerCard")));
+    }
+
+    void testAccountManagerRenamesAndRemovesAnAccount() {
+        QTemporaryDir directory;
+        ZaloClient client;
+        ThemeManager themeMgr;
+        SystemTrayController trayCtrl;
+        AccountProfiles second(directory.path(), QStringLiteral("2"));
+        second.signedIn(QStringLiteral("u-second"), QStringLiteral("Fixture Second"), {});
+        AccountProfiles accounts(directory.path(), QString());
+        accounts.signedIn(QStringLiteral("u-first"), QStringLiteral("Fixture First"), {});
+        client.setLoggedInForTesting(true);
+
+        QQmlApplicationEngine engine;
+        engine.addImageProvider("avatar", new AvatarImageProvider);
+        engine.addImageProvider("media", new AvatarImageProvider(false));
+        engine.addImageProvider("icon", new Zalos::Core::Platform::IconImageProvider);
+        engine.addImportPath("qrc:/");
+        engine.addImportPath("qrc:/qt/qml");
+        loadMainWindow(engine);
+        auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().value(0));
+        QVERIFY(window != nullptr);
+        window->resize(1280, 800);
+        TestSupport::waitForUiSettled(window, 300);
+        const auto shown = [window](const QString& name) { return findVisible(window->contentItem(), name); };
+        const auto click = [window](QQuickItem* item) {
+            QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                              item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint());
+        };
+        const auto openActions = [&shown, &click, window](const QString& action) {
+            TestSupport::waitForUiSettled(window, 300);
+            QQuickItem* card = shown(QStringLiteral("accountCard_2"));
+            QVERIFY(card != nullptr);
+            click(findVisible(card, QStringLiteral("accountCardMenu")));
+            QTRY_VERIFY(shown(action));
+            TestSupport::waitForUiSettled(window, 200);
+            click(shown(action));
+        };
+
+        QVERIFY(window->setProperty("accountManagerOpen", true));
+        QTRY_VERIFY(shown(QStringLiteral("accountCard_2")));
+        QVERIFY(shown(QStringLiteral("accountCard_main")));
+        TestSupport::waitForUiSettled(window, 300);
+        window->grabWindow().save(ZALOS_BUILD_DIR "/test_account_manager.png");
+
+        openActions(QStringLiteral("accountActionEdit"));
+        if (QTest::currentTestFailed()) return;
+        auto* editor = window->findChild<QObject*>("accountEditDialog");
+        QVERIFY(editor != nullptr);
+        QTRY_VERIFY(editor->property("opened").toBool());
+        TestSupport::waitForUiSettled(window, 200);
+        QVERIFY(shown(QStringLiteral("accountLabelField")));
+        shown(QStringLiteral("accountLabelField"))->setProperty("text", QStringLiteral("Công việc"));
+        click(shown(QStringLiteral("accountColor_#12A594")));
+        QVERIFY(QMetaObject::invokeMethod(editor, "accept"));
+        const auto other = [&accounts](const char* key) {
+            return accounts.others().value(0).toMap().value(QLatin1String(key)).toString();
+        };
+        QCOMPARE(other("name"), QStringLiteral("Công việc"));
+        QCOMPARE(other("ringColor"), QStringLiteral("#12A594"));
+        QTRY_VERIFY(!editor->property("visible").toBool());
+
+        openActions(QStringLiteral("accountActionRemove"));
+        if (QTest::currentTestFailed()) return;
+        auto* confirm = window->findChild<QObject*>("accountRemoveDialog");
+        QVERIFY(confirm != nullptr);
+        QTRY_VERIFY(confirm->property("opened").toBool());
+        QCOMPARE(accounts.removing(), QString());
+
+        const QString temporary = QDir::cleanPath(QDir::tempPath()) + QLatin1Char('/');
+        for (const auto location : {QStandardPaths::AppDataLocation, QStandardPaths::AppLocalDataLocation, QStandardPaths::CacheLocation}) {
+            const QString path = QDir::cleanPath(QStandardPaths::writableLocation(location));
+            QVERIFY2(path.startsWith(temporary, Qt::CaseInsensitive), qPrintable(path));
+        }
+        const QString profiles = QFileInfo(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).path();
+        const QString removed = profiles + QStringLiteral("/Nola-2");
+        QVERIFY(QDir().mkpath(removed));
+        QVERIFY(QMetaObject::invokeMethod(confirm, "accept"));
+        QCOMPARE(accounts.removing(), QStringLiteral("2"));
+        QTRY_VERIFY(!accounts.several());
+        QTRY_VERIFY(shown(QStringLiteral("accountManagerNotice")));
+        QVERIFY(!QDir(removed).exists());
+        QTRY_VERIFY(!shown(QStringLiteral("accountCard_2")));
+
+        SingleInstance running(profiles + QStringLiteral("/Nola-3"));
+        QVERIFY(running.start());
+        auto* waiting = window->findChild<QObject*>("closingOthersPopup");
+        QVERIFY(waiting != nullptr);
+        QVERIFY(!waiting->property("visible").toBool());
+        accounts.closeOthers(30000);
+        QTRY_VERIFY(waiting->property("opened").toBool());
+    }
+
+    void testAccountPickerOpensAnAccountWithoutTheChatClient() {
+        QTemporaryDir directory;
+        AccountProfiles first(directory.path(), QString());
+        first.signedIn(QStringLiteral("u-first"), QStringLiteral("Fixture First"), {});
+        AccountProfiles second(directory.path(), QStringLiteral("2"));
+        second.signedIn(QStringLiteral("u-second"), QStringLiteral("Fixture Second"), {});
+        ThemeManager themeMgr;
+        AccountProfiles picker(directory.path(), QStringLiteral("picker"));
+        QList<QStringList> started;
+        picker.setLauncher([&started](const QStringList& arguments) {
+            started << arguments;
+            return true;
+        });
+        ZaloClient* const previous = std::exchange(ZaloClient::s_instance, nullptr);
+        const auto restore = qScopeGuard([previous] { ZaloClient::s_instance = previous; });
+
+        QQmlApplicationEngine engine;
+        engine.addImageProvider("icon", new Zalos::Core::Platform::IconImageProvider);
+        engine.addImportPath("qrc:/");
+        engine.addImportPath("qrc:/qt/qml");
+        engine.setInitialProperties({{QStringLiteral("language"), QStringLiteral("en")}});
+        QObject::disconnect(&engine, &QQmlEngine::quit, nullptr, nullptr);
+        QSignalSpy quit(&engine, &QQmlEngine::quit);
+        engine.loadFromModule("Zalos", "AccountPicker");
+        auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().value(0));
+        QVERIFY(window != nullptr);
+        TestSupport::waitForUiSettled(window, 300);
+        window->grabWindow().save(ZALOS_BUILD_DIR "/test_account_picker.png");
+        const auto click = [window](const QString& name) {
+            QQuickItem* item = findVisible(window->contentItem(), name);
+            QVERIFY2(item != nullptr, qPrintable(name));
+            QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                              item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint());
+        };
+
+        click(QStringLiteral("pickerAskAtStart"));
+        QVERIFY(picker.pickAtStart());
+        click(QStringLiteral("pickerCard_2"));
+        QCOMPARE(started, (QList<QStringList>{{"--profile", "2"}}));
+        QCOMPARE(quit.size(), 1);
+        QVERIFY(ZaloClient::s_instance == nullptr);
+    }
+
+    void testSidebarTagPillAndBadgesKeepTheirSize() {
+        ZaloClient client;
+        ThemeManager themeMgr;
+        SystemTrayController trayCtrl;
+        client.setLoggedInForTesting(true);
+        client.setMyUidForTesting(QStringLiteral("u-me"));
+        client.setConversationLabelStyle(QStringLiteral("pill"));
+
+        QQmlApplicationEngine engine;
+        engine.addImageProvider("avatar", new AvatarImageProvider);
+        engine.addImageProvider("media", new AvatarImageProvider(false));
+        engine.addImageProvider("icon", new Zalos::Core::Platform::IconImageProvider);
+        engine.addImportPath("qrc:/");
+        engine.addImportPath("qrc:/qt/qml");
+        loadMainWindow(engine);
+        auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().value(0));
+        QVERIFY(window != nullptr);
+        window->resize(1280, 800);
+        TestSupport::waitForUiSettled(window, 300);
+
+        ConversationItem shortTag;
+        shortTag.id = QStringLiteral("u-tag-short");
+        shortTag.name = QStringLiteral("Fixture Tagged");
+        shortTag.lastMessage = QString(QStringLiteral("Fixture preview ")).repeated(12);
+        shortTag.timestampStr = QStringLiteral("1 gio");
+        shortTag.tag = QStringLiteral("Fixture Label");
+        shortTag.tagColor = QStringLiteral("#2E7D32");
+        shortTag.isMuted = true;
+        shortTag.isPinned = true;
+        shortTag.unreadCount = 120;
+        shortTag.hasUnreadMention = true;
+
+        ConversationItem longTag;
+        longTag.id = QStringLiteral("u-tag-long");
+        longTag.name = QStringLiteral("Fixture Long Label");
+        longTag.lastMessage = QStringLiteral("Fixture preview");
+        longTag.timestampStr = QStringLiteral("2 gio");
+        longTag.tag = QString(QStringLiteral("<b>Fixture</b> Label ")).repeated(6);
+
+        client.conversationModel()->setConversations({shortTag, longTag});
+        TestSupport::waitForUiSettled(window, 200);
+
+        QList<QQuickItem*> pills;
+        findVisual(window->contentItem(), QStringLiteral("convTagPill"), pills);
+        QCOMPARE(pills.size(), 2);
+
+        for (QQuickItem* pill : std::as_const(pills)) {
+            QList<QQuickItem*> texts;
+            findVisual(pill, QStringLiteral("convTagText"), texts);
+            QCOMPARE(texts.size(), 1);
+            auto* text = texts.first();
+            const qreal natural = text->property("implicitWidth").toReal();
+            QCOMPARE(text->property("textFormat").toInt(), int(Qt::PlainText));
+            QVERIFY(pill->width() <= 96.0);
+            QVERIFY(text->width() <= pill->width());
+            if (natural + 8.0 <= 96.0) {
+                QVERIFY2(pill->width() >= natural + 8.0 - 0.5,
+                         qPrintable(QStringLiteral("pill %1 < text %2").arg(pill->width()).arg(natural)));
+                QVERIFY(!text->property("truncated").toBool());
+            } else {
+                QCOMPARE(pill->width(), 96.0);
+                QVERIFY(text->property("truncated").toBool());
+            }
+        }
+
+        client.setConversationLabelStyle(QStringLiteral("icon"));
+        QTest::qWait(50);
+        QList<QQuickItem*> iconsNow, pillsNow;
+        findVisual(window->contentItem(), QStringLiteral("convLabelIcon"), iconsNow);
+        findVisual(window->contentItem(), QStringLiteral("convTagPill"), pillsNow);
+        QCOMPARE(iconsNow.size(), 2);
+        QCOMPARE(pillsNow.size(), 0);
+        client.setConversationLabelStyle(QStringLiteral("pill"));
+        QTest::qWait(50);
+
+        QList<QQuickItem*> mentions, unread;
+        findVisual(window->contentItem(), QStringLiteral("mentionBadge"), mentions);
+        findVisual(window->contentItem(), QStringLiteral("convUnreadBadge"), unread);
+        QCOMPARE(mentions.size(), 1);
+        QCOMPARE(unread.size(), 1);
+        QCOMPARE(mentions.first()->width(), 20.0);
+        QCOMPARE(mentions.first()->height(), 20.0);
+        QVERIFY(unread.first()->width() >= 20.0);
+        QCOMPARE(unread.first()->height(), 20.0);
+    }
+};
+
+int runChatSidebarTests(int argc, char** argv) { return runSuite<TestSystemChatSidebar>(argc, argv); }
+
+#include "test_system_chat_sidebar.moc"

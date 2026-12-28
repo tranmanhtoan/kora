@@ -1,0 +1,40 @@
+{
+  "kind": "message",
+  "isGroup": true,
+  "required": [
+    "msgType",
+    "msgId",
+    "cliMsgId",
+    "uidFrom",
+    "ts",
+    "content",
+    "idTo"
+  ],
+  "wire": {
+    "msgId": "7001",
+    "cliMsgId": "1700000000001",
+    "msgType": "webchat",
+    "uidFrom": "u-peer",
+    "idTo": "g-team",
+    "dName": "Fixture Peer",
+    "ts": "1700000000000",
+    "content": "Fixture team note",
+    "mentions": [
+      {
+        "uid": "u-me",
+        "pos": 0,
+        "len": 7,
+        "type": 0
+      }
+    ]
+  },
+  "expect": {
+    "id": "7001",
+    "threadId": "g-team",
+    "senderId": "u-peer",
+    "isMine": false,
+    "type": "text",
+    "text": "Fixture team note",
+    "mentions": 1
+  }
+}

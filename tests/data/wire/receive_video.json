@@ -1,0 +1,36 @@
+{
+  "kind": "message",
+  "required": [
+    "msgType",
+    "msgId",
+    "cliMsgId",
+    "uidFrom",
+    "ts",
+    "content",
+    "content.href"
+  ],
+  "wire": {
+    "msgId": "7001",
+    "cliMsgId": "1700000000001",
+    "msgType": "chat.video.msg",
+    "uidFrom": "u-peer",
+    "idTo": "u-me",
+    "dName": "Fixture Peer",
+    "ts": "1700000000000",
+    "content": {
+      "href": "https://f.invalid/clip.mp4",
+      "thumb": "https://f.invalid/clip.jpg",
+      "params": "{\"fileSize\": \"2048\", \"video_width\": 640, \"video_height\": 360}"
+    }
+  },
+  "expect": {
+    "id": "7001",
+    "threadId": "u-peer",
+    "senderId": "u-peer",
+    "isMine": false,
+    "type": "video",
+    "href": "https://f.invalid/clip.mp4",
+    "mediaUrl": "https://f.invalid/clip.jpg",
+    "fileSize": 2048
+  }
+}

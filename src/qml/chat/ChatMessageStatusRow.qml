@@ -1,0 +1,142 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import Zalos
+
+RowLayout {
+    id: root
+    required property bool showTime
+    required property bool showStatus
+    required property bool mine
+    required property string time
+    required property real ts
+    required property list<string> seenUids
+    required property list<string> seenAvatars
+    required property string status
+    required property string messageType
+    required property string text
+    required property string msgId
+
+    signal seenDetailsRequested(var uids)
+
+    function statusLabel(status: string): string {
+        if (status === "sending") return I18n.t("Đang gửi", "Sending");
+        if (status === "seen") return I18n.t("Đã xem", "Seen");
+        if (status === "failed") return I18n.t("Gửi lỗi", "Failed");
+        return I18n.t("Đã gửi", "Sent");
+    }
+
+    spacing: 6
+    ChatMessageTime {
+        visible: root.showTime
+        time: root.time
+        ts: root.ts
+    }
+    Loader {
+        active: root.mine && ZaloClient.currentConversationIsGroup
+        visible: active
+        Layout.alignment: Qt.AlignVCenter
+        Layout.preferredHeight: Theme.dp(16)
+        sourceComponent: Component {
+            Item {
+                id: groupSeenBox
+                readonly property bool seenActive: root.mine && ZaloClient.currentConversationIsGroup && root.seenUids.length > 0
+                readonly property int uidCount: groupSeenBox.seenActive ? root.seenUids.length : 0
+                visible: groupSeenBox.seenActive
+                implicitWidth: groupSeenRow.implicitWidth
+                implicitHeight: Theme.dp(16)
+                function avatarAt(index: int): string {
+                    if (index < 0 || index >= root.seenAvatars.length) return "";
+                    return root.seenAvatars[root.seenAvatars.length - 1 - index];
+                }
+
+                Row {
+                    id: groupSeenRow
+                    spacing: -Theme.dp(6)
+                    height: Theme.dp(16)
+
+                    Repeater {
+                        model: Math.min(4, groupSeenBox.uidCount)
+                        delegate: Rectangle {
+                            id: seenAvatarItem
+                            required property int index
+                            readonly property string avatarUrl: groupSeenBox.avatarAt(seenAvatarItem.index)
+                            z: 10 - index
+                            width: Theme.dp(16)
+                            height: Theme.dp(16)
+                            radius: width / 2
+                            color: ThemeManager.chatBubbleMine
+                            border.color: ThemeManager.surfaceColor
+                            border.width: 1
+                            clip: true
+                            Image {
+                                anchors.fill: parent
+                                source: seenAvatarItem.avatarUrl !== ""
+                                    ? "image://avatar/" + TextUtils.urlEncode(seenAvatarItem.avatarUrl) : ""
+                                sourceSize.width: 16
+                                sourceSize.height: 16
+                                fillMode: Image.PreserveAspectCrop
+                                asynchronous: true
+                            }
+                            ZIcon {
+                                anchors.centerIn: parent
+                                visible: seenAvatarItem.avatarUrl === ""
+                                name: "user"
+                                size: 10
+                                color: ThemeManager.textColor
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        visible: groupSeenBox.uidCount > 4
+                        z: 20
+                        width: Theme.dp(16)
+                        height: Theme.dp(16)
+                        radius: width / 2
+                        color: ThemeManager.hoverColor
+                        border.color: ThemeManager.surfaceColor
+                        border.width: 1
+                        ZText {
+                            anchors.centerIn: parent
+                            text: "+" + Math.max(0, groupSeenBox.uidCount - 4)
+                            font.pixelSize: Theme.fontMicro
+                            font.weight: Font.DemiBold
+                        }
+                    }
+                }
+
+                HoverHandler {
+                    id: groupSeenHover
+                    cursorShape: Qt.PointingHandCursor
+                }
+
+                TapHandler {
+                    onTapped: root.seenDetailsRequested(TextUtils.reversedTail(root.seenUids, groupSeenBox.uidCount))
+                }
+
+                ZLazyTip {
+                    host: groupSeenBox
+                    shown: groupSeenHover.hovered
+                    openDelay: 200
+                    text: groupSeenHover.hovered && groupSeenBox.uidCount > 0
+                          ? I18n.t("Đã xem: ", "Seen by: ") + ZaloClient.seenNamesText(root.seenUids)
+                          : ""
+                }
+            }
+        }
+    }
+    Text {
+        textFormat: Text.StyledText
+        visible: root.showStatus && (!ZaloClient.currentConversationIsGroup || root.seenUids.length === 0)
+        text: root.status === "failed" && root.mine && root.messageType === "text" && root.text !== ""
+              ? root.statusLabel(root.status) + "  <a href=\"resend\">" + I18n.t("Gửi lại", "Resend") + "</a>"
+              : root.statusLabel(root.status)
+        linkColor: ThemeManager.uiLinkColor
+        onLinkActivated: ZaloClient.resendFailedText(root.msgId, root.text)
+        font.family: Theme.fontFamily
+        font.pixelSize: Theme.fontCaption
+        color: root.status === "failed" ? Theme.badgeRed
+               : root.status === "seen" ? ThemeManager.uiLinkColor : ThemeManager.secondaryTextColor
+    }
+}

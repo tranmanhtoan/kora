@@ -1,0 +1,41 @@
+{
+  "kind": "message",
+  "required": [
+    "msgType",
+    "msgId",
+    "cliMsgId",
+    "uidFrom",
+    "ts",
+    "content"
+  ],
+  "wire": {
+    "msgId": "7001",
+    "cliMsgId": "1700000000001",
+    "msgType": "chat.webcontent",
+    "uidFrom": "u-peer",
+    "idTo": "u-me",
+    "dName": "Fixture Peer",
+    "ts": "1700000000000",
+    "content": {
+      "action": "zinstant.bankcard",
+      "zalosBankCard": {
+        "binBank": 970436,
+        "bankName": "Vietcombank",
+        "accountNumber": "0000000000",
+        "accountHolder": "FIXTURE HOLDER"
+      }
+    }
+  },
+  "expect": {
+    "id": "7001",
+    "threadId": "u-peer",
+    "senderId": "u-peer",
+    "isMine": false,
+    "type": "bankcard",
+    "extra": {
+      "binBank": 970436,
+      "accountNumber": "0000000000",
+      "accountHolder": "FIXTURE HOLDER"
+    }
+  }
+}

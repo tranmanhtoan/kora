@@ -1,0 +1,106 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import Zalos
+
+Rectangle {
+    id: banner
+    objectName: "backgroundTaskBanner"
+    readonly property int phoneState: ZaloClient.mobileSyncState
+    readonly property bool phoneActive: banner.phoneState >= 1 && banner.phoneState <= 3
+    readonly property bool transferActive: ZaloClient.dataTransfer.busy
+    readonly property bool broadcastActive: ZaloClient.broadcast.running || (ZaloClient.broadcast.unsent > 0 && !ZaloClient.broadcast.isOpen)
+    readonly property real fraction: banner.phoneActive ? ZaloClient.mobileSyncProgress / 100.0
+                                     : banner.transferActive ? ZaloClient.dataTransfer.progress
+                                     : (ZaloClient.broadcast.sent + ZaloClient.broadcast.failed) / Math.max(1, ZaloClient.broadcast.total)
+    readonly property bool waiting: banner.phoneActive && banner.phoneState !== 3
+    readonly property int percent: Math.round(Math.max(0, Math.min(1, banner.fraction)) * 100)
+
+    visible: banner.phoneActive || banner.transferActive || banner.broadcastActive
+    implicitHeight: bannerCol.implicitHeight + Theme.dp(16)
+    radius: Theme.corner(8)
+    color: bannerMouse.containsMouse ? ThemeManager.hoverColor : ThemeManager.cardBackgroundColor
+
+    Accessible.role: Accessible.Button
+    Accessible.name: bannerTitle.text
+
+    ColumnLayout {
+        id: bannerCol
+        anchors.left: banner.left
+        anchors.right: banner.right
+        anchors.verticalCenter: banner.verticalCenter
+        anchors.leftMargin: Theme.dp(12)
+        anchors.rightMargin: Theme.dp(12)
+        spacing: Theme.dp(6)
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.dp(8)
+
+            ZBusyIndicator {
+                Layout.preferredWidth: Theme.dp(16)
+                Layout.preferredHeight: Theme.dp(16)
+                visible: banner.phoneActive || banner.transferActive || ZaloClient.broadcast.running
+                running: banner.visible && UiWindow.showing
+            }
+
+            ZText {
+                id: bannerTitle
+                objectName: "backgroundTaskTitle"
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+                font.pixelSize: Theme.fontSmall
+                font.weight: Font.DemiBold
+                text: banner.phoneActive
+                      ? (banner.phoneState === 1
+                         ? I18n.t("Hãy xác nhận đồng bộ trên điện thoại", "Confirm the sync on your phone")
+                         : (banner.phoneState === 2
+                            ? I18n.t("Điện thoại đang chuẩn bị tin nhắn", "Your phone is preparing messages")
+                            : I18n.t("Đang đồng bộ từ điện thoại", "Syncing from phone")))
+                      : banner.transferActive
+                        ? (ZaloClient.dataTransfer.exporting
+                           ? I18n.t("Đang xuất dữ liệu", "Exporting data")
+                           : I18n.t("Đang nhập dữ liệu", "Importing data"))
+                        : (ZaloClient.broadcast.running
+                           ? I18n.t("Đang gửi %1/%2 hội thoại", "Sending to %1/%2 chats").arg(ZaloClient.broadcast.sent).arg(ZaloClient.broadcast.total)
+                           : I18n.t("Còn %1 hội thoại chưa gửi", "%1 chats not sent yet").arg(ZaloClient.broadcast.unsent))
+            }
+
+            ZText {
+                objectName: "backgroundTaskPercent"
+                visible: !banner.waiting
+                text: banner.percent + "%"
+                font.pixelSize: Theme.fontSmall
+                color: ThemeManager.secondaryTextColor
+            }
+        }
+
+        ZProgressBar {
+            objectName: "backgroundTaskProgress"
+            visible: !banner.waiting
+            Layout.fillWidth: true
+            Layout.preferredHeight: Theme.dp(4)
+            value: Math.max(0.02, banner.fraction)
+        }
+
+        ZText {
+            Layout.fillWidth: true
+            elide: Text.ElideRight
+            text: I18n.t("Bạn vẫn dùng Kora bình thường được. Bấm để xem chi tiết.",
+                         "You can keep using Kora. Click for details.")
+            font.pixelSize: Theme.fontCaption
+            color: ThemeManager.secondaryTextColor
+        }
+    }
+
+    MouseArea {
+        id: bannerMouse
+        anchors.fill: banner
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: {
+            if (banner.phoneActive || banner.transferActive) ZaloClient.openSettings(banner.phoneActive ? "data" : "data:backup");
+            else ZaloClient.broadcast.showProgress();
+        }
+    }
+}

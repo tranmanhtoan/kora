@@ -1,0 +1,38 @@
+#pragma once
+
+#define ZALOS_APP_NAME "@APP_NAME@"
+#define ZALOS_APP_ASCII_NAME "@APP_ASCII_NAME@"
+#define ZALOS_APP_SLUG "@APP_SLUG@"
+#define ZALOS_APP_ID "@APP_ID@"
+
+#include <QCoreApplication>
+#ifdef Q_OS_WIN
+#include <QSettings>
+#endif
+#include <QString>
+
+namespace Zalos::Core {
+
+inline QString profileName(const QString& profile) {
+    return profile.isEmpty() ? QStringLiteral(ZALOS_APP_ASCII_NAME) : QStringLiteral(ZALOS_APP_ASCII_NAME "-") + profile;
+}
+
+inline QString profileId() {
+    const QString prefix = profileName({});
+    const QString name = QCoreApplication::applicationName();
+    return name.startsWith(prefix + QLatin1Char('-')) ? name.mid(prefix.size() + 1) : QString();
+}
+
+inline void applyAppIdentity(const QString& profile = {}) {
+    QCoreApplication::setOrganizationName(QStringLiteral(ZALOS_APP_ASCII_NAME));
+    QCoreApplication::setApplicationName(profileName(profile));
+#ifdef Q_OS_WIN
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+#endif
+}
+
+inline QString desktopFileId(bool flatpak) {
+    return flatpak ? QStringLiteral(ZALOS_APP_ID) : QStringLiteral(ZALOS_APP_SLUG);
+}
+
+}

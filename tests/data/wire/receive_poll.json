@@ -1,0 +1,36 @@
+{
+  "kind": "message",
+  "isGroup": true,
+  "required": [
+    "msgType",
+    "msgId",
+    "cliMsgId",
+    "uidFrom",
+    "ts",
+    "content",
+    "idTo",
+    "content.params.pollId"
+  ],
+  "wire": {
+    "msgId": "7001",
+    "cliMsgId": "1700000000001",
+    "msgType": "group.poll",
+    "uidFrom": "u-peer",
+    "idTo": "g-team",
+    "dName": "Fixture Peer",
+    "ts": "1700000000000",
+    "content": {
+      "action": "create",
+      "question": "Fixture lunch",
+      "params": "{\"pollId\": 9100}"
+    }
+  },
+  "expect": {
+    "id": "7001",
+    "threadId": "g-team",
+    "senderId": "u-peer",
+    "isMine": false,
+    "type": "poll",
+    "text": "Fixture lunch"
+  }
+}

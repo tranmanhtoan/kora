@@ -1,0 +1,584 @@
+#include <QTest>
+#include <QGuiApplication>
+#include <QFont>
+#include <QSignalSpy>
+#include <QSettings>
+#include <QTemporaryDir>
+
+#include "core/network/zalo_client.h"
+#include "core/platform/ui_state.h"
+#include "core/offline/offline_store.h"
+#include "core/db/sqlite_db.h"
+#include "core/platform/theme_manager.h"
+#include "core/platform/text_utils.h"
+#include "core/platform/system_tray.h"
+#include "core/crypto/db_cross.h"
+#include "core/models/conversation_model.h"
+#include "core/models/message_model.h"
+#include "test_support_loopback.h"
+
+using namespace Zalos::Core::Network;
+using namespace Zalos::Core::Platform;
+using namespace Zalos::Core::Models;
+namespace Db = Zalos::Core::Db;
+
+class TestE2E : public QObject {
+    Q_OBJECT
+
+private slots:
+    void initTestCase() {
+        TestSupport::keepRequestsLocal();
+        QCoreApplication::setOrganizationName("Nola");
+        QCoreApplication::setApplicationName("NolaTest");
+        QSettings settings;
+        settings.setValue("auth/isLoggedIn", false);
+        settings.setValue("auth/userName", "");
+        settings.setValue("auth/userPhone", "");
+    }
+
+    void cleanupTestCase() {
+        QSettings settings;
+        settings.setValue("auth/isLoggedIn", false);
+        settings.setValue("auth/userName", "");
+        settings.setValue("auth/userPhone", "");
+    }
+
+    void testThemeManagerModesAndColors() {
+        ThemeManager theme;
+
+        theme.setThemeMode(0);
+        QCOMPARE(theme.themeMode(), 0);
+        QCOMPARE(theme.isDarkMode(), false);
+        QCOMPARE(theme.railBackgroundColor(), QColor("#005AE0"));
+        QCOMPARE(theme.backgroundColor(), QColor("#F8F9FB"));
+
+        theme.setThemeMode(1);
+        QCOMPARE(theme.themeMode(), 1);
+        QCOMPARE(theme.isDarkMode(), true);
+        QCOMPARE(theme.railBackgroundColor(), QColor("#111317"));
+        QCOMPARE(theme.backgroundColor(), QColor("#1F252C"));
+        QCOMPARE(theme.chatBubbleMine(), QColor("#1F344D"));
+
+        theme.toggleTheme();
+        QCOMPARE(theme.isDarkMode(), false);
+        theme.toggleTheme();
+        QCOMPARE(theme.isDarkMode(), true);
+
+        theme.setThemeMode(2);
+        QCOMPARE(theme.themeMode(), 2);
+        QVERIFY(theme.accentColor().isValid());
+        QVERIFY(theme.backgroundColor().isValid());
+        QVERIFY(theme.chatBackgroundColor().isValid());
+        QVERIFY(theme.textColor().isValid());
+        QVERIFY(theme.railBackgroundColor().isValid());
+    }
+
+    void testDaybreakIsTheDefaultAndKeepsItsTone() {
+        QSettings settings;
+        const QVariant savedMode = settings.value("appearance/themeMode");
+        const QVariant savedTone = settings.value("appearance/daybreakTone");
+        settings.remove("appearance/themeMode");
+        settings.setValue("appearance/daybreakTone", 9);
+        {
+            ThemeManager theme;
+            QCOMPARE(theme.themeMode(), int(ThemeManager::DaybreakTheme));
+            QCOMPARE(theme.daybreakTone(), int(ThemeManager::DaybreakAuto));
+
+            theme.setDaybreakTone(ThemeManager::DaybreakLight);
+            QCOMPARE(theme.isDarkMode(), false);
+            QCOMPARE(theme.railBackgroundColor(), QColor("#005AE0"));
+            QCOMPARE(theme.accentColor(), QColor("#0068FF"));
+            QCOMPARE(theme.chatBackdropTopColor(), theme.chatBackgroundColor());
+            theme.toggleTheme();
+            QCOMPARE(theme.themeMode(), int(ThemeManager::DaybreakTheme));
+            QCOMPARE(theme.daybreakTone(), int(ThemeManager::DaybreakDark));
+            QCOMPARE(theme.isDarkMode(), true);
+            theme.setDaybreakTone(-1);
+            QCOMPARE(theme.daybreakTone(), int(ThemeManager::DaybreakDark));
+        }
+        {
+            ThemeManager theme;
+            QCOMPARE(theme.daybreakTone(), int(ThemeManager::DaybreakDark));
+            QCOMPARE(theme.isDarkMode(), true);
+        }
+        const auto put = [&settings](const char* key, const QVariant& v) {
+            if (v.isValid()) settings.setValue(key, v);
+            else settings.remove(key);
+        };
+        put("appearance/themeMode", savedMode);
+        put("appearance/daybreakTone", savedTone);
+    }
+
+    void testPersonalizationPersistsAndResets() {
+        QSettings settings;
+        const QStringList keys{"appearance/cornerStyle", "appearance/avatarShape", "appearance/listDensity",
+                               "appearance/listWidth", "appearance/messageTextSize", "appearance/coloredNames",
+                               "appearance/scrollFeel", "appearance/scrollSpeed"};
+        for (const QString& key : keys) settings.remove(key);
+        settings.setValue("appearance/listWidth", 7);
+        settings.setValue("appearance/messageTextSize", 90);
+        {
+            ThemeManager theme;
+            QCOMPARE(theme.cornerStyle(), int(ThemeManager::CornersRound));
+            QCOMPARE(theme.avatarShape(), int(ThemeManager::AvatarCircle));
+            QCOMPARE(theme.listDensity(), int(ThemeManager::ListNormal));
+            QCOMPARE(theme.listWidth(), int(ThemeManager::ListMedium));
+            QCOMPARE(theme.messageTextSize(), ThemeManager::kDefaultMessageText);
+            QCOMPARE(theme.coloredNames(), true);
+
+            QSignalSpy changed(&theme, &ThemeManager::personalizationChanged);
+            theme.setCornerStyle(ThemeManager::CornersFull);
+            theme.setAvatarShape(ThemeManager::AvatarRounded);
+            theme.setListDensity(ThemeManager::ListCompact);
+            theme.setListWidth(ThemeManager::ListWide);
+            theme.setMessageTextSize(21);
+            theme.setColoredNames(false);
+            theme.setScrollFeel(WheelScroll::Soft);
+            theme.setScrollSpeed(WheelScroll::Fast);
+            QCOMPARE(changed.count(), 8);
+            theme.setMessageTextSize(ThemeManager::kMaxMessageText + 1);
+            theme.setCornerStyle(-1);
+            QCOMPARE(changed.count(), 8);
+            QCOMPARE(theme.messageScale(), theme.uiScale() * 1.5);
+        }
+        {
+            ThemeManager theme;
+            QCOMPARE(theme.cornerStyle(), int(ThemeManager::CornersFull));
+            QCOMPARE(theme.avatarShape(), int(ThemeManager::AvatarRounded));
+            QCOMPARE(theme.listDensity(), int(ThemeManager::ListCompact));
+            QCOMPARE(theme.listWidth(), int(ThemeManager::ListWide));
+            QCOMPARE(theme.messageTextSize(), 21);
+            QCOMPARE(theme.coloredNames(), false);
+            QCOMPARE(theme.scrollFeel(), int(WheelScroll::Soft));
+            QCOMPARE(theme.scrollSpeed(), int(WheelScroll::Fast));
+            theme.setAccentPreset("rose");
+            theme.resetAppearance();
+            QCOMPARE(theme.themeMode(), int(ThemeManager::DaybreakTheme));
+            QCOMPARE(theme.accentPreset(), QString("blue"));
+            QCOMPARE(theme.cornerStyle(), int(ThemeManager::CornersRound));
+            QCOMPARE(theme.avatarShape(), int(ThemeManager::AvatarCircle));
+            QCOMPARE(theme.messageTextSize(), ThemeManager::kDefaultMessageText);
+            QCOMPARE(theme.coloredNames(), true);
+            QCOMPARE(theme.scrollFeel(), int(WheelScroll::Crisp));
+            QCOMPARE(theme.scrollSpeed(), int(WheelScroll::Medium));
+        }
+        for (const QString& key : keys) settings.remove(key);
+    }
+
+    void testThemeVariantsPersistAndStayOutOfSystemTheme() {
+        QSettings settings;
+        const QVariant savedMode = settings.value("appearance/themeMode");
+        const QVariant savedLight = settings.value("appearance/lightVariant");
+        const QVariant savedDark = settings.value("appearance/darkVariant");
+        settings.remove("appearance/lightVariant");
+        settings.setValue("appearance/darkVariant", 9);
+        {
+            ThemeManager theme;
+            QCOMPARE(theme.lightVariant(), int(ThemeManager::LightStandard));
+            QCOMPARE(theme.darkVariant(), int(ThemeManager::DarkStandard));
+
+            theme.setThemeMode(ThemeManager::ZaloDark);
+            QSignalSpy colors(&theme, &ThemeManager::themeColorsChanged);
+            QSignalSpy variants(&theme, &ThemeManager::themeVariantChanged);
+            theme.setDarkVariant(ThemeManager::DarkBlack);
+            QCOMPARE(variants.count(), 1);
+            QCOMPARE(colors.count(), 1);
+            QCOMPARE(theme.isDarkMode(), true);
+            QCOMPARE(theme.chatBackgroundColor(), QColor("#000000"));
+            QCOMPARE(theme.railBackgroundColor(), QColor("#000000"));
+            QCOMPARE(QGuiApplication::palette().color(QPalette::Window), theme.backgroundColor());
+
+            theme.setDarkVariant(7);
+            theme.setDarkVariant(-1);
+            QCOMPARE(theme.darkVariant(), int(ThemeManager::DarkBlack));
+            QCOMPARE(variants.count(), 1);
+
+            theme.setLightVariant(ThemeManager::LightSoft);
+            QCOMPARE(variants.count(), 2);
+            QCOMPARE(colors.count(), 1);
+            QCOMPARE(theme.chatBackgroundColor(), QColor("#000000"));
+
+            theme.toggleTheme();
+            QCOMPARE(theme.isDarkMode(), false);
+            QCOMPARE(theme.backgroundColor(), QColor("#FFFDF9"));
+            theme.toggleTheme();
+            QCOMPARE(theme.chatBackgroundColor(), QColor("#000000"));
+
+            QCOMPARE(theme.previewColor(ThemeManager::ZaloLight, ThemeManager::LightStandard, "surface"), QColor("#F8F9FB"));
+            QCOMPARE(theme.previewColor(ThemeManager::ZaloDark, ThemeManager::DarkStandard, "chat"), QColor("#0E1115"));
+            QCOMPARE(theme.previewColor(ThemeManager::ZaloDark, ThemeManager::DarkBlack, "rail"), QColor("#000000"));
+            QVERIFY(!theme.previewColor(ThemeManager::SystemTheme, 0, "chat").isValid());
+            QVERIFY(!theme.previewColor(ThemeManager::ZaloDark, 0, "unknown").isValid());
+
+            QPalette light;
+            light.setColor(QPalette::Window, QColor("#FFFFFF"));
+            light.setColor(QPalette::Base, QColor("#FFFFFF"));
+            light.setColor(QPalette::WindowText, QColor("#111111"));
+            light.setColor(QPalette::Text, QColor("#111111"));
+            theme.setThemeMode(ThemeManager::SystemTheme);
+            theme.setSystemPaletteForTesting(light);
+            const QColor chatWithVariants = theme.chatBackgroundColor();
+            const QColor textWithVariants = theme.textColor();
+            const QColor bubbleWithVariants = theme.chatBubbleMine();
+            theme.setLightVariant(ThemeManager::LightStandard);
+            theme.setDarkVariant(ThemeManager::DarkStandard);
+            QCOMPARE(theme.chatBackgroundColor(), chatWithVariants);
+            QCOMPARE(theme.textColor(), textWithVariants);
+            QCOMPARE(theme.chatBubbleMine(), bubbleWithVariants);
+            theme.setLightVariant(ThemeManager::LightHighContrast);
+            theme.setDarkVariant(ThemeManager::DarkBlack);
+        }
+        {
+            ThemeManager reloaded;
+            QCOMPARE(reloaded.lightVariant(), int(ThemeManager::LightHighContrast));
+            QCOMPARE(reloaded.darkVariant(), int(ThemeManager::DarkBlack));
+        }
+        const auto put = [&settings](const char* key, const QVariant& v) {
+            if (v.isValid()) settings.setValue(key, v);
+            else settings.remove(key);
+        };
+        put("appearance/themeMode", savedMode);
+        put("appearance/lightVariant", savedLight);
+        put("appearance/darkVariant", savedDark);
+    }
+
+    void testSystemFontInheritance() {
+        ThemeManager theme;
+        QSignalSpy spy(&theme, &ThemeManager::systemFontFamilyChanged);
+
+        QString initialFont = theme.systemFontFamily();
+        QVERIFY(!initialFont.isEmpty());
+
+        theme.setSystemFontFamily("Cantarell");
+        QCOMPARE(theme.systemFontFamily(), QString("Cantarell"));
+        QCOMPARE(QGuiApplication::font().family(), QString("Cantarell"));
+        QCOMPARE(spy.count(), 1);
+
+        theme.setSystemFontFamily("Inter");
+        QCOMPARE(theme.systemFontFamily(), QString("Inter"));
+        QCOMPARE(QGuiApplication::font().family(), QString("Inter"));
+        QCOMPARE(spy.count(), 2);
+    }
+
+    void testAuthLifecycle() {
+        ZaloClient client;
+        QCOMPARE(client.isLoggedIn(), false);
+
+        client.clearLoginError();
+        QCOMPARE(client.hasLoginError(), false);
+
+        QSignalSpy logoutSpy(&client, &ZaloClient::loginStateChanged);
+        client.logout();
+        QCOMPARE(client.isLoggedIn(), false);
+        QCOMPARE(client.currentConversationId(), QString(""));
+        QCOMPARE(client.conversationModel()->rowCount(), 0);
+        QCOMPARE(logoutSpy.count(), 1);
+    }
+
+    void testConversationNavigation() {
+        ZaloClient client;
+        auto convModel = client.conversationModel();
+        QVERIFY(convModel != nullptr);
+
+        convModel->setCategoryFilter("");
+        convModel->addConversation({
+            .id = "test-1", .name = "Hỗ trợ khách hàng", .lastMessage = "Xin chào", .timestampStr = "10:00",
+            .isOnline = true
+        });
+        convModel->addConversation({
+            .id = "test-2", .name = "Thông báo tiện ích", .lastMessage = "Tin mới", .timestampStr = "09:00",
+            .category = "other", .isOnline = true
+        });
+        QCOMPARE(convModel->rowCount(), 2);
+
+        convModel->setCategoryFilter("priority");
+        QCOMPARE(convModel->activeCategory(), QString("priority"));
+        int priorityCount = convModel->rowCount();
+        QCOMPARE(priorityCount, 1);
+
+        convModel->setCategoryFilter("other");
+        QCOMPARE(convModel->activeCategory(), QString("other"));
+        int otherCount = convModel->rowCount();
+        QCOMPARE(otherCount, 1);
+
+        convModel->setCategoryFilter("");
+        QCOMPARE(convModel->activeCategory(), QString(""));
+        QCOMPARE(convModel->rowCount(), priorityCount + otherCount);
+
+        convModel->setSearchFilter("Hỗ trợ");
+        QCOMPARE(convModel->rowCount(), 1);
+        convModel->setSearchFilter("");
+    }
+
+    void testChatAndMessageSending() {
+        ZaloClient client;
+        auto msgModel = client.messageModel();
+        QVERIFY(msgModel != nullptr);
+
+        client.selectConversation("cloud-me", "My Documents", "qrc:/Zalos/assets/icons/zalos.svg");
+        QCOMPARE(client.currentConversationId(), QString("cloud-me"));
+        QCOMPARE(client.currentConversationName(), QString("My Documents"));
+
+        int initialMsgCount = msgModel->rowCount();
+        QVERIFY(initialMsgCount >= 0);
+
+        QSignalSpy sendSpy(&client, &ZaloClient::messageSent);
+        client.sendMessage("Ghi chú tài liệu cá nhân trên Cloud");
+        QCOMPARE(sendSpy.count(), 1);
+        QCOMPARE(msgModel->rowCount(), initialMsgCount + 1);
+
+        QModelIndex lastIdx = msgModel->index(initialMsgCount);
+        QCOMPARE(msgModel->data(lastIdx, MessageModel::TextRole).toString(),
+                 QString("Ghi chú tài liệu cá nhân trên Cloud"));
+        QCOMPARE(msgModel->data(lastIdx, MessageModel::IsMineRole).toBool(), true);
+
+        QSignalSpy noticeSpy(&client, &ZaloClient::notice);
+        client.sendAttachment("image", "photo.png", "");
+        QCOMPARE(noticeSpy.count(), 1);
+        QCOMPARE(msgModel->rowCount(), initialMsgCount + 1);
+
+        client.openWelcomeScreen();
+        QCOMPARE(client.currentConversationId(), QString(""));
+    }
+
+    void testZaPrivacyFeatures() {
+        ZaloClient client;
+
+        client.setBlockTyping(true);
+        QCOMPARE(client.blockTyping(), true);
+        client.setBlockTyping(false);
+        QCOMPARE(client.blockTyping(), false);
+
+        client.setBlockDelivered(true);
+        QCOMPARE(client.blockDelivered(), true);
+        client.setBlockDelivered(false);
+        QCOMPARE(client.blockDelivered(), false);
+
+        client.setBlockSeen(true);
+        QCOMPARE(client.blockSeen(), true);
+        client.setBlockSeen(false);
+        QCOMPARE(client.blockSeen(), false);
+
+    }
+
+    void testZaSoundsFeatures() {
+        ZaloClient client;
+
+        client.setSelectedRingtone("ring1");
+        QCOMPARE(client.selectedRingtone(), QString("ring1"));
+
+        client.setSelectedNotiSound("ding");
+        QCOMPARE(client.selectedNotiSound(), QString("ding"));
+
+        client.playSoundPreview("ringtone", "ring1");
+        QCOMPARE(client.isPreviewPlaying(), true);
+        QCOMPARE(client.currentPreviewSound(), QString("ring1"));
+
+        client.stopSoundPreview();
+        QCOMPARE(client.isPreviewPlaying(), false);
+    }
+
+    void testModalsAndIncomingCalls() {
+        ZaloClient client;
+
+        client.openSettings("appearance");
+        QCOMPARE(client.ui()->showSettingsModal(), true);
+        QCOMPARE(client.ui()->settingsInitialTab(), QString("appearance"));
+        client.ui()->closeSettings();
+        QCOMPARE(client.ui()->showSettingsModal(), false);
+
+        client.openUserProfile();
+        QCOMPARE(client.ui()->showUserProfileModal(), true);
+        client.closeUserProfile();
+        QCOMPARE(client.ui()->showUserProfileModal(), false);
+
+        client.triggerSimulatedIncomingCall("Người gọi Zalo");
+        QCOMPARE(client.isIncomingCallActive(), true);
+        QCOMPARE(client.incomingCallerName(), QString("Người gọi Zalo"));
+        client.declineCall();
+        QCOMPARE(client.isIncomingCallActive(), false);
+    }
+
+    void testE2EEDecryptionVerification() {
+        ZaloClient client;
+        bool verified = client.testE2EEDecryption();
+        QVERIFY(verified);
+    }
+
+    void testSystemTraySync() {
+        SystemTrayController tray;
+        tray.setUnreadCount(5);
+        tray.setUnreadCount(99);
+        tray.setUnreadCount(100);
+        tray.setUnreadCount(150, true);
+        tray.setUnreadCount(0);
+    }
+
+    void testMergeLegacySnapshotWithoutSeenUidsOrExpireOn() {
+        QTemporaryDir tmp;
+        QVERIFY(tmp.isValid());
+        const QString legacyPath = tmp.filePath("legacy.db");
+        {
+            auto db = Db::Database::open(legacyPath, Db::OpenMode::ReadWriteCreate);
+            QVERIFY(db.isOpen());
+            Db::Query q(db);
+            QVERIFY(q.exec(QStringLiteral("CREATE TABLE conversations (id TEXT PRIMARY KEY, name TEXT, last_message TEXT, "
+                           "timestamp_str TEXT, unread_count INTEGER DEFAULT 0, is_online INTEGER DEFAULT 0, "
+                           "is_pinned INTEGER DEFAULT 0, avatar_url TEXT, category TEXT DEFAULT 'all', "
+                           "sender_prefix TEXT DEFAULT '', last_ts INTEGER DEFAULT 0, is_group INTEGER DEFAULT 0, "
+                           "is_muted INTEGER DEFAULT 0, member_count INTEGER DEFAULT 0);")));
+            QVERIFY(q.exec(QStringLiteral("CREATE TABLE profiles (id TEXT PRIMARY KEY, name TEXT, avatar TEXT, "
+                           "is_group INTEGER DEFAULT 0, member_count INTEGER DEFAULT 0, is_friend INTEGER DEFAULT 0);")));
+            QVERIFY(q.exec(QStringLiteral("CREATE TABLE read_points (conv_id TEXT PRIMARY KEY, msg_id TEXT NOT NULL);")));
+            QVERIFY(q.exec(QStringLiteral("CREATE TABLE reactions (msg_id TEXT NOT NULL, uid TEXT NOT NULL, icon TEXT NOT NULL, "
+                           "ts INTEGER DEFAULT 0, PRIMARY KEY (msg_id, uid));")));
+            QVERIFY(q.exec(QStringLiteral("CREATE TABLE reaction_events (msg_id TEXT NOT NULL, uid TEXT NOT NULL, icon TEXT NOT NULL, "
+                           "event_id TEXT NOT NULL, ts INTEGER DEFAULT 0, PRIMARY KEY (msg_id, event_id));")));
+            QVERIFY(q.exec(QStringLiteral("CREATE TABLE unread_reactions (conv_id TEXT NOT NULL, msg_id TEXT NOT NULL, "
+                           "event_id TEXT NOT NULL, uid TEXT NOT NULL, icon TEXT NOT NULL, ts INTEGER DEFAULT 0, "
+                           "PRIMARY KEY (conv_id, msg_id, event_id));")));
+            QVERIFY(q.exec(QStringLiteral("CREATE TABLE messages (id TEXT PRIMARY KEY, conv_id TEXT, sender_name TEXT, text TEXT, "
+                           "time_str TEXT, is_mine INTEGER, is_e2ee INTEGER, reaction TEXT, message_type TEXT, "
+                           "media_url TEXT, ts INTEGER, sender_id TEXT DEFAULT '', sender_avatar TEXT DEFAULT '', "
+                           "status TEXT DEFAULT '', is_recalled INTEGER DEFAULT 0, cli_msg_id TEXT DEFAULT '', "
+                           "quote_msg_id TEXT DEFAULT '', quote_sender TEXT DEFAULT '', quote_text TEXT DEFAULT '', "
+                           "is_group INTEGER DEFAULT 0, raw BLOB, href TEXT DEFAULT '', file_size INTEGER DEFAULT 0);")));
+            QVERIFY(q.exec(QStringLiteral("INSERT INTO conversations (id, name, last_message, timestamp_str, last_ts) "
+                           "VALUES ('c-legacy', 'Legacy', 'hi', '10:00', 1000);")));
+            QVERIFY(q.exec(QStringLiteral("INSERT INTO profiles (id, name, avatar) VALUES ('c-legacy', 'Legacy', '');")));
+            QVERIFY(q.exec(QStringLiteral("INSERT INTO messages (id, conv_id, sender_name, text, time_str, is_mine, is_e2ee, "
+                           "reaction, message_type, media_url, ts, sender_id, status) "
+                           "VALUES ('m-legacy-1', 'c-legacy', 'Legacy', 'hi', '10:00', 0, 0, '', 'text', '', 1000, 'c-legacy', '');")));
+            q.finish();
+            db.close();
+        }
+
+        Zalos::Core::Offline::ZaloOfflineStore store;
+        QVERIFY(store.initializeDatabase(tmp.filePath("live.db")));
+        const auto res = store.mergeFromSnapshot(legacyPath);
+        QVERIFY2(res.ok, qPrintable(res.error));
+        QCOMPARE(res.conversationsAdded, 1);
+        QCOMPARE(res.messagesAdded, 1);
+        const auto loaded = store.loadMessages("c-legacy");
+        QCOMPARE(loaded.size(), 1);
+        QCOMPARE(loaded.first().id, QString("m-legacy-1"));
+        QCOMPARE(loaded.first().text, QString("hi"));
+    }
+
+    void testMergeUnionsSeenUidsAndUpgradesStatus() {
+        QTemporaryDir tmp;
+        QVERIFY(tmp.isValid());
+        Zalos::Core::Offline::ZaloOfflineStore store;
+        QVERIFY(store.initializeDatabase(tmp.filePath("live.db")));
+
+        MessageItem m1;
+        m1.id = "m-seen-1";
+        m1.senderId = "me";
+        m1.text = "hello";
+        m1.isMine = true;
+        m1.ts = 1000;
+        m1.status = "delivered";
+        m1.seenUids = {"101", "102"};
+        QVERIFY(store.saveMessage("g-seen", m1, {}, true));
+
+        m1.seenUids = {"0", "102", "103"};
+        QVERIFY(store.saveMessage("g-seen", m1, {}, true));
+
+        MessageItem m2;
+        m2.id = "m-seen-2";
+        m2.senderId = "me";
+        m2.text = "second";
+        m2.isMine = true;
+        m2.ts = 2000;
+        m2.status = "sent";
+        QVERIFY(store.saveMessage("g-seen", m2, {}, true));
+
+        const QString snapPath = tmp.filePath("snap.db");
+        {
+            Zalos::Core::Offline::ZaloOfflineStore snap;
+            QVERIFY(snap.initializeDatabase(snapPath));
+            MessageItem sm1 = m1;
+            sm1.status = "sent";
+            sm1.seenUids = {"104", "101", "0"};
+            QVERIFY(snap.saveMessage("g-seen", sm1, {}, true));
+
+            MessageItem sm2 = m2;
+            sm2.status = "seen";
+            sm2.seenUids.clear();
+            QVERIFY(snap.saveMessage("g-seen", sm2, {}, true));
+        }
+
+        const auto res = store.mergeFromSnapshot(snapPath);
+        QVERIFY2(res.ok, qPrintable(res.error));
+
+        const auto loaded = store.loadMessages("g-seen");
+        QCOMPARE(loaded.size(), 2);
+        QCOMPARE(loaded[0].id, QString("m-seen-1"));
+        QCOMPARE(loaded[0].seenUids, QStringList({"101", "102", "103", "104"}));
+        QCOMPARE(loaded[0].status, QString("seen"));
+        QCOMPARE(loaded[1].id, QString("m-seen-2"));
+        QCOMPARE(loaded[1].status, QString("seen"));
+    }
+
+    void testMarkDirectSeenUpTo() {
+        QTemporaryDir tmp;
+        QVERIFY(tmp.isValid());
+        Zalos::Core::Offline::ZaloOfflineStore store;
+        QVERIFY(store.initializeDatabase(tmp.filePath("live.db")));
+
+        auto makeMsg = [](const QString& id, qint64 ts, bool mine, const QString& status) {
+            MessageItem m;
+            m.id = id;
+            m.ts = ts;
+            m.isMine = mine;
+            m.senderId = mine ? QString("me") : QString("peer");
+            m.text = id;
+            m.status = status;
+            return m;
+        };
+        QVERIFY(store.saveMessage("u-peer", makeMsg("d1", 1000, true, "sent"), {}, false));
+        QVERIFY(store.saveMessage("u-peer", makeMsg("d2", 2000, true, "delivered"), {}, false));
+        QVERIFY(store.saveMessage("u-peer", makeMsg("d3", 3000, true, "sent"), {}, false));
+        QVERIFY(store.saveMessage("u-peer", makeMsg("d4", 1500, false, "delivered"), {}, false));
+
+        QVERIFY(store.markDirectSeenUpTo("u-peer", "d2"));
+
+        const auto loaded = store.loadMessages("u-peer");
+        QCOMPARE(loaded.size(), 4);
+        QHash<QString, QString> statuses;
+        for (const auto& m : loaded) statuses.insert(m.id, m.status);
+        QCOMPARE(statuses.value("d1"), QString("seen"));
+        QCOMPARE(statuses.value("d2"), QString("seen"));
+        QCOMPARE(statuses.value("d3"), QString("sent"));
+        QCOMPARE(statuses.value("d4"), QString("delivered"));
+    }
+
+    void testTextUtilsFilterInfoItems() {
+        TextUtils utils;
+        const QVariantList members{
+            QVariantMap{{"id", "u1"}, {"name", QStringLiteral("Nguyễn Văn Đạt")}},
+            QVariantMap{{"id", "u2"}, {"name", QStringLiteral("Trần Bình")}}
+        };
+        QCOMPARE(utils.filterInfoItems(members, QStringLiteral("members"), QString()).size(), 2);
+        const QVariantList matchedMember = utils.filterInfoItems(members, QStringLiteral("members"), QStringLiteral("dat"));
+        QCOMPARE(matchedMember.size(), 1);
+        QCOMPARE(matchedMember.at(0).toMap().value(QStringLiteral("id")).toString(), QStringLiteral("u1"));
+
+        const QVariantList links{
+            QVariantMap{{"title", QStringLiteral("Zalos Docs")}, {"url", QStringLiteral("https://zalos.pages.dev")}},
+            QVariantMap{{"title", QStringLiteral("Qt Reference")}, {"url", QStringLiteral("https://doc.qt.io")}}
+        };
+        QCOMPARE(utils.filterInfoItems(links, QStringLiteral("links"), QStringLiteral("pages.dev")).size(), 1);
+        QCOMPARE(utils.filterInfoItems(links, QStringLiteral("files"), QStringLiteral("missing")).size(), 0);
+
+        const QVariantList media{
+            QVariantMap{{"msgId", "m1"}, {"isVideo", true}, {"title", QStringLiteral("clip.mp4")}},
+            QVariantMap{{"msgId", "m2"}, {"isVideo", false}, {"title", QStringLiteral("pic.png")}}
+        };
+        QCOMPARE(utils.filterInfoItems(media, QStringLiteral("media"), QStringLiteral("video")).size(), 1);
+        QCOMPARE(utils.filterInfoItems(media, QStringLiteral("media"), QStringLiteral("anh")).size(), 1);
+    }
+};
+
+QTEST_MAIN(TestE2E)
+#include "test_e2e.moc"

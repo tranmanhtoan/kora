@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nola: nhắn Zalo, nhẹ tênh</title>
+<meta name="description" content="Nola là ứng dụng Zalo không chính thức cho Windows và Linux. Miễn phí, mã nguồn mở. Dùng thử ngay trên trang rồi tải về.">
+<meta name="theme-color" content="#0068FF">
+<link rel="canonical" href="https://chocodev11.github.io/nola/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:url" content="https://chocodev11.github.io/nola/">
+<meta property="og:title" content="Nola: nhắn Zalo, nhẹ tênh">
+<meta property="og:description" content="Ứng dụng Zalo không chính thức cho Windows và Linux. Miễn phí, mã nguồn mở. Bấm vào dùng thử ngay trên trang.">
+<meta property="og:image" content="https://chocodev11.github.io/nola/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="nola.svg" type="image/svg+xml">
+<link rel="preload" href="nola-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" class="defs" aria-hidden="true"><defs>
+<symbol id="chat" viewBox="0 0 24 24"><path d="M12 3.8c-5.1 0-9 3.3-9 7.5 0 2.2 1.1 4.2 2.9 5.5-.1 1.2-.7 2.3-1.6 3.1 1.9.1 3.6-.4 4.9-1.4.9.2 1.8.3 2.8.3 5.1 0 9-3.3 9-7.5s-3.9-7.5-9-7.5z"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M19.5 14.3A8 8 0 0 1 9.7 4.5a8 8 0 1 0 9.8 9.8z"/></symbol>
+<symbol id="brush" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><path d="M7.5 10.5h9a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-5.5a2 2 0 0 1 2-2zM8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+<symbol id="send" viewBox="0 0 24 24"><path d="M4.5 12L4 5.2c0-.8.8-1.3 1.5-1L20 11.1c.8.4.8 1.4 0 1.8L5.5 19.800c-.7.3-1.5-.2-1.5-1zM4.5 12H12"/></symbol>
+<symbol id="heart" viewBox="0 0 24 24"><path d="M12 19.500S4.5 15.3 4.5 9.800A3.9 3.9 0 0 1 12 8.200a3.9 3.9 0 0 1 7.5 1.600c0 5.5-7.5 9.7-7.5 9.700z"/></symbol>
+</defs></svg>
+
+<header class="top">
+  <div class="hat">
+    <svg class="cone" viewBox="0 0 1760 590" aria-hidden="true">
+      <defs>
+        <linearGradient id="lit"><stop stop-color="#1F7DFF"/><stop offset=".5" stop-color="#0068FF"/><stop offset="1" stop-color="#0054D6"/></linearGradient>
+        <radialGradient id="calm" cx=".5" cy=".46" r=".5" gradientTransform="matrix(1 0 0 .8 0 .09)"><stop offset=".5" stop-color="#333"/><stop offset=".95" stop-color="#fff"/></radialGradient>
+        <mask id="hush"><path fill="url(#calm)" d="M0 0H1760V590H0z"/></mask>
+        <clipPath id="hat"><path d="M865 13Q880 -3 895 13L1738 468Q1754 478 1735 483Q880 702 25 483Q6 478 22 468Z"/></clipPath>
+      </defs>
+      <path fill="url(#lit)" d="M865 13Q880 -3 895 13L1738 468Q1754 478 1735 483Q880 702 25 483Q6 478 22 468Z"/>
+      <g clip-path="url(#hat)">
+        <g mask="url(#hush)"><path class="leaf" d="M797 53L76 464M802 55L125 476M807 56L174 487M812 57L222 498M817 58L271 507M822 59L320 516M827 60L369 524M832 61L417 532M837 61L466 539M842 62L515 545M847 62L563 550M852 63L612 554M857 63L661 558M862 64L710 561M867 64L758 563M872 64L807 565M877 64L856 566M883 64L904 566M888 64L953 565M893 64L1002 563M898 64L1050 561M903 63L1099 558M908 63L1148 554M913 62L1197 550M918 62L1245 545M923 61L1294 539M928 61L1343 532M933 60L1391 524M938 59L1440 516M943 58L1489 507M948 57L1538 498M953 56L1586 487M958 55L1635 476M963 53L1684 464"/><path class="ribs" d="M734 86Q880 124 1026 86M657 128Q880 186 1103 128M580 170Q880 248 1180 170M502 212Q880 310 1258 212M425 254Q880 373 1335 254M348 296Q880 435 1412 296M271 338Q880 497 1489 338M194 380Q880 560 1566 380M116 423Q880 622 1644 423"/></g>
+        <path class="rim" d="M2 478Q880 708 1758 478"/>
+        <path fill="#8FC4FF" d="M777 0H983V53Q880 75 777 53Z"/>
+      </g>
+    </svg>
+    <div class="say">
+      <svg class="word" viewBox="0 0 187.5 67.8" role="img" aria-label="Nola"><path fill="#fff" d="M47.8 34.8V44H30.8V35.3Q30.8 32.2 29 30.7Q27.1 29.3 24.1 29.3Q22.1 29.3 20.4 29.8Q18.6 30.3 17 31.1V44H0V28.8Q0 26.1 1.2 24.4Q2.3 22.7 4.3 21.3Q7.7 18.9 12.9 17.5Q18.1 16 24.3 16Q35.6 16 41.7 20.9Q47.8 25.9 47.8 34.8ZM0 39.7H17V66Q15.9 66.3 13.8 66.6Q11.8 66.9 9.4 66.9Q4.5 66.9 2.2 65.2Q0 63.5 0 58.9V39.7ZM30.8 39.7H47.8V66Q46.7 66.3 44.6 66.6Q42.6 66.9 40.2 66.9Q35.3 66.9 33 65.2Q30.8 63.5 30.8 58.9V39.7ZM108 41.8Q108 49.8 104.8 55.6Q101.5 61.4 95.7 64.5Q89.8 67.7 81.8 67.7Q73.9 67.7 68 64.6Q62.1 61.5 58.8 55.7Q55.6 49.9 55.6 41.8Q55.6 33.9 58.9 28.1Q62.2 22.3 68.1 19.1Q74 16 81.8 16Q89.7 16 95.6 19.2Q101.4 22.4 104.7 28.2Q108 34 108 41.8ZM81.8 29.3Q77.7 29.3 75.4 32.5Q73 35.8 73 41.8Q73 48 75.3 51.2Q77.6 54.4 81.8 54.4Q86 54.4 88.3 51.1Q90.6 47.9 90.6 41.8Q90.6 35.9 88.3 32.6Q85.9 29.3 81.8 29.3ZM116.2 39.7H133.2V66Q132.1 66.3 130 66.6Q128 66.9 125.6 66.9Q120.7 66.9 118.4 65.2Q116.2 63.5 116.2 58.9V39.7ZM133.2 48.6H116.2V0.9Q117.3 0.6 119.4 0.3Q121.4 0 123.8 0Q128.8 0 131 1.7Q133.2 3.3 133.2 8V48.6ZM164.3 55.3Q166 55.3 168 54.9Q170.1 54.6 171.1 54V46L163.9 46.6Q161.1 46.8 159.3 47.8Q157.5 48.8 157.5 50.8Q157.5 52.8 159 54.1Q160.6 55.3 164.3 55.3ZM163.5 16Q174.4 16 181 20.5Q187.5 24.9 187.5 34.3V56.7Q187.5 59.3 186 60.9Q184.6 62.6 182.6 63.8Q179.4 65.7 174.8 66.7Q170.2 67.7 164.3 67.7Q153.8 67.7 147.4 63.7Q141.1 59.6 141.1 51.4Q141.1 44.5 145.2 40.8Q149.4 37.1 157.9 36.2L171 34.8V34.1Q171 31.2 168.4 29.9Q165.9 28.7 161.1 28.7Q157.4 28.7 153.8 29.5Q150.1 30.3 147.2 31.5Q145.9 30.6 145 28.7Q144.1 26.9 144.1 24.9Q144.1 20.1 149.2 18.1Q152.1 17 156 16.5Q160 16 163.5 16Z"/></svg>
+      <h1>Nhắn Zalo, nhẹ tênh.</h1>
+      <p>Ứng dụng Zalo không chính thức cho Windows và Linux. <br>Miễn phí, mã nguồn mở.</p>
+      <div class="acts">
+        <a class="get" id="get" href="https://github.com/chocodev11/nola/releases/latest">Tải cho Windows</a>
+        <a class="alt" href="#phim">Xem phim 1 phút</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="win" id="win">
+      <div class="bar"><img src="nola.svg" alt="" width="18" height="18">Nola<svg viewBox="0 0 84 20" aria-hidden="true"><path d="M4 10h11M35 5h10v10H35zM67 5l10 10M77 5L67 15"/></svg></div>
+      <div class="body">
+        <nav class="rail" aria-label="Lối tắt">
+          <div class="me">B</div>
+          <button class="on" data-go="nola" title="Tin nhắn" aria-label="Tin nhắn"><svg class="i"><use href="#chat"/></svg></button>
+          <button id="dark" title="Đổi sáng tối" aria-label="Đổi sáng tối" aria-pressed="false"><svg class="i"><use href="#moon"/></svg></button>
+          <button data-go="look" title="Giao diện" aria-label="Giao diện"><svg class="i"><use href="#brush"/></svg></button>
+        </nav>
+        <div class="side">
+          <label class="find"><svg class="i"><use href="#search"/></svg><input id="find" type="search" placeholder="Tìm hội thoại" aria-label="Tìm hội thoại"></label>
+          <div class="rows" id="rows"></div>
+        </div>
+        <section class="pane" aria-label="Khung chat dùng thử">
+          <div class="hd" id="hd"></div>
+          <div class="log" id="log" role="log" aria-live="polite" tabindex="0"></div>
+          <form class="cp" id="cp" autocomplete="off">
+            <input id="msg" maxlength="160" placeholder="Nhập tin nhắn…" aria-label="Nhập tin nhắn">
+            <button aria-label="Gửi"><svg class="i"><use href="#send"/></svg></button>
+          </form>
+        </section>
+      </div>
+    </div>
+    <noscript><p class="nojs">Bật JavaScript để dùng thử khung chat. Phần còn lại của trang vẫn đọc được bình thường.</p></noscript>
+    <p class="cap">Bản mô phỏng chạy ngay trong trình duyệt. Tin nhắn bạn gõ ở đây không được gửi đi đâu.</p>
+  </div>
+</header>
+
+<main>
+  <section class="film" id="phim">
+    <h2>Nola trong một phút</h2>
+    <button class="poster" id="play" aria-label="Phát phim giới thiệu, dài 1 phút 3 giây">
+      <img src="poster.jpg" alt="Cửa sổ Nola tách thành nhiều lớp trong phim giới thiệu" width="1280" height="720" loading="lazy">
+      <span class="tri"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#0068FF" d="M8 5.200v13.600c0 .8.9 1.3 1.6.9l10.6-6.800c.6-.4.6-1.3 0-1.700L9.6 4.300C8.9 3.9 8 4.4 8 5.200z"/></svg></span>
+    </button>
+  </section>
+
+  <section class="real">
+    <h2>Còn đây là app thật</h2>
+    <div class="cmp" style="--x:50%">
+      <img src="app-light.webp" alt="Nola ở giao diện sáng: danh sách hội thoại, khung chat nhóm và thông tin nhóm" width="1600" height="1000" loading="lazy">
+      <img src="app-dark.webp" alt="" width="1600" height="1000" loading="lazy">
+      <input type="range" min="0" max="100" value="50" aria-label="Kéo để so giao diện sáng và tối" oninput="this.parentNode.style.setProperty('--x', this.value + '%')">
+      <span></span>
+    </div>
+    <p class="cap">Kéo thanh ở giữa để so sáng và tối. Ảnh chụp từ Nola 1.8.0, tên người và tin nhắn là bịa.</p>
+  </section>
+
+  <section class="what">
+    <h2>Có gì bên trong</h2>
+    <dl>
+      <div><dt>Vẫn là Zalo bạn quen</dt><dd>Chat riêng, nhóm, nhãn dán, thả cảm xúc, bình chọn, gửi ảnh và tệp. Đăng nhập bằng cách quét mã QR từ điện thoại.</dd></div>
+      <div><dt>Giao diện chỉnh được</dt><dd>Sáng hoặc tối, góc bo, kiểu ảnh đại diện, độ rộng danh sách, cỡ chữ tin nhắn.</dd></div>
+      <div><dt>Dịch ngay dưới tin nhắn</dt><dd>Chọn Dịch là có bản dịch, chỉ mình bạn thấy. Nội dung được gửi sang Google để dịch, và app hỏi bạn trước lần đầu.</dd></div>
+      <div><dt>Sao lưu có khóa</dt><dd>Tin nhắn và ảnh được mã hóa trên máy rồi mới gửi lên nơi bạn chọn: thư mục OneDrive hoặc Google Drive, ổ USB hay kho S3.</dd></div>
+      <div><dt>Riêng tư khi ngồi quán</dt><dd>Chế độ chống nhìn trộm, mã khóa ứng dụng, ẩn hội thoại bằng mã PIN.</dd></div>
+      <div><dt>Xem video tại chỗ</dt><dd>Video phát ngay trong khung chat, muốn xem lớn thì phóng to.</dd></div>
+    </dl>
+  </section>
+
+  <section class="dl" id="tai">
+    <h2>Tải Nola <span id="ver"></span></h2>
+    <div class="files" id="files">
+      <a data-f="-setup.exe" href="https://github.com/chocodev11/nola/releases/latest"><b>Windows, installer</b><span>Windows 10 và 11, 64 bit. Không cần quyền quản trị.</span><i></i></a>
+      <a data-f="windows-x86_64.zip" href="https://github.com/chocodev11/nola/releases/latest"><b>Windows, bản giải nén</b><span>Giải nén rồi chạy nola.exe, không cần cài.</span><i></i></a>
+      <a data-f="x86_64.AppImage" hidden><b>Linux, AppImage</b><span>Chạy trên hầu hết bản phân phối, 64 bit.</span><i></i></a>
+      <a data-f="amd64.deb" hidden><b>Linux, .deb</b><span>Ubuntu, Debian, Linux Mint.</span><i></i></a>
+      <a data-f="x86_64.rpm" hidden><b>Linux, .rpm</b><span>Fedora và các bản cùng họ.</span><i></i></a>
+    </div>
+    <p class="more"><a href="https://github.com/chocodev11/nola/releases/latest">Mọi tệp và mã kiểm tra SHA-256</a></p>
+    <h3>Cài trên Windows</h3>
+    <ol>
+      <li>Mở tệp vừa tải. Windows báo không rõ nhà phát hành vì installer chưa có chữ ký số.</li>
+      <li>Nếu bạn tải từ đúng trang này, bấm <b>Thông tin thêm</b> rồi <b>Vẫn chạy</b>.</li>
+      <li>Mở Nola, dùng Zalo trên điện thoại quét mã QR.</li>
+    </ol>
+    <p class="risk"><b>Tài khoản của bạn có thể bị khóa.</b> Zalo không cho dùng ứng dụng bên thứ ba chưa được họ chấp thuận, và có quyền khóa tài khoản. Hãy thử bằng tài khoản phụ.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="cat"><svg viewBox="140 60 200 180" aria-hidden="true"><path fill="#FFFFFF" d="M181 81.7C185.9 79.3 191.6 80.9 195.7 84.2L217 100.6C224.4 98.9 232.6 98.1 240 98.1C247.4 98.1 255.6 98.9 263 100.6L284.3 84.2C288.4 80.9 294.1 79.3 299 81.7C303.1 84.2 304 89.1 304 94L304.8 134.2C308.9 143.2 310.5 151.4 310.5 159.6C310.5 194.9 280.2 218.7 240 218.7C231.8 218.7 224 217.8 216.6 215.8C203.9 226.8 177.7 235.9 149.8 232.6C145.7 231.8 145.7 227.7 150.6 227.3C172.8 226.8 184.2 220.3 186.7 203.9C176 192.4 169.5 176.8 169.5 159.6C169.5 151.4 171.1 143.2 175.2 134.2L176 94C176 89.1 176.9 84.2 181 81.7Z"/><path fill="#8FC4FF" d="M188.3 96.5 204.7 108.8C196.5 112.9 191.6 117.8 187.5 124.4L188.3 96.5ZM291.7 96.5 275.3 108.8C283.5 112.9 288.4 117.8 292.5 124.4L291.7 96.5Z"/><path fill="#062A66" d="M220.3 151.4C220.3 158.2 216.3 163.7 211.3 163.7C206.3 163.7 202.3 158.2 202.3 151.4C202.3 144.6 206.3 139.1 211.3 139.1C216.3 139.1 220.3 144.6 220.3 151.4ZM277.7 151.4C277.7 158.2 273.7 163.7 268.7 163.7C263.7 163.7 259.7 158.2 259.7 151.4C259.7 144.6 263.7 139.1 268.7 139.1C273.7 139.1 277.7 144.6 277.7 151.4Z"/><path fill="#FFFFFF" d="M217.5 146.5C217.5 148.1 216.2 149.4 214.6 149.4C213 149.4 211.7 148.1 211.7 146.5C211.7 144.9 213 143.6 214.6 143.6C216.2 143.6 217.5 144.9 217.5 146.5ZM274.9 146.5C274.9 148.1 273.6 149.4 272 149.4C270.4 149.4 269.1 148.1 269.1 146.5C269.1 144.9 270.4 143.6 272 143.6C273.6 143.6 274.9 144.9 274.9 146.5Z"/><path fill="#8FC4FF" d="M203.1 171.9C203.1 175.3 198.7 178.1 193.3 178.1C187.8 178.1 183.4 175.3 183.4 171.9C183.4 168.5 187.8 165.8 193.3 165.8C198.7 165.8 203.1 168.5 203.1 171.9ZM296.6 171.9C296.6 175.3 292.2 178.1 286.7 178.1C281.3 178.1 276.9 175.3 276.9 171.9C276.9 168.5 281.3 165.8 286.7 165.8C292.2 165.8 296.6 168.5 296.6 171.9Z"/><path fill="#062A66" d="M242.7 180Q242.9 183 244.8 185Q246.6 186.7 249.3 187.1Q251.9 187.5 254.1 186.3Q256.3 185.1 257.2 182.5Q257.5 181.5 258.5 181Q259.5 180.5 260.5 180.9Q261.6 181.2 262.1 182.2Q262.6 183.2 262.2 184.2Q260.7 188.8 256.6 191Q252.9 193 248.5 192.4Q244.1 191.8 241.1 188.7Q240.5 188.2 240 187.5Q239.5 188.2 238.9 188.7Q235.9 191.8 231.5 192.4Q227.1 193 223.4 191Q219.3 188.8 217.8 184.2Q217.4 183.2 217.9 182.2Q218.4 181.2 219.5 180.9Q220.5 180.5 221.5 181Q222.5 181.5 222.8 182.5Q223.7 185.1 225.9 186.3Q228.1 187.5 230.7 187.1Q233.4 186.7 235.2 185Q237.1 183 237.3 180Q237.3 179.5 237.5 179.1Q237.7 178.6 238.1 178.2Q238.5 177.8 239 177.6Q239.5 177.4 240 177.4Q240.5 177.4 241 177.6Q241.5 177.8 241.9 178.2Q242.3 178.6 242.5 179.1Q242.7 179.5 242.7 180Z"/><path fill="#0068FF" d="M232.6 168.2H247.4Q248.2 168.2 248.8 168.8Q249.4 169.4 249.4 170.3Q249.4 171 249 171.6L241.6 180.6Q241 181.2 240.2 181.3Q239.4 181.4 238.7 180.9Q238.5 180.7 238.4 180.6L231 171.6Q230.5 170.9 230.6 170.1Q230.7 169.2 231.3 168.7Q231.9 168.2 232.6 168.2Z"/></svg></div>
+  <div class="ft">
+    <p>Nola là dự án cá nhân, không phải sản phẩm của VNG hay Zalo. Phát triển từ <a href="https://github.com/cpfriend1721994/zalos">Zalos</a>, giấy phép MIT.</p>
+    <p><a href="https://github.com/chocodev11/nola">Mã nguồn</a> <a href="https://github.com/chocodev11/nola/issues">Báo lỗi</a> <a href="font-license.txt">Giấy phép phông chữ</a></p>
+  </div>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitionResources revision="1.0" schemaVersion="1.0"
+    xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <displayName>Nola</displayName>
+  <description>Chính sách cho Nola</description>
+  <resources>
+    <stringTable>
+      <string id="Nola">Nola</string>
+      <string id="SupportedNola">Nola trên Windows 10 trở lên</string>
+      <string id="UpdatesDisabled">Tắt cập nhật Nola</string>
+      <string id="UpdatesDisabledExplain">Bật: Nola không tải và không mời cài bản mới. Bạn tự triển khai bản mới.</string>
+      <string id="UpdatePinnedVersion">Giữ Nola ở một phiên bản</string>
+      <string id="UpdatePinnedVersionExplain">Nola chỉ cập nhật tới phiên bản này, không lên cao hơn. Ví dụ: 1.9.0</string>
+      <string id="UpdateDelayDays">Hoãn cập nhật vài ngày</string>
+      <string id="UpdateDelayDaysExplain">Chỉ mời cập nhật sau khi máy đã thấy bản mới được chừng này ngày.</string>
+      <string id="NotificationPreview">Hiện nội dung trong thông báo</string>
+      <string id="NotificationPreviewExplain">Tắt: thông báo không hiện nội dung tin nhắn.</string>
+      <string id="AppLockRequired">Bắt buộc khóa ứng dụng</string>
+      <string id="AppLockRequiredExplain">Bật: người dùng phải đặt mã khóa trước khi dùng Nola và không gỡ được mã.</string>
+      <string id="AppLockMinutes">Tự khóa sau số phút</string>
+      <string id="AppLockMinutesExplain">Số phút không dùng máy thì Nola tự khóa. 0 là không tự khóa.</string>
+      <string id="Autostart">Khởi động cùng Windows</string>
+      <string id="AutostartExplain">Bật hoặc Tắt: Nola luôn theo lựa chọn này khi mở máy.</string>
+      <string id="ScreenRecordingAllowed">Cho phép quay màn hình</string>
+      <string id="ScreenRecordingAllowedExplain">Tắt: ẩn chức năng quay màn hình trong Nola.</string>
+      <string id="CopyTextAllowed">Cho phép sao chép chữ</string>
+      <string id="CopyTextAllowedExplain">Tắt: Nola không cho chọn và sao chép chữ trong tin nhắn. Không ngăn được chụp màn hình.</string>
+      <string id="MassSendAllowed">Cho phép gửi hàng loạt</string>
+      <string id="MassSendAllowedExplain">Tắt: ẩn chức năng gửi một tin tới nhiều người.</string>
+      <string id="MultipleAccountsAllowed">Cho phép nhiều tài khoản</string>
+      <string id="MultipleAccountsAllowedExplain">Tắt: chỉ dùng một tài khoản Zalo trong Nola.</string>
+      <string id="DownloadFolder">Thư mục tải về</string>
+      <string id="DownloadFolderExplain">Tệp tải về luôn được lưu ở đây. Dùng được biến môi trường như %USERPROFILE%.</string>
+      <string id="Proxy">Máy chủ proxy</string>
+      <string id="ProxyExplain">direct, http://máy:cổng hoặc socks5://máy:cổng. Cuộc gọi không đi qua proxy này.</string>
+      <string id="BackupStoreKinds">Nơi được phép sao lưu</string>
+      <string id="BackupStoreKindsExplain">Danh sách cách nhau bằng dấu phẩy: s3, folder, drive, onedrive.</string>
+      <string id="BackupS3Endpoint">Địa chỉ máy chủ S3</string>
+      <string id="BackupS3EndpointExplain">Người dùng không đổi được địa chỉ máy chủ S3 dùng để sao lưu.</string>
+      <string id="BackupS3Region">Vùng S3</string>
+      <string id="BackupS3RegionExplain">Cố định vùng (region) của kho S3.</string>
+      <string id="BackupS3Bucket">Bucket S3</string>
+      <string id="BackupS3BucketExplain">Cố định bucket dùng để sao lưu.</string>
+      <string id="BackupS3Prefix">Thư mục con trong bucket</string>
+      <string id="BackupS3PrefixExplain">Cố định phần đầu tên (prefix) trong bucket.</string>
+      <string id="BackupRequired">Bắt buộc sao lưu</string>
+      <string id="BackupRequiredExplain">Bật: người dùng được yêu cầu cài đặt sao lưu và không tắt được.</string>
+    </stringTable>
+    <presentationTable>
+      <presentation id="UpdatePinnedVersion">
+        <textBox refId="UpdatePinnedVersionValue"><label>Giữ Nola ở một phiên bản</label></textBox>
+      </presentation>
+      <presentation id="UpdateDelayDays">
+        <decimalTextBox refId="UpdateDelayDaysValue" defaultValue="7">Hoãn cập nhật vài ngày</decimalTextBox>
+      </presentation>
+      <presentation id="AppLockMinutes">
+        <decimalTextBox refId="AppLockMinutesValue" defaultValue="5">Tự khóa sau số phút</decimalTextBox>
+      </presentation>
+      <presentation id="DownloadFolder">
+        <textBox refId="DownloadFolderValue"><label>Thư mục tải về</label></textBox>
+      </presentation>
+      <presentation id="Proxy">
+        <textBox refId="ProxyValue"><label>Máy chủ proxy</label></textBox>
+      </presentation>
+      <presentation id="BackupStoreKinds">
+        <textBox refId="BackupStoreKindsValue"><label>Nơi được phép sao lưu</label></textBox>
+      </presentation>
+      <presentation id="BackupS3Endpoint">
+        <textBox refId="BackupS3EndpointValue"><label>Địa chỉ máy chủ S3</label></textBox>
+      </presentation>
+      <presentation id="BackupS3Region">
+        <textBox refId="BackupS3RegionValue"><label>Vùng S3</label></textBox>
+      </presentation>
+      <presentation id="BackupS3Bucket">
+        <textBox refId="BackupS3BucketValue"><label>Bucket S3</label></textBox>
+      </presentation>
+      <presentation id="BackupS3Prefix">
+        <textBox refId="BackupS3PrefixValue"><label>Thư mục con trong bucket</label></textBox>
+      </presentation>
+    </presentationTable>
+  </resources>
+</policyDefinitionResources>

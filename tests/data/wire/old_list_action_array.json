@@ -1,0 +1,40 @@
+{
+  "kind": "message",
+  "required": [
+    "msgType",
+    "msgId",
+    "cliMsgId",
+    "uidFrom",
+    "ts",
+    "content"
+  ],
+  "wire": {
+    "msgId": "7001",
+    "cliMsgId": "1700000000001",
+    "msgType": "chat.list.action",
+    "uidFrom": "u-peer",
+    "idTo": "u-me",
+    "dName": "Fixture Peer",
+    "ts": "1700000000000",
+    "content": [
+      {
+        "title": "Fixture card",
+        "href": "https://f.invalid/card",
+        "thumb": "https://f.invalid/card.jpg",
+        "description": "Fixture body"
+      }
+    ]
+  },
+  "expect": {
+    "id": "7001",
+    "threadId": "u-peer",
+    "senderId": "u-peer",
+    "isMine": false,
+    "type": "link",
+    "text": "Fixture card",
+    "href": "https://f.invalid/card",
+    "extra": {
+      "desc": "Fixture body"
+    }
+  }
+}

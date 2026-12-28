@@ -1,0 +1,616 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import Zalos
+
+Item {
+    id: root
+    objectName: "addFriendModal"
+    visible: ZaloClient.ui.showAddFriendModal
+    anchors.fill: parent
+    z: 200
+
+    property bool searching: false
+    property string searchMode: "auto"
+    property bool hasResult: false
+    readonly property SocialUserView foundProfile: SocialUserView {}
+    readonly property string foundUid: root.foundProfile.uid
+    readonly property string foundAvatar: root.foundProfile.avatar
+    readonly property string foundName: root.foundProfile.name
+    readonly property bool foundIsFriend: root.foundProfile.isFriend
+    property string searchError: ""
+    readonly property string trimmedInput: TextUtils.trimmed(searchInput.text)
+    readonly property string phoneDigitsInput: ZaloClient.social.phoneDigits(root.trimmedInput)
+    property bool requestPending: false
+    property string requestMessage: ""
+    property bool requestOk: false
+
+    ListModel {
+        id: modeModel
+        ListElement { key: "auto"; vi: "Tự động"; en: "Auto" }
+        ListElement { key: "phone"; vi: "Số điện thoại"; en: "Phone" }
+        ListElement { key: "username"; vi: "Tên người dùng"; en: "Username" }
+    }
+
+    LocalPeopleModel {
+        id: localMatchesModel
+    }
+
+    Timer {
+        id: localMatchesDebounce
+        interval: 200
+        repeat: false
+        onTriggered: root.refreshLocalMatches()
+    }
+
+    function refreshLocalMatches(): void {
+        const mode = root.searchMode;
+        if (root.trimmedInput === "" || mode === "phone") {
+            localMatchesModel.clear();
+            return;
+        }
+        if (mode === "auto" && TextUtils.startsWith(root.trimmedInput, "@")) {
+            localMatchesModel.clear();
+            return;
+        }
+        const social = ZaloClient.social;
+        if (mode === "auto" && social.looksLikePhone(root.trimmedInput)) {
+            localMatchesModel.clear();
+            return;
+        }
+        const rows = ZaloClient.searchLocalPeople(TextUtils.trimmed(searchInput.text));
+        localMatchesModel.setRows(rows);
+    }
+
+    function resetState(): void {
+        localMatchesDebounce.stop();
+        root.searching = false;
+        root.hasResult = false;
+        root.foundProfile.clear();
+        root.searchError = "";
+        root.requestPending = false;
+        root.requestMessage = "";
+        root.requestOk = false;
+        searchInput.text = "";
+        greetingInput.text = "";
+        localMatchesModel.clear();
+    }
+
+    function closeModal(): void {
+        root.resetState();
+        ZaloClient.ui.closeAddFriend();
+    }
+
+    function defaultGreeting(): string {
+        return I18n.t("Xin chào, mình là ", "Hi, I'm ") + ZaloClient.currentUserName;
+    }
+
+    function searchByUsernameNow(rawText: string): void {
+        if (TextUtils.isBlank(ZaloClient.social.normalizeUsernameQuery(rawText))) {
+            root.searchError = I18n.t("Vui lòng nhập tên người dùng để tìm kiếm.",
+                                      "Please enter a username to search.");
+            return;
+        }
+        root.hasResult = false;
+        root.requestMessage = "";
+        root.requestPending = false;
+        root.requestOk = false;
+        root.searchError = "";
+        root.searching = true;
+        const uname = ZaloClient.social.normalizeUsernameQuery(rawText);
+        ZaloClient.findUserByUsername(uname);
+    }
+
+    function triggerSearch(): void {
+        root.hasResult = false;
+        root.requestMessage = "";
+        root.requestPending = false;
+        root.requestOk = false;
+        if (root.trimmedInput === "") {
+            root.searchError = root.searchMode === "phone"
+                               ? I18n.t("Vui lòng nhập số điện thoại để tìm kiếm.", "Please enter a phone number to search.")
+                               : (root.searchMode === "username"
+                                  ? I18n.t("Vui lòng nhập tên người dùng để tìm kiếm.", "Please enter a username to search.")
+                                  : I18n.t("Nhập tên, số điện thoại hoặc @username để tìm.", "Enter a name, phone number, or @username to search."));
+            return;
+        }
+
+        if (root.searchMode === "username") {
+            root.searchByUsernameNow(root.trimmedInput);
+            return;
+        }
+
+        if (root.searchMode === "phone" || ZaloClient.social.looksLikePhone(root.trimmedInput)) {
+            const social = ZaloClient.social;
+            if (social.phoneDigitCount(root.phoneDigitsInput) < 9) {
+                root.searchError = I18n.t("Số điện thoại không hợp lệ (cần ít nhất 9 số).",
+                                          "Invalid phone number (at least 9 digits required).");
+                return;
+            }
+            root.searchError = "";
+            root.searching = true;
+            ZaloClient.findUserByPhone(root.phoneDigitsInput);
+            return;
+        }
+
+        if (TextUtils.startsWith(root.trimmedInput, "@")) {
+            root.searchByUsernameNow(root.trimmedInput);
+            return;
+        }
+
+        root.refreshLocalMatches();
+        if (localMatchesModel.count === 0) {
+            root.searchByUsernameNow(TextUtils.trimmed(searchInput.text));
+        } else {
+            root.searchError = "";
+        }
+    }
+
+    Component.onCompleted: visibleChanged()
+    onVisibleChanged: {
+        if (visible) {
+            root.resetState();
+            searchInput.forceActiveFocus();
+        }
+    }
+
+    Connections {
+        target: ZaloClient
+        function onUserSearchFinished(ok: bool, profile: var, message: string): void {
+            if (!root.searching)
+                return;
+            const loaded = ok && root.foundProfile.load(profile);
+            root.searching = false;
+            if (loaded) {
+                root.hasResult = true;
+                root.searchError = "";
+                root.requestMessage = "";
+                greetingInput.text = root.defaultGreeting();
+            } else {
+                root.hasResult = false;
+                root.searchError = message !== ""
+                        ? message
+                        : I18n.t("Không tìm thấy người dùng phù hợp.", "No matching user found.");
+            }
+        }
+        function onFriendRequestFinished(ok: bool, message: string): void {
+            if (!root.requestPending)
+                return;
+            root.requestPending = false;
+            root.requestOk = ok;
+            root.requestMessage = message !== ""
+                    ? message
+                    : (ok ? I18n.t("Đã gửi lời mời kết bạn.", "Friend request sent.")
+                          : I18n.t("Không thể gửi lời mời kết bạn.", "Could not send friend request."));
+        }
+    }
+
+    ZModalScrim {
+        onDismissed: root.closeModal()
+    }
+
+    ZModalCard {
+        id: card
+        width: Math.min(root.width - Theme.dp(32), Theme.dp(480))
+        height: Math.min(root.height - Theme.dp(32), card.contentImplicitHeight + Theme.dp(40))
+        showHeader: false
+        contentMargins: Theme.dp(20)
+        contentSpacing: Theme.dp(14)
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.dp(10)
+
+            Rectangle {
+                Layout.preferredWidth: Theme.dp(36)
+                Layout.preferredHeight: Theme.dp(36)
+                radius: width / 2
+                color: Theme.zaloBlueLight
+
+                ZIcon {
+                    anchors.centerIn: parent
+                    name: "user_add"
+                    size: 18
+                    color: Theme.zaloBlueTonalText
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: Theme.dp(2)
+
+                ZText {
+                    Layout.fillWidth: true
+                    text: I18n.t("Tìm & thêm bạn", "Find & add people")
+                    font.pixelSize: Theme.fontTitle
+                    font.weight: Font.DemiBold
+                    elide: Text.ElideRight
+                }
+
+                ZText {
+                    Layout.fillWidth: true
+                    text: I18n.t("Tìm theo tên trong danh bạ và nhóm chung. Để tìm người lạ trên Zalo, nhập số điện thoại hoặc @username.",
+                                 "Search by name in your contacts and shared groups. To find anyone on Zalo, enter a phone number or @username.")
+                    font.pixelSize: Theme.fontCaption
+                    color: ThemeManager.secondaryTextColor
+                    wrapMode: Text.WordWrap
+                }
+            }
+
+            ZIconButton {
+                Layout.alignment: Qt.AlignTop
+                width: Theme.dp(28)
+                height: Theme.dp(28)
+                iconName: "close"
+                iconSize: 16
+                iconColor: ThemeManager.secondaryTextColor
+                tooltip: I18n.t("Đóng", "Close")
+                onClicked: root.closeModal()
+            }
+        }
+
+        Rectangle {
+            antialiasing: true
+            Layout.fillWidth: true
+            Layout.preferredHeight: 1
+            color: ThemeManager.borderColor
+        }
+
+        ZScrollView {
+            id: bodyScroll
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.preferredHeight: bodyLayout.implicitHeight
+            contentWidth: availableWidth
+            clip: true
+
+            ColumnLayout {
+                id: bodyLayout
+                width: bodyScroll.availableWidth
+                spacing: Theme.dp(12)
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Theme.dp(6)
+
+                    Repeater {
+                        model: modeModel
+                        delegate: Rectangle {
+                            id: modePill
+                            required property string key
+                            required property string vi
+                            required property string en
+                            readonly property bool on: root.searchMode === modePill.key
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: Theme.dp(32)
+                            radius: Theme.radiusRound
+                            color: modePill.on ? Theme.zaloBlueLight
+                                               : (modeMouse.containsMouse ? ThemeManager.hoverColor : ThemeManager.cardBackgroundColor)
+                            border.color: modePill.on ? Theme.zaloBlue : ThemeManager.borderColor
+                            border.width: 1
+
+                            ZText {
+                                anchors.centerIn: parent
+                                text: I18n.t(modePill.vi, modePill.en)
+                                font.pixelSize: Theme.fontSmall
+                                font.weight: modePill.on ? Font.DemiBold : Font.Normal
+                                color: modePill.on ? Theme.zaloBlueTonalText : ThemeManager.textColor
+                            }
+
+                            MouseArea {
+                                id: modeMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    root.searchMode = modePill.key;
+                                    root.hasResult = false;
+                                    root.searchError = "";
+                                    root.refreshLocalMatches();
+                                    searchInput.forceActiveFocus();
+                                }
+                            }
+                        }
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Theme.dp(8)
+
+                    ZTextField {
+                        id: searchInput
+                        objectName: "addFriendSearchInput"
+                        Layout.fillWidth: true
+                        enabled: !root.searching
+                        inputMethodHints: root.searchMode === "phone" ? Qt.ImhDialableCharactersOnly : Qt.ImhNone
+                        placeholderText: root.searchMode === "phone"
+                                         ? I18n.t("Nhập số điện thoại (vd: 0901234567 hoặc 901234567)", "Enter phone number")
+                                         : (root.searchMode === "username"
+                                            ? I18n.t("Nhập tên người dùng (@username)", "Enter username (@username)")
+                                            : I18n.t("Tên, số điện thoại hoặc @username", "Name, phone number, or @username"))
+                        onTextChanged: {
+                            root.searchError = "";
+                            if (searchInput.text === "") {
+                                localMatchesDebounce.stop();
+                                localMatchesModel.clear();
+                            } else {
+                                localMatchesDebounce.restart();
+                            }
+                        }
+                        Keys.onReturnPressed: root.triggerSearch()
+                        Keys.onEnterPressed: root.triggerSearch()
+                    }
+
+                    ZButton {
+                        objectName: "addFriendSearchButton"
+                        variant: "primary"
+                        enabled: !root.searching
+                        text: root.searching ? I18n.t("Đang tìm…", "Searching…") : I18n.t("Tìm kiếm", "Search")
+                        onClicked: root.triggerSearch()
+                    }
+                }
+
+                RowLayout {
+                    visible: root.searching
+                    Layout.fillWidth: true
+                    spacing: Theme.dp(8)
+
+                    ZBusyIndicator {
+                        Layout.preferredWidth: Theme.dp(22)
+                        Layout.preferredHeight: Theme.dp(22)
+                        running: root.searching && UiWindow.showing
+                    }
+
+                    ZText {
+                        Layout.fillWidth: true
+                        text: I18n.t("Đang tìm người dùng trên Zalo…", "Looking up user on Zalo…")
+                        font.pixelSize: Theme.fontSmall
+                        color: ThemeManager.secondaryTextColor
+                        wrapMode: Text.WordWrap
+                    }
+                }
+
+                Rectangle {
+                    id: searchErrorCard
+                    visible: root.searchError !== "" && !root.searching
+                    Layout.fillWidth: true
+                    implicitHeight: errorText.implicitHeight + Theme.dp(16)
+                    radius: Theme.radiusSmall
+                    color: ThemeManager.errorBackgroundColor
+                    border.color: Theme.badgeRed
+                    border.width: 1
+
+                    ZText {
+                        id: errorText
+                        anchors.left: searchErrorCard.left
+                        anchors.right: searchErrorCard.right
+                        anchors.verticalCenter: searchErrorCard.verticalCenter
+                        anchors.margins: Theme.dp(10)
+                        text: root.searchError
+                        color: Theme.badgeRed
+                        font.pixelSize: Theme.fontSmall
+                        wrapMode: Text.WordWrap
+                    }
+                }
+
+                ColumnLayout {
+                    visible: localMatchesModel.count > 0
+                    Layout.fillWidth: true
+                    spacing: Theme.dp(6)
+
+                    ZText {
+                        Layout.fillWidth: true
+                        text: I18n.t("Trong danh bạ & nhóm chung (%1)", "In contacts & shared groups (%1)").arg(localMatchesModel.count)
+                        font.pixelSize: Theme.fontSmall
+                        font.weight: Font.DemiBold
+                        color: ThemeManager.secondaryTextColor
+                    }
+
+                    Repeater {
+                        model: localMatchesModel
+                        delegate: Rectangle {
+                            id: localRow
+                            objectName: "addFriendLocalRow"
+                            required property string uid
+                            required property string name
+                            required property string avatar
+                            required property bool isFriend
+                            required property string subtitle
+
+                            Layout.fillWidth: true
+                            implicitHeight: localRowLayout.implicitHeight + Theme.dp(14)
+                            radius: Theme.radiusMedium
+                            color: localHover.containsMouse ? ThemeManager.hoverColor : ThemeManager.cardBackgroundColor
+                            border.color: ThemeManager.borderColor
+                            border.width: 1
+
+                            MouseArea {
+                                id: localHover
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: ZaloClient.viewProfile(localRow.uid)
+                            }
+
+                            RowLayout {
+                                id: localRowLayout
+                                anchors.left: localRow.left
+                                anchors.right: localRow.right
+                                anchors.verticalCenter: localRow.verticalCenter
+                                anchors.margins: Theme.dp(10)
+                                spacing: Theme.dp(10)
+
+                                ZAvatar {
+                                    size: 38
+                                    avatarUrl: localRow.avatar
+                                    name: localRow.name
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: Theme.dp(2)
+
+                                    ZText {
+                                        Layout.fillWidth: true
+                                        elide: Text.ElideRight
+                                        text: localRow.name
+                                        font.weight: Font.DemiBold
+                                    }
+
+                                    ZText {
+                                        Layout.fillWidth: true
+                                        elide: Text.ElideRight
+                                        text: localRow.subtitle
+                                        font.pixelSize: Theme.fontCaption
+                                        color: ThemeManager.secondaryTextColor
+                                    }
+                                }
+
+                                ZButton {
+                                    variant: "tonal"
+                                    implicitHeight: Theme.dp(28)
+                                    text: I18n.t("Nhắn tin", "Chat")
+                                    onClicked: {
+                                        ZaloClient.openConversationWithContact(localRow.uid, localRow.name, localRow.avatar);
+                                        root.closeModal();
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    ZButton {
+                        visible: root.searchMode === "auto" && root.trimmedInput !== "" && !root.searching
+                        Layout.fillWidth: true
+                        variant: "secondary"
+                        iconName: "search"
+                        text: I18n.t("Tìm tên người dùng «%1» trên Zalo", "Search username \"%1\" on Zalo")
+                              .arg(ZaloClient.social.normalizeUsernameQuery(searchInput.text))
+                        onClicked: root.searchByUsernameNow(searchInput.text)
+                    }
+                }
+
+                Rectangle {
+                    id: resultCard
+                    visible: root.hasResult
+                    Layout.fillWidth: true
+                    implicitHeight: resultLayout.implicitHeight + Theme.dp(24)
+                    radius: Theme.radiusMedium
+                    color: ThemeManager.cardBackgroundColor
+                    border.color: Theme.zaloBlue
+                    border.width: 1
+
+                    ColumnLayout {
+                        id: resultLayout
+                        anchors.left: resultCard.left
+                        anchors.right: resultCard.right
+                        anchors.verticalCenter: resultCard.verticalCenter
+                        anchors.margins: Theme.dp(12)
+                        spacing: Theme.dp(12)
+
+                        Item {
+                            Layout.fillWidth: true
+                            implicitHeight: foundProfileRow.implicitHeight
+
+                            RowLayout {
+                                id: foundProfileRow
+                                anchors.fill: parent
+                                spacing: Theme.dp(12)
+
+                                ZAvatar {
+                                    size: 48
+                                    avatarUrl: root.foundAvatar
+                                    name: root.foundName
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: Theme.dp(2)
+
+                                    ZText {
+                                        Layout.fillWidth: true
+                                        text: root.foundName
+                                        font.pixelSize: Theme.fontSubtitle
+                                        font.weight: Font.DemiBold
+                                        color: foundProfileMouse.containsMouse ? Theme.zaloBlue : ThemeManager.textColor
+                                        elide: Text.ElideRight
+                                    }
+
+                                    ZText {
+                                        Layout.fillWidth: true
+                                        text: root.foundIsFriend
+                                              ? I18n.t("Đã là bạn bè", "Already friends")
+                                              : (root.foundProfile.subtitle !== ""
+                                                 ? root.foundProfile.subtitle
+                                                 : I18n.t("Người dùng Zalo", "Zalo user"))
+                                        font.pixelSize: Theme.fontCaption
+                                        color: root.foundIsFriend ? Theme.onlineGreen : ThemeManager.secondaryTextColor
+                                        elide: Text.ElideRight
+                                    }
+                                }
+                            }
+
+                            MouseArea {
+                                id: foundProfileMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (root.foundUid !== "")
+                                        ZaloClient.viewProfile(root.foundUid);
+                                }
+                            }
+                        }
+
+                        ZTextField {
+                            id: greetingInput
+                            visible: !root.foundIsFriend
+                            Layout.fillWidth: true
+                            placeholderText: I18n.t("Lời chào kết bạn", "Greeting message")
+                        }
+
+                        ZText {
+                            visible: root.requestMessage !== ""
+                            Layout.fillWidth: true
+                            text: root.requestMessage
+                            font.pixelSize: Theme.fontSmall
+                            color: root.requestOk ? Theme.onlineGreen : Theme.badgeRed
+                            wrapMode: Text.WordWrap
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Theme.dp(8)
+
+                            Item { Layout.fillWidth: true }
+
+                            ZButton {
+                                variant: root.foundIsFriend ? "primary" : "secondary"
+                                text: I18n.t("Nhắn tin", "Chat")
+                                onClicked: {
+                                    ZaloClient.openConversationWithContact(root.foundUid, root.foundName, root.foundAvatar);
+                                    root.closeModal();
+                                }
+                            }
+
+                            ZButton {
+                                visible: !root.foundIsFriend
+                                variant: "primary"
+                                enabled: !root.requestPending && !root.requestOk
+                                text: root.requestPending ? I18n.t("Đang gửi…", "Sending…")
+                                      : (root.requestOk ? I18n.t("Đã gửi lời mời", "Request sent")
+                                                        : I18n.t("Kết bạn", "Add friend"))
+                                onClicked: {
+                                    root.requestMessage = "";
+                                    root.requestPending = true;
+                                    ZaloClient.sendFriendRequest(root.foundUid, greetingInput.text);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

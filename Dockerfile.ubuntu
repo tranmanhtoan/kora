@@ -1,0 +1,203 @@
+# syntax=docker/dockerfile:1
+FROM docker.io/library/ubuntu:24.04
+
+ARG TARGETARCH
+
+LABEL maintainer="Nola Contributors"
+LABEL description="Ubuntu 24.04 + Qt 6.12.1 (glibc 2.39) build of Nola: builds .deb, AppImage, and Qt 6.12 tests"
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV QT_QPA_PLATFORM=offscreen
+
+RUN printf 'path-exclude=/usr/share/doc/*\npath-exclude=/usr/share/man/*\npath-exclude=/usr/share/info/*\n' \
+      > /etc/dpkg/dpkg.cfg.d/01-nodoc \
+    && printf 'Binary::apt::APT::Keep-Downloaded-Packages "true";\n' > /etc/apt/apt.conf.d/01-keep-debs
+
+RUN --mount=type=cache,id=apt-cache-${TARGETARCH},target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,id=apt-lists-${TARGETARCH},target=/var/lib/apt/lists,sharing=locked \
+    rm -f /etc/apt/apt.conf.d/docker-clean \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
+    build-essential \
+    cmake \
+    ninja-build \
+    mold \
+    extra-cmake-modules \
+    gettext \
+    git \
+    ca-certificates \
+    pkg-config \
+    file \
+    binutils \
+    dpkg-dev \
+    curl \
+    librsvg2-bin \
+    patchelf \
+    python3 \
+    python3-pip \
+    p7zip-full
+
+RUN --mount=type=cache,id=apt-cache-${TARGETARCH},target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,id=apt-lists-${TARGETARCH},target=/var/lib/apt/lists,sharing=locked \
+    rm -f /etc/apt/apt.conf.d/docker-clean \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
+    libgl-dev \
+    libegl-dev \
+    libvulkan-dev \
+    libxkbcommon-dev \
+    libxkbcommon-x11-dev \
+    libwayland-dev \
+    libdbus-1-dev \
+    libfontconfig1-dev \
+    libfreetype-dev \
+    libx11-dev \
+    libx11-xcb-dev \
+    libxcb1-dev \
+    libxcb-cursor0 \
+    libxcb-icccm4 \
+    libxcb-image0 \
+    libxcb-keysyms1 \
+    libxcb-randr0 \
+    libxcb-render-util0 \
+    libxcb-shape0 \
+    libxcb-xinerama0 \
+    libxcb-xkb1 \
+    libxrandr2 \
+    libpulse0 \
+    libva2 \
+    libva-drm2 \
+    libssl-dev \
+    liblzma-dev \
+    zlib1g-dev \
+    rpm \
+    libzstd-dev \
+    libsodium-dev \
+    libopenh264-dev \
+    xvfb \
+    xauth \
+    dbus-daemon \
+    dbus-bin \
+    cppcheck \
+    gcovr
+
+RUN pip3 install --break-system-packages --no-cache-dir aqtinstall==3.3.0 \
+    && ARCH_EFF="${TARGETARCH:-$(uname -m)}" \
+    && if [ "${ARCH_EFF}" = "arm64" ] || [ "${ARCH_EFF}" = "aarch64" ]; then \
+         aqt install-qt linux_arm64 desktop 6.12.1 linux_gcc_arm64 -O /opt/qt \
+           -m qtimageformats qtmultimedia qtshadertools; \
+       else \
+         aqt install-qt linux desktop 6.12.1 linux_gcc_64 -O /opt/qt \
+           -m qtimageformats qtmultimedia qtshadertools; \
+       fi \
+    && ln -sfn /opt/qt/6.12.1/gcc_* /opt/qt6
+
+RUN curl -fsSL https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz -o /tmp/ffmpeg.tar.xz \
+    && echo "1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433  /tmp/ffmpeg.tar.xz" | sha256sum -c - \
+    && mkdir -p /tmp/ff-src && tar -xf /tmp/ffmpeg.tar.xz -C /tmp/ff-src --strip-components=1 \
+    && cd /tmp/ff-src \
+    && ./configure --prefix=/tmp/ff-out \
+        --disable-everything --disable-programs --disable-doc \
+        --disable-avdevice --disable-avfilter \
+        --disable-x86asm --disable-autodetect --enable-zlib \
+        --enable-shared --disable-static --enable-small \
+        --enable-swresample --enable-swscale \
+        --enable-protocol=file,pipe,data \
+        --enable-demuxer=mov,matroska,ogg,wav,mp3,aac,flac,image2 \
+        --enable-muxer=mp4,ipod,ogg,wav,adts \
+        --enable-decoder=aac,opus,vorbis,mp3,mp3float,flac,pcm_s16le,pcm_f32le,pcm_s16be,pcm_u8,h264,vp8,vp9,mjpeg,png,webp \
+        --enable-encoder=aac,opus,pcm_s16le \
+        --enable-parser=aac,opus,vorbis,mpegaudio,h264,vp8,vp9,mjpeg \
+        --enable-bsf=aac_adtstoasc \
+    && make -j"$(nproc)" && make install-libs \
+    && rm -f /opt/qt6/lib/libav*.so* /opt/qt6/lib/libsw*.so* /opt/qt6/lib/libQt6FFmpegStub-*.so* \
+    && cp -a /tmp/ff-out/lib/libav*.so* /tmp/ff-out/lib/libsw*.so* /opt/qt6/lib/ \
+    && LDD_CHK="$(LD_LIBRARY_PATH=/opt/qt6/lib ldd -r /opt/qt6/plugins/multimedia/libffmpegmediaplugin.so 2>&1)" \
+    && if printf '%s\n' "${LDD_CHK}" | grep -qE "not found|undefined symbol"; then printf '%s\n' "${LDD_CHK}" >&2; exit 1; fi \
+    && rm -rf /tmp/ffmpeg.tar.xz /tmp/ff-src /tmp/ff-out
+
+RUN pip3 uninstall -y --break-system-packages aqtinstall
+
+RUN curl -fsSL https://github.com/fcitx/fcitx5-qt/archive/refs/tags/5.1.17.tar.gz -o /tmp/fcitx5-qt.tar.gz \
+    && echo "6c919e9e5a4c5525aaf11727bfb37cb92b3107a8a880f3e331443816806c54f9  /tmp/fcitx5-qt.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/fcitx5-qt.tar.gz -C /tmp \
+    && python3 -c "import re; p='/tmp/fcitx5-qt-5.1.17/qt5/platforminputcontext/qfcitxplatforminputcontext.cpp'; s=open(p).read(); s=s.replace('#include <QWidget>\n', '', 1); s,a=re.subn(r'QObject \*deepestFocusProxy\(QObject \*object\) \{.*?\n\}\n', 'QObject *deepestFocusProxy(QObject *object) { return object; }\n', s, count=1, flags=re.S); s,b=re.subn(r'QWindow \*QFcitxPlatformInputContext::focusWindowWrapper\(\) const \{.*?\n\}\n', 'QWindow *QFcitxPlatformInputContext::focusWindowWrapper() const { return qGuiApp->focusWindow(); }\n', s, count=1, flags=re.S); s,c=re.subn(r'QRect QFcitxPlatformInputContext::cursorRectangleWrapper\(\) const \{.*?\n\}\n', 'QRect QFcitxPlatformInputContext::cursorRectangleWrapper() const { return qGuiApp->inputMethod()->cursorRectangle().toRect(); }\n', s, count=1, flags=re.S); assert (a, b, c) == (1, 1, 1) and 'QWidget' not in s, (a, b, c); open(p, 'w').write(s)" \
+    && sed -i '/Qt6::Widgets/d' /tmp/fcitx5-qt-5.1.17/qt6/platforminputcontext/CMakeLists.txt \
+    && LD_LIBRARY_PATH=/opt/qt6/lib /opt/qt6/bin/qt-cmake -G Ninja \
+        -S /tmp/fcitx5-qt-5.1.17 -B /tmp/fcitx5-build \
+        -DCMAKE_BUILD_TYPE=Release -DENABLE_QT4=OFF -DENABLE_QT5=OFF -DENABLE_QT6=ON \
+        -DBUILD_ONLY_PLUGIN=ON -DBUILD_STATIC_PLUGIN=OFF -DENABLE_X11=ON -DWITH_FCITX_PLUGIN_NAME=ON \
+    && LD_LIBRARY_PATH=/opt/qt6/lib cmake --build /tmp/fcitx5-build --parallel "$(nproc)" \
+    && FCITX_PLUGIN="$(find /tmp/fcitx5-build -name libfcitx5platforminputcontextplugin.so -type f | head -n 1)" \
+    && test -n "${FCITX_PLUGIN}" \
+    && ! LD_LIBRARY_PATH=/opt/qt6/lib ldd "${FCITX_PLUGIN}" | grep -q 'not found' \
+    && ! readelf -d "${FCITX_PLUGIN}" | grep -q 'libQt6Widgets' \
+    && strings "${FCITX_PLUGIN}" | grep -q 'fcitx' \
+    && strip --strip-unneeded "${FCITX_PLUGIN}" \
+    && install -m 0755 "${FCITX_PLUGIN}" /opt/qt6/plugins/platforminputcontexts/libfcitx5platforminputcontextplugin.so \
+    && rm -rf /tmp/fcitx5-qt.tar.gz /tmp/fcitx5-qt-5.1.17 /tmp/fcitx5-build
+
+COPY packaging/common/build-libjxl.sh /tmp/build-libjxl.sh
+COPY packaging/common/kimageformats-jxl-decode-only.patch /tmp/kimageformats-jxl-decode-only.patch
+RUN curl -fsSL https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-linux-x86_64.tar.gz -o /tmp/cmake.tar.gz \
+    && echo "5a1133ff103c71eb5120e2cc3de922733e7d8a26a98ae716397e8676adb367bf  /tmp/cmake.tar.gz" | sha256sum -c - \
+    && mkdir -p /opt/cmake331 && tar -xzf /tmp/cmake.tar.gz -C /opt/cmake331 --strip-components=1 \
+    && rm -f /tmp/cmake.tar.gz
+RUN bash /tmp/build-libjxl.sh \
+    && export PATH=/opt/cmake331/bin:$PATH \
+    && curl -fsSL https://download.kde.org/stable/frameworks/6.33/extra-cmake-modules-6.33.0.tar.xz -o /tmp/ecm.tar.xz \
+    && echo "fac715dbed88a9faa8ca0c43d7c2fc83d748707a5038178c472ed469cef6fd12  /tmp/ecm.tar.xz" | sha256sum -c - \
+    && tar -xJf /tmp/ecm.tar.xz -C /tmp \
+    && cmake -G Ninja -S /tmp/extra-cmake-modules-6.33.0 -B /tmp/ecm-build -DCMAKE_INSTALL_PREFIX=/opt/kde6 -DBUILD_TESTING=OFF -DBUILD_HTML_DOCS=OFF -DBUILD_MAN_DOCS=OFF -DBUILD_QTHELP_DOCS=OFF \
+    && cmake --install /tmp/ecm-build \
+    && curl -fsSL https://download.kde.org/stable/frameworks/6.33/kimageformats-6.33.0.tar.xz -o /tmp/kimageformats.tar.xz \
+    && echo "e6d25e98bf638b709671d1668daf117b6217ea653147f863954edef1f93a1f03  /tmp/kimageformats.tar.xz" | sha256sum -c - \
+    && tar -xJf /tmp/kimageformats.tar.xz -C /tmp \
+    && patch -d /tmp/kimageformats-6.33.0 -p1 < /tmp/kimageformats-jxl-decode-only.patch \
+    && PKG_CONFIG_PATH=/opt/jxl/lib/pkgconfig:/opt/jxl-deps/lib/pkgconfig cmake -G Ninja -S /tmp/kimageformats-6.33.0 -B /tmp/kif-build -DCMAKE_PREFIX_PATH="/opt/qt6;/opt/kde6" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DKIMAGEFORMATS_JXL=ON -DCMAKE_MODULE_LINKER_FLAGS="-Wl,--gc-sections -Wl,--as-needed" -DCMAKE_SHARED_LINKER_FLAGS="-Wl,--gc-sections -Wl,--as-needed" \
+    && cmake --build /tmp/kif-build --target kimg_jxl --parallel "$(nproc)" \
+    && JXL_PLUGIN="$(find /tmp/kif-build -name kimg_jxl.so -type f | head -n 1)" \
+    && test -n "${JXL_PLUGIN}" \
+    && ! LD_LIBRARY_PATH=/opt/qt6/lib ldd "${JXL_PLUGIN}" | grep -q 'not found' \
+    && install -m 0755 "${JXL_PLUGIN}" /opt/qt6/plugins/imageformats/kimg_jxl.so \
+    && ! LD_LIBRARY_PATH=/opt/qt6/lib ldd "${JXL_PLUGIN}" | grep -q 'libjxl\|lcms' \
+    && ! nm -C "${JXL_PLUGIN}" | grep -q 'JxlEncoder' \
+    && rm -rf /tmp/build-libjxl.sh /opt/jxl /opt/jxl-deps /tmp/ecm.tar.xz /tmp/extra-cmake-modules-6.33.0 /tmp/ecm-build /tmp/kimageformats.tar.xz /tmp/kimageformats-6.33.0 /tmp/kif-build
+
+COPY engines/zcall-cpp/third_party/opus /tmp/opus-src
+RUN cmake -G Ninja -S /tmp/opus-src -B /tmp/opus-build \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+        -DOPUS_BUILD_SHARED_LIBRARY=OFF \
+        -DOPUS_BUILD_PROGRAMS=OFF \
+        -DOPUS_BUILD_TESTING=OFF \
+        -DOPUS_INSTALL_PKG_CONFIG_MODULE=OFF \
+        -DOPUS_INSTALL_CMAKE_CONFIG_MODULE=OFF \
+        -DOPUS_DRED=OFF \
+        -DOPUS_OSCE=OFF \
+    && cmake --build /tmp/opus-build --parallel "$(nproc)" \
+    && install -D -m 0644 /tmp/opus-build/libopus.a /opt/opus/libopus.a \
+    && rm -rf /tmp/opus-src /tmp/opus-build
+
+RUN ARCH_EFF="$(uname -m)" \
+    && case "${ARCH_EFF}" in x86_64) AT_SHA256=ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0;; aarch64) AT_SHA256=f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158;; *) false;; esac \
+    && mkdir -p /opt/appimagetool \
+    && curl -fsSL --retry 5 "https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-${ARCH_EFF}.AppImage" -o "/opt/appimagetool/appimagetool-${ARCH_EFF}" \
+    && echo "${AT_SHA256}  /opt/appimagetool/appimagetool-${ARCH_EFF}" | sha256sum -c - \
+    && chmod +x "/opt/appimagetool/appimagetool-${ARCH_EFF}" \
+    && OFFSET="$("/opt/appimagetool/appimagetool-${ARCH_EFF}" --appimage-offset)" \
+    && head -c "${OFFSET}" "/opt/appimagetool/appimagetool-${ARCH_EFF}" > "/opt/appimagetool/runtime-${ARCH_EFF}" \
+    && cd /opt/appimagetool && "./appimagetool-${ARCH_EFF}" --appimage-extract >/dev/null \
+    && chmod -R a+rX /opt/appimagetool \
+    && rm -f "/opt/appimagetool/appimagetool-${ARCH_EFF}"
+
+ENV QT_ROOT=/opt/qt6
+ENV Qt6_DIR=/opt/qt6/lib/cmake/Qt6
+ENV CMAKE_PREFIX_PATH=/opt/qt6
+ENV PATH="/opt/qt6/bin:${PATH}"
+ENV LD_LIBRARY_PATH="/opt/qt6/lib"
+ENV ZALOS_OPUS_PREBUILT_LIB="/opt/opus/libopus.a"
+
+WORKDIR /workspace
+
+CMD ["/bin/bash"]
