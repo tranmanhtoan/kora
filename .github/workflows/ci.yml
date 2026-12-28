@@ -1,6 +1,7 @@
 name: Kora CI
 
 on:
+  workflow_dispatch:
   push:
     branches: ['**']
     paths-ignore: ['docs/**', '**.md']
