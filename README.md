@@ -7,16 +7,18 @@
 **A fast, local-first native desktop messenger for macOS and Windows.<br>Zero Electron. Built for everyday chat, with AI &amp; MCP power tools when you need them.**
 
 [![Build](https://github.com/tranmanhtoan/kora/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tranmanhtoan/kora/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-5b5ce6)](LICENSE)
-![Platforms](https://img.shields.io/badge/macOS%20%7C%20Windows-native-2b7de9)
-![Stack](https://img.shields.io/badge/C%2B%2B20-Qt%206-8b5cf6)
-![MCP](https://img.shields.io/badge/MCP-127.0.0.1%20%2B%20stdio-10b981)
+[![License: MIT](https://img.shields.io/badge/license-MIT-e09a78)](LICENSE)
+![Platforms](https://img.shields.io/badge/macOS%20%7C%20Windows-native-17323c)
+![Stack](https://img.shields.io/badge/C%2B%2B20-Qt%206-17323c)
+![MCP](https://img.shields.io/badge/MCP-127.0.0.1%20%2B%20stdio-2b7a68)
 
 [Install](#install) · [Features](#features) · [AI &amp; MCP](#ai-and-power-tools) · [Shortcuts](#shortcuts) · [Privacy](PRIVACY.md) · [Contribute](CONTRIBUTING.md) · [Tiếng Việt](README.vi.md)
 
 </div>
 
-<img src="docs/media/kora-hero.svg" width="100%" alt="Kora desktop interface showing the native chat workspace, Command Palette with Hybrid Semantic Search, Floating Pop-up quick reply, and Human-in-the-Loop MCP Approval">
+<img src="docs/media/kora-dark.png" width="100%" alt="Kora native desktop messenger in Coastal Warm Dark theme">
+
+<div align="center"><sub>Captured directly from Kora's native Qt 6 Metal renderer — see <a href="#command-palette">Command Palette</a> and <a href="#native-macos-and-windows-polish">Light Mode</a> below.</sub></div>
 
 > [!WARNING]
 > **Account safety notice:** Kora connects to Zalo using an unofficial protocol. Zalo does not endorse third-party clients and may restrict accounts that use them. Test with a secondary account first.
@@ -56,12 +58,16 @@ Everything extra stays out of your way until you turn it on in Settings.
 
 #### Native macOS and Windows polish
 
+<img src="docs/media/kora-light.png" width="100%" alt="Kora in Coastal Warm Light mode">
+
 - **macOS (Apple Silicon):** Native Metal rendering, macOS Keychain secret storage, Menu Bar `NSStatusItem` with unread badge, native `NSOpenPanel`/`NSSavePanel`, LaunchAgent login item, and standard macOS shortcuts (`Cmd+K`, `Cmd+,`).
 - **Windows (x86_64):** Direct3D 11 rendering, Windows Credential Manager, NSIS installer and portable `.zip` builds.
 
 ### AI and power tools
 
 #### Command Palette
+
+<img src="docs/media/kora-palette.png" width="100%" alt="Kora Command Palette overlay">
 
 Press **`Cmd+K`** (macOS) or **`Ctrl+K`** (Windows) from anywhere in Kora:
 
@@ -122,6 +128,10 @@ Connect **Claude Desktop**, **Cursor**, **Antigravity**, or any MCP client direc
 - **Zero telemetry:** Kora sends no analytics, crash pings, or tracking beacons. Full connection breakdown in [PRIVACY.md](PRIVACY.md).
 - **OS-native secret storage:** Backup keys and MCP Bearer Tokens are stored in macOS Keychain / Windows Credential Manager.
 - **Local-only MCP:** The MCP server never binds to `0.0.0.0` and never bypasses in-app approval for `send_message`. See [SECURITY.md](SECURITY.md) for reporting vulnerabilities.
+
+### About these images
+
+Every screenshot above is rendered directly by Kora's own Qt 6 Metal renderer using [`tools/capture_shots.cpp`](tools/capture_shots.cpp) with sample conversations — no mockups or external graphic editors.
 
 ## Install
 

@@ -5,6 +5,7 @@ import Zalos
 
 Item {
     id: paletteRoot
+    objectName: "commandPalette"
     anchors.fill: parent
     z: 1050
     visible: open
@@ -228,11 +229,22 @@ Item {
                 Layout.margins: Theme.dp(14)
                 spacing: Theme.dp(10)
 
-                ZText {
-                    text: "⌘K"
-                    font.pixelSize: Theme.fontSmall
-                    font.weight: Font.Bold
-                    color: ThemeManager.accentColor
+                Rectangle {
+                    radius: Theme.dp(6)
+                    color: ThemeManager.hoverColor
+                    border.width: 1
+                    border.color: ThemeManager.borderColor
+                    implicitWidth: keycapTxt.implicitWidth + Theme.dp(12)
+                    implicitHeight: Theme.dp(24)
+
+                    ZText {
+                        id: keycapTxt
+                        anchors.centerIn: parent
+                        text: "⌘K"
+                        font.pixelSize: Theme.dp(11)
+                        font.weight: Font.DemiBold
+                        color: ThemeManager.secondaryTextColor
+                    }
                 }
 
                 Item {
@@ -339,7 +351,9 @@ Item {
                         Rectangle {
                             visible: (rowRect.modelData.badge || "") !== ""
                             radius: Theme.dp(6)
-                            color: Qt.rgba(ThemeManager.accentColor.r, ThemeManager.accentColor.g, ThemeManager.accentColor.b, 0.18)
+                            color: ThemeManager.hoverColor
+                            border.width: 1
+                            border.color: ThemeManager.borderColor
                             implicitWidth: badgeTxt.implicitWidth + Theme.dp(12)
                             implicitHeight: Theme.dp(22)
 
@@ -348,8 +362,8 @@ Item {
                                 anchors.centerIn: parent
                                 text: rowRect.modelData.badge || ""
                                 font.pixelSize: Theme.dp(11)
-                                font.weight: Font.DemiBold
-                                color: ThemeManager.accentColor
+                                font.weight: Font.Medium
+                                color: ThemeManager.secondaryTextColor
                             }
                         }
                     }

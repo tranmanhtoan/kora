@@ -7,16 +7,18 @@
 **Ứng dụng nhắn tin desktop bản địa siêu nhẹ, ưu tiên cục bộ cho macOS và Windows.<br>Không Electron. Mượt mà cho nhắn tin hằng ngày, sẵn công cụ AI &amp; MCP khi bạn cần.**
 
 [![Build](https://github.com/tranmanhtoan/kora/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tranmanhtoan/kora/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-5b5ce6)](LICENSE)
-![Platforms](https://img.shields.io/badge/macOS%20%7C%20Windows-native-2b7de9)
-![Stack](https://img.shields.io/badge/C%2B%2B20-Qt%206-8b5cf6)
-![MCP](https://img.shields.io/badge/MCP-127.0.0.1%20%2B%20stdio-10b981)
+[![License: MIT](https://img.shields.io/badge/license-MIT-e09a78)](LICENSE)
+![Platforms](https://img.shields.io/badge/macOS%20%7C%20Windows-native-17323c)
+![Stack](https://img.shields.io/badge/C%2B%2B20-Qt%206-17323c)
+![MCP](https://img.shields.io/badge/MCP-127.0.0.1%20%2B%20stdio-2b7a68)
 
 [Cài đặt](#cài-đặt) · [Tính năng](#tính-năng) · [AI &amp; MCP](#ai-và-công-cụ-nâng-cao) · [Phím tắt](#phím-tắt) · [Quyền riêng tư](PRIVACY.md) · [Đóng góp](CONTRIBUTING.md) · [English](README.md)
 
 </div>
 
-<img src="docs/media/kora-hero.svg" width="100%" alt="Giao diện Kora với không gian chat native, Command Palette tìm kiếm ngữ nghĩa, pop-up trả lời nhanh và hộp thoại duyệt MCP">
+<img src="docs/media/kora-dark.png" width="100%" alt="Giao diện Kora ở chế độ Coastal Warm Dark">
+
+<div align="center"><sub>Chụp trực tiếp từ bộ dựng hình Qt 6 Metal của chính Kora — xem thêm <a href="#command-palette">Command Palette</a> và <a href="#tối-ưu-bản-địa-macos-và-windows">Chế độ Sáng</a> bên dưới.</sub></div>
 
 > [!WARNING]
 > **Lưu ý an toàn tài khoản:** Kora kết nối Zalo qua giao thức không chính thức. Zalo không hỗ trợ ứng dụng bên thứ ba và có thể hạn chế tài khoản sử dụng. Nên thử nghiệm trước bằng tài khoản phụ.
@@ -56,12 +58,16 @@ Mọi tính năng nâng cao đều gọn gàng trong Cài đặt — không làm
 
 #### Tối ưu bản địa macOS và Windows
 
+<img src="docs/media/kora-light.png" width="100%" alt="Giao diện Kora ở chế độ Coastal Warm Light">
+
 - **macOS (Apple Silicon):** Dựng hình Metal, lưu khóa bằng macOS Keychain, icon thanh menu `NSStatusItem` kèm số tin chưa đọc, hộp thoại tệp native `NSOpenPanel`/`NSSavePanel`, tự khởi động qua LaunchAgent và phím tắt chuẩn macOS (`Cmd+K`, `Cmd+,`).
 - **Windows (x86_64):** Dựng hình Direct3D 11, Windows Credential Manager, có cả bộ cài NSIS (`.exe`) và bản chạy ngay (`.zip`).
 
 ### AI và công cụ nâng cao
 
 #### Command Palette
+
+<img src="docs/media/kora-palette.png" width="100%" alt="Command Palette của Kora">
 
 Nhấn **`Cmd+K`** (macOS) hoặc **`Ctrl+K`** (Windows) ở bất kỳ đâu trong Kora:
 
@@ -122,6 +128,10 @@ Kết nối trực tiếp **Claude Desktop**, **Cursor**, **Antigravity** hoặc
 - **Không telemetry:** Kora không gửi dữ liệu phân tích, theo dõi hay báo cáo ngầm. Danh sách đầy đủ các kết nối mạng có trong [PRIVACY.md](PRIVACY.md).
 - **Lưu khóa bằng kho bảo mật hệ điều hành:** Khóa sao lưu và MCP Bearer Token được lưu trong macOS Keychain / Windows Credential Manager.
 - **MCP chỉ chạy nội bộ:** Không bao giờ mở ra `0.0.0.0` và không bao giờ bỏ qua bước bấm duyệt khi gọi `send_message`. Xem [SECURITY.md](SECURITY.md) để báo lỗi bảo mật.
+
+### Về các hình ảnh này
+
+Toàn bộ ảnh chụp ở trên được dựng trực tiếp bởi chính bộ render Qt 6 Metal của Kora thông qua [`tools/capture_shots.cpp`](tools/capture_shots.cpp) với dữ liệu hội thoại mẫu — không phải mockup vẽ tay.
 
 ## Cài đặt
 

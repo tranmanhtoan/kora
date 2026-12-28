@@ -39,8 +39,8 @@ ThemeManager::ThemeManager(QObject* parent)
     restore(m_coloredNames, 0, 1, "appearance/coloredNames");
     restore(m_scrollFeel, WheelScroll::Instant, WheelScroll::Soft, "appearance/scrollFeel");
     restore(m_scrollSpeed, WheelScroll::Slow, WheelScroll::Fast, "appearance/scrollSpeed");
-    m_accentPreset = normalizeAccentPreset(settings.value("appearance/accentPreset", QStringLiteral("indigo")).toString());
-    const QColor storedCustom(settings.value("appearance/customAccent", QStringLiteral("#5B5CE6")).toString());
+    m_accentPreset = normalizeAccentPreset(settings.value("appearance/accentPreset", QStringLiteral("blue")).toString());
+    const QColor storedCustom(settings.value("appearance/customAccent", QStringLiteral("#E09A78")).toString());
     if (storedCustom.isValid()) m_customAccent = QColor(storedCustom.rgb());
     m_configuredScale = normalizeScalePercent(settings.value("appearance/interfaceScale", 100).toInt());
     recomputeUiScale();

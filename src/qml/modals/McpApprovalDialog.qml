@@ -25,7 +25,7 @@ Item {
         radius: Theme.radiusLarge
         color: ThemeManager.cardBackgroundColor
         border.width: 1
-        border.color: ThemeManager.accentColor
+        border.color: ThemeManager.borderColor
 
         ColumnLayout {
             id: col

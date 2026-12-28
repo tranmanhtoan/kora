@@ -67,35 +67,35 @@ constexpr ZaloPalette kLightAtmosphere{
 };
 
 constexpr ZaloPalette kDaybreakLight{
-    .accent = 0xFF0068FF, .accentHover = 0xFF0045AD, .accentTonal = 0xFFE0EDFF, .accentTonalText = 0xFF004FC4,
-    .rail = 0xFF005AE0, .chat = 0xFFEEF1F6, .surface = 0xFFFFFFFF, .elevatedSurface = 0xFFFFFFFF, .card = 0xFFF6F8FB,
-    .text = 0xFF081B3A, .secondaryText = 0xFF4C6178, .border = 0x1A0A2F5C, .bubbleMine = 0xFFBFDCFF,
-    .bubbleTheir = 0xFFFFFFFF, .hover = 0x0F0A2F5C, .selected = 0xFFE5F0FF, .pinned = 0xFFE7EEF8,
-    .inputFill = 0xFFF1F4F9, .inputFillHover = 0xFFE8EDF4, .controlFill = 0xFFE6EBF2, .controlFillHover = 0xFFDCE3EC,
-    .controlBorder = 0x2E0A2F5C, .mediaPlaceholder = 0xFFD9E1EC, .divider = 0x180A2F5C, .placeholder = 0xFF54697F,
-    .icon = 0xFF4C6178, .link = 0xFF0050C8, .focusRing = 0xFF0068FF, .railHover = 0x26000000, .railSelected = 0x40000000,
-    .timestamp = 0xCC44566E, .uiAccent = 0xFF0068FF, .activeness = 0xFF0068FF, .uiLink = 0xFF0050C8,
-    .reactionSurface = 0xFFFFFFFF, .inactiveSubtle = 0xFF718295, .inactiveDisabled = 0xFFD3DDEC, .activeDisabled = 0xFFADD1FF,
-    .dropOverlay = 0xFFEFF6FF, .badge = 0xFFD8342A, .success = 0xFF1F9254, .errorBackground = 0xFFFFE3E0,
-    .warningBackground = 0xFFFFF2D0
+    .accent = 0xFFC46B48, .accentHover = 0xFFA85636, .accentTonal = 0xFFF6E3D7, .accentTonalText = 0xFF8F4528,
+    .rail = 0xFF10222A, .chat = 0xFFF3ECE4, .surface = 0xFFFAF6F1, .elevatedSurface = 0xFFFFFFFF, .card = 0xFFF7F1EA,
+    .text = 0xFF10222A, .secondaryText = 0xFF4F6066, .border = 0x1A10222A, .bubbleMine = 0xFFF3DFD2,
+    .bubbleTheir = 0xFFFFFFFF, .hover = 0x0F10222A, .selected = 0xFFEFE3D8, .pinned = 0xFFECE4DA,
+    .inputFill = 0xFFEDE6DE, .inputFillHover = 0xFFE4DBD0, .controlFill = 0xFFEBE4DC, .controlFillHover = 0xFFE1D8CE,
+    .controlBorder = 0x2610222A, .mediaPlaceholder = 0xFFE2D9CE, .divider = 0x1610222A, .placeholder = 0xFF637378,
+    .icon = 0xFF4F6066, .link = 0xFFA85636, .focusRing = 0xFFC46B48, .railHover = 0x1FFFFFFF, .railSelected = 0x2EFFFFFF,
+    .timestamp = 0xB84F6066, .uiAccent = 0xFFC46B48, .activeness = 0xFFC46B48, .uiLink = 0xFFA85636,
+    .reactionSurface = 0xFFFFFFFF, .inactiveSubtle = 0xFF7B898E, .inactiveDisabled = 0xFFD9D0C5, .activeDisabled = 0xFFE8BBA6,
+    .dropOverlay = 0xFFF8ECE4, .badge = 0xFFC83E32, .success = 0xFF28875A, .errorBackground = 0xFFFCE4E1,
+    .warningBackground = 0xFFFCF2D6
 };
 
 constexpr ZaloPalette kDaybreakDark{
-    .accent = 0xFF1A6BF2, .accentHover = 0xFF75AAFF, .accentTonal = 0xFF1B4079, .accentTonalText = 0xFFB9D5FF,
-    .rail = 0xFF0E1B2F, .chat = 0xFF101F35, .surface = 0xFF192B46, .elevatedSurface = 0xFF243B61, .card = 0xFF203555,
-    .text = 0xFFEDF3FC, .secondaryText = 0xFFAEC0D8, .border = 0x1AFFFFFF, .bubbleMine = 0xFF1A4582,
-    .bubbleTheir = 0xFF223855, .hover = 0x14FFFFFF, .selected = 0xFF28436B, .pinned = 0xFF15253E,
-    .inputFill = 0xFF102038, .inputFillHover = 0xFF1C314F, .controlFill = 0xFF13233C, .controlFillHover = 0xFF243B61,
-    .controlBorder = 0x1FFFFFFF, .mediaPlaceholder = 0xFF203451, .divider = 0x1AFFFFFF, .placeholder = 0xFF9BAFC8,
-    .icon = 0xFFAEC0D8, .link = 0xFF9DC5FF, .focusRing = 0xFF75AAFF, .railHover = 0x1AFFFFFF, .railSelected = 0x14FFFFFF,
-    .timestamp = 0x990A1424, .uiAccent = 0xFF1A6BF2, .activeness = 0xFF9DC5FF, .uiLink = 0xFF9DC5FF,
-    .reactionSurface = 0xFF203555, .inactiveSubtle = 0xFF7F93AC, .inactiveDisabled = 0xFF344A66, .activeDisabled = 0xFF1B4079,
-    .dropOverlay = 0xFF162C4C, .badge = 0xFFD93B34, .success = 0xFF62D394, .errorBackground = 0xFF46202B,
-    .warningBackground = 0xFF42371A
+    .accent = 0xFFE09A78, .accentHover = 0xFFF4B79C, .accentTonal = 0xFF243B42, .accentTonalText = 0xFFF4B79C,
+    .rail = 0xFF0B181E, .chat = 0xFF0F2128, .surface = 0xFF142A33, .elevatedSurface = 0xFF1D3A46, .card = 0xFF17323C,
+    .text = 0xFFF7EEE7, .secondaryText = 0xFFB9C6C8, .border = 0x24FFFFFF, .bubbleMine = 0xFF1E3E49,
+    .bubbleTheir = 0xFF17323C, .hover = 0x14FFFFFF, .selected = 0xFF21424E, .pinned = 0xFF12262E,
+    .inputFill = 0xFF0D1C22, .inputFillHover = 0xFF17323C, .controlFill = 0xFF12262E, .controlFillHover = 0xFF1E3C47,
+    .controlBorder = 0x24FFFFFF, .mediaPlaceholder = 0xFF1B3640, .divider = 0x1CFFFFFF, .placeholder = 0xFF93A5A8,
+    .icon = 0xFFB9C6C8, .link = 0xFFF4B79C, .focusRing = 0xFFF4B79C, .railHover = 0x1AFFFFFF, .railSelected = 0x1FFFFFFF,
+    .timestamp = 0x99081317, .uiAccent = 0xFFE09A78, .activeness = 0xFFF4B79C, .uiLink = 0xFFF4B79C,
+    .reactionSurface = 0xFF17323C, .inactiveSubtle = 0xFF7D9296, .inactiveDisabled = 0xFF2B444D, .activeDisabled = 0xFF3E4B49,
+    .dropOverlay = 0xFF142C35, .badge = 0xFFD94A3D, .success = 0xFF68C99A, .errorBackground = 0xFF422124,
+    .warningBackground = 0xFF3F341D
 };
 
-constexpr QRgb kDaybreakTop[] = {0xFFEEF1F6, 0xFF0E203D};
-constexpr QRgb kDaybreakBottom[] = {0xFFEEF1F6, 0xFF17243C};
+constexpr QRgb kDaybreakTop[] = {0xFFF5EFE7, 0xFF0F2128};
+constexpr QRgb kDaybreakBottom[] = {0xFFEEE6DC, 0xFF152C35};
 
 QColor tintLightBase(QRgb baseRgba, const QColor& accent, double ratio) {
     const QColor base = QColor::fromRgba(baseRgba);

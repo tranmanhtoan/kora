@@ -1,22 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <linearGradient id="kora-bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#5B5CE6"/>
-      <stop offset="55%" stop-color="#7059EE"/>
-      <stop offset="100%" stop-color="#8B5CF6"/>
+    <linearGradient id="kora-sea" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#17323C"/>
+      <stop offset="100%" stop-color="#0F2128"/>
     </linearGradient>
-    <linearGradient id="kora-glow" x1="15%" y1="10%" x2="85%" y2="90%">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
-      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+    <linearGradient id="kora-sheen" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F7EEE7" stop-opacity="0.10"/>
+      <stop offset="45%" stop-color="#F7EEE7" stop-opacity="0.0"/>
     </linearGradient>
   </defs>
-  <rect x="20" y="20" width="472" height="472" rx="112" fill="url(#kora-bg)"/>
-  <rect x="20" y="20" width="472" height="472" rx="112" fill="url(#kora-glow)"/>
-  <rect x="24" y="24" width="464" height="464" rx="108" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="4"/>
-  <!-- Geometric K mark -->
-  <path fill="#FFFFFF" d="M148 128c0-11 9-20 20-20h36c11 0 20 9 20 20v256c0 11-9 20-20 20h-36c-11 0-20-9-20-20V128z"/>
-  <path fill="#FFFFFF" d="M232 256l106-138c7-9 19-12 29-7l26 14c10 5 13 18 6 27L294 282l-62-26z"/>
-  <path fill="#E0DCFF" d="M262 246l138 124c9 8 9 22 0 30l-20 18c-9 8-22 8-30 0L224 294l38-48z"/>
-  <!-- Subtle AI/chat spark dot -->
-  <circle cx="378" cy="134" r="18" fill="#C4B5FD"/>
+  <rect x="20" y="20" width="472" height="472" rx="112" fill="url(#kora-sea)"/>
+  <rect x="20" y="20" width="472" height="472" rx="112" fill="url(#kora-sheen)"/>
+  <rect x="23" y="23" width="466" height="466" rx="109" fill="none" stroke="#F7EEE7" stroke-opacity="0.14" stroke-width="3"/>
+  <!-- Warm parchment geometric K -->
+  <path fill="#F7EEE7" d="M150 132c0-10 8-18 18-18h36c10 0 18 8 18 18v248c0 10-8 18-18 18h-36c-10 0-18-8-18-18V132z"/>
+  <path fill="#F7EEE7" d="M234 256l102-134c7-9 19-11 28-6l24 13c9 5 12 17 5 25L294 282l-60-26z"/>
+  <!-- Warm terracotta lower arm -->
+  <path fill="#F4B79C" d="M262 246l134 120c8 7 8 20 0 28l-19 17c-8 7-20 7-28 0L224 294l38-48z"/>
 </svg>
