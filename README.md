@@ -142,7 +142,7 @@ Download the latest build from [Releases](https://github.com/tranmanhtoan/kora/r
     ```bash
     xattr -dr com.apple.quarantine /Applications/Kora.app
     ```
-- **Windows (x86_64):** Run `*-setup.exe` (NSIS installer) or extract the portable `*.zip`.
+- **Windows (x86_64):** Run `*-setup.exe` (NSIS installer) or extract the portable `*.zip` — or install via Winget once published (`winget install TranManhToan.Kora`; see [packaging/winget/README.md](packaging/winget/README.md)).
   - The installer is not code-signed yet, so Windows SmartScreen may show an unknown publisher prompt. Verify the SHA-256 checksum on the release page before running.
 
 ## Build from source
@@ -163,7 +163,8 @@ bash scripts/build-mac.sh
 ```powershell
 git clone https://github.com/tranmanhtoan/kora.git
 cd kora
-pwsh scripts/build-win.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\build-win.ps1
+# Or with PowerShell 7: pwsh scripts/build-win.ps1
 # Outputs: dist-win/*-setup.exe and dist-win/*.zip
 ```
 

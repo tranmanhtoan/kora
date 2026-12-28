@@ -89,10 +89,20 @@ jobs:
     needs: [macos, windows]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: release-assets
           merge-multiple: true
+      - name: Generate Winget manifests
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          SETUP_EXE="$(ls release-assets/*-setup.exe | head -n 1)"
+          python3 scripts/generate_winget_manifest.py \
+            --version "$VERSION" \
+            --installer-file "$SETUP_EXE" \
+            --out dist-winget \
+            --zip-out "release-assets/Kora-${VERSION}-winget-manifests.zip"
       - name: Generate SHA256SUMS
         run: |
           cd release-assets
@@ -102,3 +112,27 @@ jobs:
         with:
           files: release-assets/*
           generate_release_notes: true
+
+  winget:
+    name: Submit Winget Update PR
+    needs: [publish]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check WINGET_TOKEN
+        id: auth
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          if [ -n "$WINGET_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "WINGET_TOKEN secret not set; skipping automatic winget-pkgs PR."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Publish to microsoft/winget-pkgs
+        if: steps.auth.outputs.enabled == 'true'
+        uses: vedantmgoyal9/winget-releaser@main
+        with:
+          identifier: TranManhToan.Kora
+          installers-regex: '-setup\.exe$'
+          token: ${{ secrets.WINGET_TOKEN }}

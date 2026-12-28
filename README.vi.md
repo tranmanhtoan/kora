@@ -142,7 +142,7 @@ Tải bản mới nhất tại [Releases](https://github.com/tranmanhtoan/kora/r
     ```bash
     xattr -dr com.apple.quarantine /Applications/Kora.app
     ```
-- **Windows (x86_64):** Chạy `*-setup.exe` (bộ cài NSIS) hoặc giải nén bản portable `*.zip`.
+- **Windows (x86_64):** Chạy `*-setup.exe` (bộ cài NSIS), giải nén bản portable `*.zip`, hoặc cài qua Winget sau khi đã phát hành (`winget install TranManhToan.Kora`; xem [packaging/winget/README.md](packaging/winget/README.md)).
   - Bộ cài chưa ký chứng chỉ số nên Windows SmartScreen có thể hiện cảnh báo nhà phát hành không xác định. Hãy đối chiếu SHA-256 trên trang release trước khi chạy.
 
 ## Tự biên dịch
@@ -163,7 +163,8 @@ bash scripts/build-mac.sh
 ```powershell
 git clone https://github.com/tranmanhtoan/kora.git
 cd kora
-pwsh scripts/build-win.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\build-win.ps1
+# Hoặc với PowerShell 7: pwsh scripts/build-win.ps1
 # Xuất ra: dist-win/*-setup.exe và dist-win/*.zip
 ```
 

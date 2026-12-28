@@ -26,7 +26,7 @@ cmake -S "${ROOT}" -B "${BUILD_DIR}" -G Ninja \
   -DZALOS_WITH_CALLS=OFF \
   -DZALOS_USE_MIMALLOC=OFF \
   -DCMAKE_PREFIX_PATH="${QT_PREFIX};${OPENSSL_PREFIX}" \
-  "${CMAKE_EXTRA_ARGS[@]}"
+  ${CMAKE_EXTRA_ARGS[@]+"${CMAKE_EXTRA_ARGS[@]}"}
 
 cmake --build "${BUILD_DIR}" -j"$(sysctl -n hw.ncpu)"
 
