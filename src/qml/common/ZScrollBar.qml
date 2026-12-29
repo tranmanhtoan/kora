@@ -5,14 +5,14 @@ import Zalos
 T.ScrollBar {
     id: control
     readonly property bool touch: InputActivity.touchActive
-    implicitWidth: control.touch ? Theme.dp(14) : Theme.dp(8)
-    implicitHeight: control.touch ? Theme.dp(14) : Theme.dp(8)
+    implicitWidth: control.touch ? Theme.dp(14) : Theme.dp(7)
+    implicitHeight: control.touch ? Theme.dp(14) : Theme.dp(7)
     minimumSize: 0.04
     padding: Theme.dp(1)
 
     contentItem: Rectangle {
-        implicitWidth: control.touch ? Theme.dp(12) : Theme.dp(6)
-        implicitHeight: control.touch ? Theme.dp(12) : Theme.dp(6)
+        implicitWidth: control.touch ? Theme.dp(12) : Theme.dp(5)
+        implicitHeight: control.touch ? Theme.dp(12) : Theme.dp(5)
         radius: Math.min(width, height) / 2
         color: control.pressed ? ThemeManager.secondaryTextColor : ThemeManager.controlBorderColor
         opacity: 0.0

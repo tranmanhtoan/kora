@@ -18,11 +18,14 @@ T.TextField {
     selectedTextColor: ThemeManager.selectionTextColor
     font.family: Theme.fontFamily
     font.pixelSize: Theme.fontBody
+    hoverEnabled: true
     background: Rectangle {
         radius: Theme.radiusSmall
-        color: ThemeManager.inputFillColor
-        border.color: control.activeFocus ? Theme.zaloBlue : ThemeManager.controlBorderColor
-        border.width: 1
+        color: control.hovered && !control.activeFocus ? ThemeManager.inputFillHoverColor : ThemeManager.inputFillColor
+        border.color: control.activeFocus ? ThemeManager.focusRingColor : ThemeManager.controlBorderColor
+        border.width: control.activeFocus ? 1.5 : 1
+        Behavior on color { ColorAnimation { duration: Theme.animFast } }
+        Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
     }
 
     Loader {

@@ -194,9 +194,9 @@ ColumnLayout {
         SettingsToggleRow {
             objectName: "showKikiButtonRow"
             Layout.fillWidth: true
-            title: I18n.t("Trợ lý Kiki", "Kiki assistant")
-            subtitle: I18n.t("Nút mở trợ lý Kiki ở cuối thanh điều hướng",
-                             "Button to open the Kiki assistant at the bottom of the navigation bar")
+            title: I18n.t("Kora AI", "Kora AI")
+            subtitle: I18n.t("Nút mở trung tâm Kora AI (Tìm kiếm ngữ nghĩa & MCP) trên thanh điều hướng",
+                             "Button to open the Kora AI hub (Semantic Search & MCP) on the navigation bar")
             checked: ZaloClient.showKikiButton
             onToggled: function(value: bool): void { ZaloClient.showKikiButton = value; }
         }

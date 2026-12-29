@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(kora VERSION 1.0.0 LANGUAGES C CXX)
+project(kora VERSION 1.0.1 LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJCXX)
 endif()
@@ -291,6 +291,8 @@ set(ZALOS_COMMON_SOURCES
     src/core/backup/drive_store.cpp
     src/core/backup/onedrive_store.h
     src/core/backup/onedrive_store.cpp
+    src/core/ai/ai_assistant.h
+    src/core/ai/ai_assistant.cpp
     src/core/search/semantic_search.h
     src/core/search/semantic_search.cpp
     src/core/mcp/mcp_server.h
@@ -750,6 +752,7 @@ qt_add_qml_module(zalos_app
         src/qml/chat/ChatSenderName.qml
         src/qml/chat/ChatMessageRow.qml
         src/qml/chat/ChatQuickMessagePopup.qml
+        src/qml/chat/ChatAiSuggestPopup.qml
         src/qml/chat/DrawingBackgroundPopup.qml
         src/qml/chat/ChatReminderPopup.qml
         src/qml/chat/ChatMessageMenu.qml
@@ -1122,6 +1125,8 @@ install(FILES assets/icons/${APP_SLUG}.svg
 )
 
 install(FILES assets/fonts/TwemojiMozilla.ttf assets/fonts/TwemojiMozilla-CC-BY-4.0.txt
+    assets/fonts/Inter-Variable.ttf assets/fonts/Inter-OFL.txt
+    assets/fonts/JetBrainsMono-Variable.ttf assets/fonts/JetBrainsMono-OFL.txt
     assets/fonts/BeVietnamPro-Regular.ttf assets/fonts/BeVietnamPro-Italic.ttf assets/fonts/BeVietnamPro-Medium.ttf
     assets/fonts/BeVietnamPro-SemiBold.ttf assets/fonts/BeVietnamPro-Bold.ttf assets/fonts/BeVietnamPro-OFL.txt
     DESTINATION ${CMAKE_INSTALL_DATADIR}/${APP_SLUG}/fonts

@@ -211,14 +211,14 @@ Rectangle {
 
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: Theme.dp(64)
+            Layout.preferredHeight: Theme.dp(56)
             color: "transparent"
 
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: Theme.dp(16)
-                anchors.rightMargin: Theme.dp(12)
-                spacing: Theme.dp(4)
+                anchors.leftMargin: Theme.dp(12)
+                anchors.rightMargin: Theme.dp(10)
+                spacing: Theme.dp(6)
 
                 ZSearchField {
                     id: searchInput
@@ -227,14 +227,14 @@ Rectangle {
                     focusOnBoxPress: true
                     Layout.fillWidth: true
                     Layout.preferredHeight: Theme.dp(36)
-                    cornerRadius: Theme.dp(18)
+                    cornerRadius: Theme.radiusMedium
                     fillColor: ThemeManager.inputFillColor
-                    focusFillColor: ThemeManager.surfaceColor
-                    idleBorderColor: "transparent"
-                    iconSize: 16
-                    iconGap: Theme.dp(6)
-                    font.pixelSize: Theme.fontBody
-                    placeholderText: I18n.t("Tìm kiếm", "Search")
+                    focusFillColor: ThemeManager.elevatedSurfaceColor
+                    idleBorderColor: ThemeManager.borderColor
+                    iconSize: 14
+                    iconGap: Theme.dp(7)
+                    font.pixelSize: Theme.fontSmall
+                    placeholderText: I18n.t("Tìm kiếm…", "Search…")
                     placeholderTextColor: ThemeManager.secondaryTextColor
                     placeholderOnFocus: false
                     debounceInterval: 0
@@ -247,6 +247,27 @@ Rectangle {
                     refocusOnClear: false
                     resetInputMethodOnClear: true
                     onCleared: searchInput.focus = false
+                    Rectangle {
+                        visible: !searchInput.hasInput && !searchInput.activeFocus
+                        anchors.right: parent.right
+                        anchors.rightMargin: Theme.dp(8)
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: kbdHint.implicitWidth + Theme.dp(10)
+                        height: Theme.dp(20)
+                        radius: Theme.corner(6)
+                        color: ThemeManager.surfaceColor
+                        border.width: 1
+                        border.color: ThemeManager.borderColor
+                        ZText {
+                            id: kbdHint
+                            anchors.centerIn: parent
+                            mono: true
+                            text: "⌘K"
+                            font.pixelSize: Theme.fontMicro
+                            font.weight: Font.Medium
+                            color: ThemeManager.secondaryTextColor
+                        }
+                    }
                     iconOverlay: ZIcon {
                         objectName: "hiddenUnreadDot"
                         visible: ZaloClient.hiddenChats.hiddenUnread
@@ -703,8 +724,8 @@ Rectangle {
 
                 Row {
                     id: tabRow
-                    height: tabScroll.contentItem.height
-                    spacing: Theme.dp(16)
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: Theme.dp(4)
 
                     ViewCategoryTab {
                         categoryKey: ""

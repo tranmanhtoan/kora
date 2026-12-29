@@ -41,6 +41,7 @@ class ThemeManager : public QObject {
     Q_PROPERTY(bool coloredNames READ coloredNames WRITE setColoredNames NOTIFY personalizationChanged FINAL)
     Q_PROPERTY(int scrollFeel READ scrollFeel WRITE setScrollFeel NOTIFY personalizationChanged FINAL)
     Q_PROPERTY(int scrollSpeed READ scrollSpeed WRITE setScrollSpeed NOTIFY personalizationChanged FINAL)
+    Q_PROPERTY(bool reducedMotion READ reducedMotion WRITE setReducedMotion NOTIFY personalizationChanged FINAL)
     Q_PROPERTY(QString accentPreset READ accentPreset WRITE setAccentPreset NOTIFY accentPresetChanged FINAL)
     Q_PROPERTY(QString customAccentHex READ customAccentHex NOTIFY accentPresetChanged FINAL)
     Q_PROPERTY(bool customAccentAdjusted READ customAccentAdjusted NOTIFY customAccentAdjustedChanged FINAL)
@@ -48,6 +49,7 @@ class ThemeManager : public QObject {
     Q_PROPERTY(QString appFontFamily READ appFontFamily NOTIFY systemFontFamilyChanged FINAL)
     Q_PROPERTY(QString fontChoice READ fontChoice WRITE setFontChoice NOTIFY fontChoiceChanged FINAL)
     Q_PROPERTY(QString defaultFontFamily READ defaultFontFamily CONSTANT FINAL)
+    Q_PROPERTY(QString monoFontFamily READ monoFontFamily CONSTANT FINAL)
     Q_PROPERTY(QString desktopFontFamily READ desktopFontFamily NOTIFY desktopFontFamilyChanged FINAL)
     Q_PROPERTY(QColor systemAccentColor READ systemAccentColor NOTIFY systemAccentColorChanged FINAL)
     Q_PROPERTY(bool isWayland READ isWayland CONSTANT FINAL)
@@ -266,6 +268,8 @@ public:
     void setScrollFeel(int feel) { personalize(m_scrollFeel, feel, WheelScroll::Instant, WheelScroll::Soft, "appearance/scrollFeel"); }
     int scrollSpeed() const { return m_scrollSpeed; }
     void setScrollSpeed(int speed) { personalize(m_scrollSpeed, speed, WheelScroll::Slow, WheelScroll::Fast, "appearance/scrollSpeed"); }
+    bool reducedMotion() const { return m_reducedMotion != 0; }
+    void setReducedMotion(bool on) { personalize(m_reducedMotion, on ? 1 : 0, 0, 1, "appearance/reducedMotion"); }
     Q_INVOKABLE void resetAppearance();
     QString accentPreset() const { return m_accentPreset; }
     Q_INVOKABLE void setAccentPreset(const QString& preset);
@@ -296,6 +300,7 @@ public:
     QString fontChoice() const { return m_fontChoice; }
     void setFontChoice(const QString& choice);
     QString defaultFontFamily() const { return fallbackUiFamily(); }
+    QString monoFontFamily() const { return bundledMonoFamily(); }
     QString emojiFontFamily() const { return registerEmojiFallbackFont(); }
     QString desktopFontFamily() const { return m_desktopFontFamily; }
     Q_INVOKABLE QStringList availableFontFamilies();
@@ -304,6 +309,7 @@ public:
     static QString familyFromFontSpec(const QString& spec);
     static QString registerEmojiFallbackFont();
     static QString fallbackUiFamily();
+    static QString bundledMonoFamily();
     static QString installedFamilyName(const QString& family);
     static bool isEmojiOrSymbolFamily(const QString& family);
     static bool isUsableUiFamily(const QString& family);
@@ -555,8 +561,9 @@ private:
     int m_coloredNames{1};
     int m_scrollFeel{WheelScroll::Crisp};
     int m_scrollSpeed{WheelScroll::Medium};
-    QString m_accentPreset{QStringLiteral("blue")};
-    QColor m_customAccent{QStringLiteral("#0068FF")};
+    int m_reducedMotion{0};
+    QString m_accentPreset{QStringLiteral("indigo")};
+    QColor m_customAccent{QStringLiteral("#5B5CE6")};
     bool m_isDarkMode{false};
     bool m_systemIsDark{false};
     mutable QVariantMap m_systemPreview;

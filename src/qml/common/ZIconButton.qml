@@ -12,7 +12,7 @@ Rectangle {
     property int tooltipDelay: 350
     property bool highlighted: false
     property bool pressTint: true
-    property real pressedScale: 0.92
+    property real pressedScale: 0.94
     readonly property bool pressed: mouse.pressed
     readonly property bool hovered: mouse.containsMouse
 
@@ -23,10 +23,10 @@ Rectangle {
     height: Theme.dp(32)
     implicitWidth: Theme.dp(32)
     implicitHeight: Theme.dp(32)
-    radius: width / 2
+    radius: Theme.radiusSmall
     activeFocusOnTab: true
     border.width: root.activeFocus ? 2 : 0
-    border.color: Theme.zaloBlue
+    border.color: ThemeManager.focusRingColor
     Keys.onReturnPressed: function(event: KeyEvent) {
         root.clicked();
         event.accepted = true;
@@ -43,8 +43,9 @@ Rectangle {
         if (root.pressTint && mouse.pressed) return ThemeManager.selectedColor;
         return root.highlighted || mouse.containsMouse ? ThemeManager.hoverColor : ThemeManager.hoverClearColor;
     }
+    Behavior on color { ColorAnimation { duration: Theme.animFast } }
     scale: mouse.pressed ? root.pressedScale : 1.0
-    Behavior on scale { NumberAnimation { duration: 100 } }
+    Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
 
     Accessible.role: Accessible.Button
     Accessible.name: root.tooltip !== "" ? root.tooltip : root.iconName

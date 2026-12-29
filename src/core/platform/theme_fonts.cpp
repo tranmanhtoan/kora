@@ -30,6 +30,7 @@ QString& cachedEmojiFallbackFamily() {
 QString findBundledFontPath(const QString& fileName) {
     const QString appDir = QCoreApplication::applicationDirPath();
     QStringList candidates{
+        appDir + QStringLiteral("/../Resources/fonts/") + fileName,
         appDir + QStringLiteral("/../share/" ZALOS_APP_SLUG "/fonts/") + fileName,
         appDir + QStringLiteral("/assets/fonts/") + fileName,
         appDir + QStringLiteral("/../assets/fonts/") + fileName,
@@ -152,6 +153,7 @@ QString ThemeManager::registerEmojiFallbackFont() {
             QStringLiteral("Sans Serif"),
             QStringLiteral("sans-serif"),
             QStringLiteral("Inter"),
+            QStringLiteral("JetBrains Mono"),
             QStringLiteral("Nola Sans"),
             QStringLiteral("Be Vietnam Pro"),
             QStringLiteral("Noto Sans"),
@@ -170,6 +172,11 @@ QString ThemeManager::registerEmojiFallbackFont() {
 QString ThemeManager::installedFamilyName(const QString& family) {
     const QString wanted = family.trimmed();
     if (wanted.isEmpty()) return {};
+#ifdef Q_OS_MACOS
+    if (wanted.compare(QLatin1String(".AppleSystemUIFont"), Qt::CaseInsensitive) == 0) {
+        return QStringLiteral(".AppleSystemUIFont");
+    }
+#endif
     for (const QString& entry : QFontDatabase::families()) {
         QString name = entry;
         const int bracket = name.indexOf(QLatin1String(" ["));
@@ -198,6 +205,9 @@ bool ThemeManager::isEmojiOrSymbolFamily(const QString& family) {
 }
 
 bool ThemeManager::isUsableUiFamily(const QString& family) {
+#ifdef Q_OS_MACOS
+    if (family.trimmed().compare(QLatin1String(".AppleSystemUIFont"), Qt::CaseInsensitive) == 0) return true;
+#endif
     const QString name = installedFamilyName(family);
     return !name.isEmpty() && !isEmojiOrSymbolFamily(name) && drawsVietnamese(name);
 }
@@ -214,6 +224,12 @@ QString ThemeManager::chooseUiFont(const QStringList& specs, const std::function
 QString ThemeManager::fallbackUiFamily() {
     static QString family;
     if (!family.isEmpty()) return family;
+    const QString interPath = findBundledFontPath(QStringLiteral("Inter-Variable.ttf"));
+    if (!interPath.isEmpty()) {
+        const int id = QFontDatabase::addApplicationFont(interPath);
+        const QStringList families = id >= 0 ? QFontDatabase::applicationFontFamilies(id) : QStringList();
+        if (!families.isEmpty()) family = families.first();
+    }
     for (const char* face : {"Regular", "Italic", "Medium", "SemiBold", "Bold"}) {
         const QString path = findBundledFontPath(QStringLiteral("BeVietnamPro-%1.ttf").arg(QLatin1String(face)));
         const int id = path.isEmpty() ? -1 : QFontDatabase::addApplicationFont(path);
@@ -221,6 +237,21 @@ QString ThemeManager::fallbackUiFamily() {
         if (family.isEmpty() && !families.isEmpty()) family = families.first();
     }
     return family.isEmpty() ? QGuiApplication::font().family() : family;
+}
+
+QString ThemeManager::bundledMonoFamily() {
+    static QString family;
+    if (!family.isEmpty()) return family;
+    const QString monoPath = findBundledFontPath(QStringLiteral("JetBrainsMono-Variable.ttf"));
+    if (!monoPath.isEmpty()) {
+        const int id = QFontDatabase::addApplicationFont(monoPath);
+        const QStringList families = id >= 0 ? QFontDatabase::applicationFontFamilies(id) : QStringList();
+        if (!families.isEmpty()) family = families.first();
+    }
+    if (family.isEmpty()) {
+        family = QFontDatabase::systemFont(QFontDatabase::FixedFont).family();
+    }
+    return family;
 }
 
 void ThemeManager::applyEmojiFallbackToFamily(const QString& family) {

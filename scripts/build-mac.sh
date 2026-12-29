@@ -96,13 +96,26 @@ if [[ "${KORA_SKIP_MACDEPLOYQT:-0}" != "1" ]] && command -v "${QT_PREFIX}/bin/ma
       fi
     done
   fi
-  # Rewrite Qt framework references inside bundled PlugIns, Frameworks, and QML plugins
-  python3 - "${APP_BUNDLE}" <<'PY'
+  # Rewrite Qt framework & Homebrew dylib references across executable, PlugIns, Frameworks, and QML plugins
+  python3 - "${APP_BUNDLE}" "${APP_NAME}" <<'PY'
 import os, subprocess, sys
-app = sys.argv[1]
+app, app_name = sys.argv[1], sys.argv[2]
 fw_dir = os.path.join(app, "Contents/Frameworks")
 bundled = set(os.listdir(fw_dir)) if os.path.isdir(fw_dir) else set()
-for sub in ("Contents/PlugIns", "Contents/Frameworks", "Contents/Resources/qml"):
+
+def rewrite_target(dep):
+    if ".framework/" in dep and (dep.startswith("@rpath/") or "/opt/homebrew/" in dep or "/usr/local/" in dep):
+        fw_name = [seg for seg in dep.split("/") if seg.endswith(".framework")][0]
+        if fw_name in bundled:
+            name = fw_name[:-len(".framework")]
+            return f"@executable_path/../Frameworks/{fw_name}/Versions/A/{name}"
+    elif dep.endswith(".dylib") and (dep.startswith("@rpath/") or "/opt/homebrew/" in dep or "/usr/local/" in dep):
+        base_lib = os.path.basename(dep)
+        if base_lib in bundled:
+            return f"@executable_path/../Frameworks/{base_lib}"
+    return None
+
+for sub in ("Contents/MacOS", "Contents/PlugIns", "Contents/Frameworks", "Contents/Resources/qml"):
     base = os.path.join(app, sub)
     if not os.path.isdir(base):
         continue
@@ -111,34 +124,67 @@ for sub in ("Contents/PlugIns", "Contents/Frameworks", "Contents/Resources/qml")
             p = os.path.join(root, fn)
             if os.path.islink(p):
                 continue
-            if not (fn.endswith(".dylib") or ("Versions/A/" in p and fn == os.path.basename(os.path.dirname(os.path.dirname(os.path.dirname(p)))).replace(".framework", ""))):
+            is_main_exe = (sub == "Contents/MacOS" and fn == app_name)
+            is_fw_bin = ("Versions/A/" in p and fn == os.path.basename(os.path.dirname(os.path.dirname(os.path.dirname(p)))).replace(".framework", ""))
+            if not (is_main_exe or fn.endswith(".dylib") or is_fw_bin):
                 continue
             try:
                 out = subprocess.check_output(["otool", "-L", p], text=True, stderr=subprocess.DEVNULL)
             except Exception:
                 continue
-            for line in out.splitlines()[1:]:
-                dep = line.strip().split(" ", 1)[0]
-                if ".framework/" in dep and ("@rpath/" in dep or "/opt/homebrew/" in dep):
-                    fw_name = [seg for seg in dep.split("/") if seg.endswith(".framework")][0]
-                    if fw_name in bundled:
-                        name = fw_name[:-len(".framework")]
-                        new_dep = f"@executable_path/../Frameworks/{fw_name}/Versions/A/{name}"
-                        if dep != new_dep:
+            lines = out.splitlines()[1:]
+            # Fix LC_ID_DYLIB only when otool -D reports an actual install name ID
+            own_id = None
+            if not is_main_exe:
+                try:
+                    d_lines = [l.strip() for l in subprocess.check_output(["otool", "-D", p], text=True, stderr=subprocess.DEVNULL).splitlines()[1:] if l.strip()]
+                    if d_lines:
+                        own_id = d_lines[0]
+                        new_id = rewrite_target(own_id)
+                        if new_id and own_id != new_id:
                             os.chmod(p, 0o755)
-                            subprocess.run(["install_name_tool", "-change", dep, new_dep, p], check=False, stderr=subprocess.DEVNULL)
+                            subprocess.run(["install_name_tool", "-id", new_id, p], check=False, stderr=subprocess.DEVNULL)
+                except Exception:
+                    pass
+            for line in lines:
+                dep = line.strip().split(" ", 1)[0]
+                if own_id and dep == own_id:
+                    continue
+                new_dep = rewrite_target(dep)
+                if new_dep and dep != new_dep:
+                    os.chmod(p, 0o755)
+                    subprocess.run(["install_name_tool", "-change", dep, new_dep, p], check=False, stderr=subprocess.DEVNULL)
+            # Strip Homebrew/local LC_RPATH entries from main executable so dyld never loads duplicate Qt
+            if is_main_exe:
+                try:
+                    l_out = subprocess.check_output(["otool", "-l", p], text=True, stderr=subprocess.DEVNULL)
+                except Exception:
+                    l_out = ""
+                rpath_next = False
+                for line in l_out.splitlines():
+                    s = line.strip()
+                    if s == "cmd LC_RPATH":
+                        rpath_next = True
+                    elif rpath_next and s.startswith("path "):
+                        rpath = s[len("path "):].split(" (offset", 1)[0]
+                        rpath_next = False
+                        if "/opt/homebrew/" in rpath or "/usr/local/" in rpath:
+                            os.chmod(p, 0o755)
+                            subprocess.run(["install_name_tool", "-delete_rpath", rpath, p], check=False, stderr=subprocess.DEVNULL)
 PY
   cat > "${APP_BUNDLE}/Contents/Resources/qt.conf" <<'QTC'
 [Paths]
 Plugins = ../PlugIns
-Imports = qml
-Qml2Imports = qml
+Imports = ../Resources/qml
+QmlImports = ../Resources/qml
+Qml2Imports = ../Resources/qml
 QTC
 fi
 
-# Always re-sign all QML dylibs + bundle ad-hoc AFTER strip, macdeployqt, and install_name_tool (required on Apple Silicon)
-find "${APP_BUNDLE}/Contents/Resources" -name "*.dylib" -exec codesign --force --sign - {} + 2>/dev/null || true
-codesign --force --deep --sign - "${APP_BUNDLE}"
+# Always re-sign all QML dylibs + bundle AFTER strip, macdeployqt, and install_name_tool (required on Apple Silicon)
+SIGN_IDENTITY="${KORA_CODESIGN_IDENTITY:--}"
+find "${APP_BUNDLE}/Contents/Resources" -name "*.dylib" -exec codesign --force --sign "${SIGN_IDENTITY}" {} + 2>/dev/null || true
+codesign --force --deep --sign "${SIGN_IDENTITY}" "${APP_BUNDLE}"
 
 # Create drag-and-drop .dmg installer unless skipped
 if [[ "${KORA_SKIP_DMG:-0}" != "1" ]] && command -v hdiutil >/dev/null 2>&1; then

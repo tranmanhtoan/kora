@@ -22,8 +22,21 @@ T.Popup {
     onYChanged: if (popup.opened) popup.snapEdges()
     onWidthChanged: if (popup.opened) popup.snapEdges()
     onHeightChanged: if (popup.opened) popup.snapEdges()
+    enter: Transition {
+        ParallelAnimation {
+            NumberAnimation { property: "opacity"; from: 0.0; to: 1.0; duration: Theme.animFast; easing.type: Easing.OutCubic }
+            NumberAnimation { property: "scale"; from: 0.96; to: 1.0; duration: Theme.animFast; easing.type: Easing.OutCubic }
+        }
+    }
+    exit: Transition {
+        ParallelAnimation {
+            NumberAnimation { property: "opacity"; from: 1.0; to: 0.0; duration: Theme.animInstant; easing.type: Easing.OutQuad }
+            NumberAnimation { property: "scale"; from: 1.0; to: 0.97; duration: Theme.animInstant; easing.type: Easing.OutQuad }
+        }
+    }
     background: ZSurface {
+        color: ThemeManager.elevatedSurfaceColor
         border.color: ThemeManager.popupBorderColor
-        radius: Theme.corner(8)
+        radius: Theme.radiusMedium
     }
 }

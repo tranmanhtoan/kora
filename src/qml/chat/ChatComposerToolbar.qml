@@ -17,6 +17,7 @@ Rectangle {
     signal mentionRequested()
     signal reminderRequested()
     signal quickMessageRequested()
+    signal aiAssistantRequested()
     signal formattingToggled()
     signal moreRequested(Item anchor)
     color: "transparent"
@@ -120,6 +121,14 @@ Rectangle {
             iconName: "quick_message"
             tooltip: I18n.t("Tin nhắn nhanh", "Quick message")
             onClicked: bar.quickMessageRequested()
+        }
+
+        ComposerButton {
+            objectName: "composerAiAssistantButton"
+            visible: ZaloClient.currentConversationId !== ""
+            iconName: "autoreply"
+            tooltip: I18n.t("Trợ lý AI — Gợi ý trả lời, viết lại, tóm tắt", "AI Assistant — Smart reply, rewrite, summarize")
+            onClicked: bar.aiAssistantRequested()
         }
 
         ComposerButton {

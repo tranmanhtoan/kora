@@ -511,6 +511,26 @@ Item {
                     }
                 }
 
+                Rectangle {
+                    visible: opacity > 0
+                    opacity: contentCol.privacyMasked ? 1.0 : 0.0
+                    Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+                    x: bubbleRow.x + contentCol.x + (msgRow.mine ? Math.max(0, contentCol.width - width) : 0)
+                    y: bubbleRow.y + contentCol.y
+                    width: Math.max(Theme.dp(104), Math.min(contentCol.width, Theme.dp(220)))
+                    height: Math.max(Theme.dp(32), Math.min(contentCol.height, Theme.dp(40)))
+                    radius: Theme.bubbleRadius
+                    color: ThemeManager.cardBackgroundColor
+                    border.width: 1
+                    border.color: ThemeManager.borderColor
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: Theme.dp(6)
+                        ZIcon { name: "eye_off"; size: 13; color: ThemeManager.secondaryTextColor; anchors.verticalCenter: parent.verticalCenter }
+                        ZText { text: "••••••••"; mono: true; font.pixelSize: Theme.fontCaption; color: ThemeManager.secondaryTextColor; anchors.verticalCenter: parent.verticalCenter }
+                    }
+                }
+
                 RowLayout {
                     id: bubbleRow
                     width: bubbleBox.width
@@ -539,6 +559,8 @@ Item {
                                       : ((msgRow.senderName !== "") ? msgRow.senderName
                                          : (ZaloClient.currentConversationIsGroup ? "" : ZaloClient.currentConversationName))
                                 showStatusDot: false
+                                opacity: (ZaloClient.antiPeeking && ZaloClient.antiPeekHideConvIdentity && !rowHover.hovered) ? 0.08 : 1.0
+                                Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
                             }
                             MouseArea {
                                 visible: msgRow.senderId !== ""
@@ -553,8 +575,9 @@ Item {
                         id: contentCol
                         Layout.maximumWidth: msgRow.maxBubble
                         Layout.rightMargin: msgRow.mine ? 24 : 0
-                        opacity: (ZaloClient.antiPeeking && !rowHover.hovered) ? 0.08 : 1.0
-                        Behavior on opacity { NumberAnimation { duration: 150 } }
+                        readonly property bool privacyMasked: ZaloClient.antiPeeking && ZaloClient.antiPeekHideThreadMessages && !rowHover.hovered
+                        opacity: privacyMasked ? 0.0 : 1.0
+                        Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
                         spacing: 0
 
                         Loader {

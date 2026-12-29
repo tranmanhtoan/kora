@@ -12,20 +12,34 @@ Item {
 
     signal clicked()
 
-    height: Theme.dp(36)
-    width: layerRow.implicitWidth
+    height: Theme.dp(28)
+    width: layerRow.implicitWidth + Theme.dp(18)
+
+    Rectangle {
+        anchors.fill: parent
+        radius: Theme.radiusSmall
+        color: layerTab.selected
+               ? ThemeManager.accentTonalColor
+               : (layerMouse.containsMouse ? ThemeManager.hoverColor : "transparent")
+        border.width: layerTab.selected ? 1 : 0
+        border.color: ThemeManager.borderColor
+        Behavior on color { ColorAnimation { duration: Theme.animFast } }
+    }
 
     Row {
         id: layerRow
         anchors.centerIn: parent
-        spacing: Theme.dp(4)
+        spacing: Theme.dp(5)
 
         ZText {
             anchors.verticalCenter: layerRow.verticalCenter
             text: layerTab.title
             font.weight: layerTab.selected ? Font.DemiBold : Font.Medium
-            font.pixelSize: layerTab.fontPx
-            color: layerTab.selected ? Theme.activeness : (layerMouse.containsMouse ? ThemeManager.textColor : ThemeManager.secondaryTextColor)
+            font.pixelSize: Theme.fontSmall
+            color: layerTab.selected
+                   ? ThemeManager.accentTonalTextColor
+                   : (layerMouse.containsMouse ? ThemeManager.textColor : ThemeManager.secondaryTextColor)
+            Behavior on color { ColorAnimation { duration: Theme.animFast } }
         }
 
         Rectangle {
@@ -39,21 +53,13 @@ Item {
             ZText {
                 id: layerBadgeText
                 anchors.centerIn: parent
+                mono: true
                 text: TextUtils.numberText(layerTab.badgeCount)
                 font.weight: Font.DemiBold
                 font.pixelSize: Theme.fontMicro
                 color: Theme.textOnColor
             }
         }
-    }
-
-    Rectangle {
-        visible: layerTab.selected
-        anchors.bottom: layerTab.bottom
-        width: layerTab.width
-        height: Theme.dp(2)
-        radius: height / 2
-        color: Theme.activeness
     }
 
     MouseArea {

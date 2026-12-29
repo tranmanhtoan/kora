@@ -24,7 +24,16 @@ Rectangle {
     signal headerTargetRequested()
     signal searchToggled()
     signal moreRequested(Item anchor)
-    color: ThemeManager.chatChromeColor
+    color: ThemeManager.surfaceColor
+
+    Rectangle {
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: 1
+        color: ThemeManager.dividerColor
+        z: 2
+    }
 
     RowLayout {
         anchors.fill: parent
@@ -45,7 +54,7 @@ Rectangle {
         ZAvatar {
             id: headerAvatar
             objectName: "chatHeaderAvatar"
-            size: 42
+            size: 36
             avatarUrl: ZaloClient.currentConversationAvatar
             name: ZaloClient.currentConversationName
             isOnline: ZaloClient.currentConversationIsOnline
@@ -54,6 +63,8 @@ Rectangle {
             memberCount: ZaloClient.currentConversationMemberCount
             memberAvatars: ZaloClient.currentConversationIsGroup ? ZaloClient.groupComposite(ZaloClient.currentConversationId, ZaloClient.currentConversationMemberCount) : bar.noMemberAvatars
             showStatusDot: !ZaloClient.currentConversationIsGroup && !ZaloClient.currentConversationIsOfficial && !ZaloClient.currentConversationIsCloud
+            opacity: (ZaloClient.antiPeeking && ZaloClient.antiPeekHideConvIdentity && !mouseAreaTip1.containsMouse && !headerNameMouse.containsMouse) ? 0.08 : 1.0
+            Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
 
             MouseArea {
                 id: mouseAreaTip1
@@ -75,12 +86,16 @@ Rectangle {
             spacing: 2
 
             ZText {
-                text: ZaloClient.currentConversationName !== ""
-                      ? ZaloClient.currentConversationName
-                      : I18n.t("Người dùng Zalo", "Zalo user")
+                text: (ZaloClient.antiPeeking && ZaloClient.antiPeekHideConvIdentity && !headerNameMouse.containsMouse && !mouseAreaTip1.containsMouse)
+                      ? "••••••••"
+                      : (ZaloClient.currentConversationName !== ""
+                         ? ZaloClient.currentConversationName
+                         : I18n.t("Người dùng Zalo", "Zalo user"))
                 font.weight: Font.DemiBold
                 font.pixelSize: Theme.fontSubtitle
-                font.underline: headerNameMouse.containsMouse
+                font.letterSpacing: Theme.trackingTitle
+                color: headerNameMouse.containsMouse ? Theme.zaloBlue : ThemeManager.textColor
+                Behavior on color { ColorAnimation { duration: Theme.animFast } }
                 elide: Text.ElideRight
                 Layout.fillWidth: true
                 Layout.maximumWidth: implicitWidth
@@ -101,10 +116,17 @@ Rectangle {
                          || ZaloClient.currentConversationStatus !== "" || ZaloClient.currentConversationHasPresence)
 
                 ZIcon {
+                    id: onlineDot
                     visible: !ZaloClient.currentConversationIsGroup && ZaloClient.currentConversationIsOnline
                     name: "dot"
                     size: 7
                     color: Theme.onlineGreen
+                    SequentialAnimation on opacity {
+                        running: onlineDot.visible && bar.visible && UiWindow.showing && !Theme.reducedMotion
+                        loops: Animation.Infinite
+                        NumberAnimation { from: 1.0; to: 0.45; duration: 1100; easing.type: Easing.InOutSine }
+                        NumberAnimation { from: 0.45; to: 1.0; duration: 1100; easing.type: Easing.InOutSine }
+                    }
                 }
 
                 ZText {
@@ -148,7 +170,7 @@ Rectangle {
                 objectName: "headerAddToGroupsButton"
                 visible: ZaloClient.currentConversationCanCreateGroup && !ZaloClient.currentConversationIsGroup && !bar.headerOverflow
                 iconName: "add_to_group"
-                iconSize: 22
+                iconSize: 18
                 tooltip: I18n.t("Thêm vào nhóm", "Add to groups")
                 onClicked: bar.openAddToGroups()
             }
@@ -158,7 +180,7 @@ Rectangle {
                 objectName: "headerShareCardButton"
                 visible: ZaloClient.currentConversationCanShareContact && !bar.headerOverflow
                 iconName: "contact_card"
-                iconSize: 22
+                iconSize: 18
                 tooltip: I18n.t("Chia sẻ danh thiếp", "Share contact card")
                 onClicked: ZaloClient.openShareCard(ZaloClient.currentConversationId, ZaloClient.currentConversationName)
             }
@@ -168,7 +190,7 @@ Rectangle {
                 objectName: "headerCopyGroupLinkButton"
                 visible: ZaloClient.currentConversationIsGroup && !bar.headerOverflow
                 iconName: "link"
-                iconSize: 22
+                iconSize: 18
                 tooltip: I18n.t("Sao chép link nhóm", "Copy group link")
                 onClicked: ZaloClient.groupAdmin.copyLinkFor(ZaloClient.currentConversationId)
             }
@@ -177,7 +199,7 @@ Rectangle {
                 id: btnSearch
                 visible: !bar.headerSearchOverflow
                 iconName: "search"
-                iconSize: 22
+                iconSize: 18
                 iconColor: bar.searchOpen ? Theme.zaloBlue : ThemeManager.textColor
                 highlighted: bar.searchOpen
                 pressTint: false

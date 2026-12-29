@@ -8,7 +8,7 @@ Item {
     objectName: "commandPalette"
     anchors.fill: parent
     z: 1050
-    visible: open
+    visible: open || card.opacity > 0.01
 
     property bool open: false
     property string query: ""
@@ -42,8 +42,8 @@ Item {
                 kind: "action",
                 actionId: "toggle_theme",
                 title: I18n.t("Chuyển giao diện Sáng / Tối", "Toggle Light / Dark Theme"),
-                subtitle: ThemeManager.darkMode ? I18n.t("Hiện tại: Tối", "Currently: Dark")
-                                                : I18n.t("Hiện tại: Sáng", "Currently: Light"),
+                subtitle: ThemeManager.isDarkMode ? I18n.t("Hiện tại: Tối", "Currently: Dark")
+                                                  : I18n.t("Hiện tại: Sáng", "Currently: Light"),
                 badge: "UI"
             },
             {
@@ -72,11 +72,20 @@ Item {
             {
                 kind: "action",
                 actionId: "open_ai_mcp",
-                title: I18n.t("Cài đặt AI Search & Local MCP Server", "Open AI Search & Local MCP Settings"),
-                subtitle: McpServer.running
-                          ? I18n.t("MCP đang chạy trên 127.0.0.1:", "MCP running on 127.0.0.1:") + McpServer.port
-                          : I18n.t("MCP đang tắt", "MCP stopped"),
-                badge: "MCP"
+                title: I18n.t("Cài đặt Trợ lý AI, Semantic Search & MCP", "Open AI Assistant, Search & MCP Settings"),
+                subtitle: AiAssistant.model !== ""
+                          ? (AiAssistant.provider + " · " + AiAssistant.model)
+                          : I18n.t("Cấu hình ChatGPT, Claude, Gemini, Ollama, OpenCode", "Configure ChatGPT, Claude, Gemini, Ollama, OpenCode"),
+                badge: "AI"
+            },
+            {
+                kind: "action",
+                actionId: "scan_ai_models",
+                title: I18n.t("Quét model AI cục bộ & miễn phí (Ollama / OpenCode)", "Scan Local & Free AI Models (Ollama / OpenCode)"),
+                subtitle: AiAssistant.scanSummary !== ""
+                          ? AiAssistant.scanSummary
+                          : I18n.t("Tự phát hiện Ollama, LM Studio, OpenCode CLI & Zen", "Auto-detect Ollama, LM Studio, OpenCode CLI & Zen"),
+                badge: "AI"
             },
             {
                 kind: "action",
@@ -174,7 +183,7 @@ Item {
         if (item.kind === "action") {
             switch (item.actionId) {
             case "toggle_theme":
-                ThemeManager.setThemeMode(ThemeManager.darkMode ? 0 : 1);
+                ThemeManager.toggleTheme();
                 break;
             case "toggle_popups":
                 PopupNotifications.setEnabled(!PopupNotifications.enabled);
@@ -186,6 +195,10 @@ Item {
                 ZaloClient.setAntiPeeking(!ZaloClient.antiPeeking);
                 break;
             case "open_ai_mcp":
+                ZaloClient.openSettings("ai_mcp");
+                break;
+            case "scan_ai_models":
+                AiAssistant.scanAvailableModels();
                 ZaloClient.openSettings("ai_mcp");
                 break;
             case "open_notifications":
@@ -200,24 +213,35 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.45)
+        color: "#000000"
+        opacity: paletteRoot.open ? (ThemeManager.isDarkMode ? 0.56 : 0.36) : 0.0
+        Behavior on opacity { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
         MouseArea {
             anchors.fill: parent
+            enabled: paletteRoot.open
             onClicked: paletteRoot.dismiss()
         }
     }
 
     Rectangle {
         id: card
-        width: Math.min(parent.width - Theme.dp(32), Theme.dp(580))
-        height: Math.min(parent.height - Theme.dp(96), Theme.dp(460))
+        width: Math.min(parent.width - Theme.dp(32), Theme.dp(600))
+        height: Math.min(parent.height - Theme.dp(96), Theme.dp(468))
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
-        anchors.topMargin: Math.min(Theme.dp(88), parent.height * 0.12)
+        anchors.topMargin: Math.min(Theme.dp(84), parent.height * 0.12)
         radius: Theme.radiusLarge
-        color: ThemeManager.cardBackgroundColor
+        color: ThemeManager.elevatedSurfaceColor
         border.width: 1
-        border.color: ThemeManager.borderColor
+        border.color: ThemeManager.popupBorderColor
+        clip: true
+        opacity: paletteRoot.open ? 1.0 : 0.0
+        scale: paletteRoot.open ? 1.0 : 0.96
+        property real shiftY: paletteRoot.open ? 0 : -Theme.dp(10)
+        transform: Translate { y: card.shiftY }
+        Behavior on opacity { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
+        Behavior on shiftY { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
 
         ColumnLayout {
             anchors.fill: parent
@@ -226,24 +250,26 @@ Item {
             // Input bar
             RowLayout {
                 Layout.fillWidth: true
-                Layout.margins: Theme.dp(14)
+                Layout.leftMargin: Theme.dp(16)
+                Layout.rightMargin: Theme.dp(16)
+                Layout.topMargin: Theme.dp(14)
+                Layout.bottomMargin: Theme.dp(14)
                 spacing: Theme.dp(10)
 
                 Rectangle {
-                    radius: Theme.dp(6)
-                    color: ThemeManager.hoverColor
-                    border.width: 1
-                    border.color: ThemeManager.borderColor
+                    radius: Theme.corner(6)
+                    color: ThemeManager.accentTonalColor
                     implicitWidth: keycapTxt.implicitWidth + Theme.dp(12)
                     implicitHeight: Theme.dp(24)
 
                     ZText {
                         id: keycapTxt
                         anchors.centerIn: parent
+                        mono: true
                         text: "⌘K"
-                        font.pixelSize: Theme.dp(11)
+                        font.pixelSize: Theme.fontTiny
                         font.weight: Font.DemiBold
-                        color: ThemeManager.secondaryTextColor
+                        color: ThemeManager.accentTonalTextColor
                     }
                 }
 
@@ -272,6 +298,7 @@ Item {
                         color: ThemeManager.textColor
                         selectionColor: ThemeManager.accentColor
                         selectedTextColor: "#FFFFFF"
+                        font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontBody
                         clip: true
                         onTextChanged: {
@@ -297,83 +324,117 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 height: 1
-                color: ThemeManager.borderColor
+                color: ThemeManager.dividerColor
             }
 
             ListView {
                 id: resultsList
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                topMargin: Theme.dp(6)
+                bottomMargin: Theme.dp(6)
+                spacing: Theme.dp(2)
                 clip: true
                 model: paletteRoot.items
                 currentIndex: paletteRoot.selectedIndex
                 boundsBehavior: Flickable.StopAtBounds
 
-                delegate: Rectangle {
-                    id: rowRect
+                delegate: Item {
+                    id: rowWrap
                     required property var modelData
                     required property int index
+                    readonly property bool isCurrent: index === paletteRoot.selectedIndex
+                    readonly property bool isHighlightBadge: (modelData.badge || "") === "AI+FTS"
+                                                             || (modelData.badge || "") === "AI"
+                                                             || (modelData.badge || "") === "MCP"
                     width: resultsList.width
-                    height: Theme.dp(52)
-                    color: index === paletteRoot.selectedIndex
-                           ? Qt.rgba(ThemeManager.accentColor.r, ThemeManager.accentColor.g, ThemeManager.accentColor.b, 0.14)
-                           : (rowMouse.containsMouse ? ThemeManager.hoverColor : "transparent")
+                    height: Theme.dp(50)
 
-                    RowLayout {
+                    Rectangle {
+                        id: rowRect
                         anchors.fill: parent
-                        anchors.leftMargin: Theme.dp(14)
-                        anchors.rightMargin: Theme.dp(14)
-                        spacing: Theme.dp(10)
+                        anchors.leftMargin: Theme.dp(8)
+                        anchors.rightMargin: Theme.dp(8)
+                        radius: Theme.radiusSmall
+                        color: rowWrap.isCurrent
+                               ? ThemeManager.selectedColor
+                               : (rowMouse.containsMouse ? ThemeManager.hoverColor : "transparent")
+                        Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 2
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: Theme.dp(10)
+                            anchors.rightMargin: Theme.dp(10)
+                            spacing: Theme.dp(10)
 
-                            ZText {
-                                Layout.fillWidth: true
-                                text: rowRect.modelData.title || ""
-                                font.pixelSize: Theme.fontBody
-                                font.weight: Font.DemiBold
-                                elide: Text.ElideRight
-                                color: ThemeManager.textColor
+                            Rectangle {
+                                Layout.preferredWidth: Theme.dp(28)
+                                Layout.preferredHeight: Theme.dp(28)
+                                radius: Theme.radiusSmall
+                                color: rowWrap.isCurrent ? ThemeManager.accentTonalColor : ThemeManager.controlFillColor
+
+                                ZIcon {
+                                    anchors.centerIn: parent
+                                    name: rowWrap.modelData.kind === "conversation" ? "chat"
+                                          : (rowWrap.modelData.kind === "message" ? "search" : "sparkles")
+                                    size: 14
+                                    color: rowWrap.isCurrent ? ThemeManager.accentTonalTextColor : ThemeManager.iconColor
+                                }
                             }
 
-                            ZText {
+                            ColumnLayout {
                                 Layout.fillWidth: true
-                                visible: (rowRect.modelData.subtitle || "") !== ""
-                                text: rowRect.modelData.subtitle || ""
-                                font.pixelSize: Theme.fontSmall
-                                elide: Text.ElideRight
-                                color: ThemeManager.secondaryTextColor
+                                spacing: 2
+
+                                ZText {
+                                    Layout.fillWidth: true
+                                    text: rowWrap.modelData.title || ""
+                                    font.pixelSize: Theme.fontBody
+                                    font.weight: rowWrap.isCurrent ? Font.DemiBold : Font.Medium
+                                    elide: Text.ElideRight
+                                    color: ThemeManager.textColor
+                                }
+
+                                ZText {
+                                    Layout.fillWidth: true
+                                    visible: (rowWrap.modelData.subtitle || "") !== ""
+                                    text: rowWrap.modelData.subtitle || ""
+                                    font.pixelSize: Theme.fontCaption
+                                    elide: Text.ElideRight
+                                    color: ThemeManager.secondaryTextColor
+                                }
+                            }
+
+                            Rectangle {
+                                visible: (rowWrap.modelData.badge || "") !== ""
+                                radius: Theme.corner(6)
+                                color: rowWrap.isHighlightBadge ? ThemeManager.accentTonalColor : ThemeManager.controlFillColor
+                                border.width: rowWrap.isHighlightBadge ? 0 : 1
+                                border.color: ThemeManager.borderColor
+                                implicitWidth: badgeTxt.implicitWidth + Theme.dp(12)
+                                implicitHeight: Theme.dp(20)
+
+                                ZText {
+                                    id: badgeTxt
+                                    anchors.centerIn: parent
+                                    mono: true
+                                    text: rowWrap.modelData.badge || ""
+                                    font.pixelSize: Theme.fontMicro
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: Theme.trackingMicro
+                                    color: rowWrap.isHighlightBadge ? ThemeManager.accentTonalTextColor : ThemeManager.secondaryTextColor
+                                }
                             }
                         }
 
-                        Rectangle {
-                            visible: (rowRect.modelData.badge || "") !== ""
-                            radius: Theme.dp(6)
-                            color: ThemeManager.hoverColor
-                            border.width: 1
-                            border.color: ThemeManager.borderColor
-                            implicitWidth: badgeTxt.implicitWidth + Theme.dp(12)
-                            implicitHeight: Theme.dp(22)
-
-                            ZText {
-                                id: badgeTxt
-                                anchors.centerIn: parent
-                                text: rowRect.modelData.badge || ""
-                                font.pixelSize: Theme.dp(11)
-                                font.weight: Font.Medium
-                                color: ThemeManager.secondaryTextColor
-                            }
+                        MouseArea {
+                            id: rowMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onEntered: paletteRoot.selectedIndex = rowWrap.index
+                            onClicked: paletteRoot.executeItem(rowWrap.modelData)
                         }
-                    }
-
-                    MouseArea {
-                        id: rowMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        onEntered: paletteRoot.selectedIndex = rowRect.index
-                        onClicked: paletteRoot.executeItem(rowRect.modelData)
                     }
                 }
             }
@@ -381,21 +442,26 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 height: 1
-                color: ThemeManager.borderColor
+                color: ThemeManager.dividerColor
             }
 
-            RowLayout {
+            Rectangle {
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.dp(14)
-                Layout.rightMargin: Theme.dp(14)
-                Layout.topMargin: Theme.dp(8)
-                Layout.bottomMargin: Theme.dp(8)
+                Layout.preferredHeight: Theme.dp(34)
+                color: ThemeManager.surfaceColor
 
-                ZText {
-                    text: I18n.t("↑↓ chọn · Enter mở · '>' lệnh nhanh · '?' tìm tin nhắn · Esc đóng",
-                                 "↑↓ navigate · Enter run · '>' commands · '?' message search · Esc close")
-                    font.pixelSize: Theme.dp(11)
-                    color: ThemeManager.secondaryTextColor
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: Theme.dp(16)
+                    anchors.rightMargin: Theme.dp(16)
+
+                    ZText {
+                        mono: true
+                        text: I18n.t("↑↓ chọn · Enter mở · '>' lệnh nhanh · '?' tìm tin nhắn · Esc đóng",
+                                     "↑↓ navigate · Enter run · '>' commands · '?' message search · Esc close")
+                        font.pixelSize: Theme.fontTiny
+                        color: ThemeManager.secondaryTextColor
+                    }
                 }
             }
         }

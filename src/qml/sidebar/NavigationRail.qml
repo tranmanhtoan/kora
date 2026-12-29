@@ -35,9 +35,9 @@ Rectangle {
         signal clicked()
 
         Layout.alignment: Qt.AlignHCenter
-        Layout.preferredWidth: root.compact ? Theme.dp(40) : Theme.dp(44)
-        Layout.preferredHeight: root.compact ? Theme.dp(40) : Theme.dp(44)
-        radius: Theme.corner(14)
+        Layout.preferredWidth: root.compact ? Theme.dp(38) : Theme.dp(42)
+        Layout.preferredHeight: root.compact ? Theme.dp(38) : Theme.dp(42)
+        radius: Theme.radiusMedium
         color: "transparent"
         Accessible.role: Accessible.PageTab
         Accessible.name: btn.tip
@@ -45,8 +45,21 @@ Rectangle {
         Accessible.checked: btn.active
         Accessible.focusable: true
         Accessible.onPressAction: btn.clicked()
-        scale: btnMouse.pressed ? 0.93 : (btnMouse.containsMouse ? 1.05 : 1.0)
-        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
+        scale: btnMouse.pressed ? 0.94 : 1.0
+        Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
+
+        Rectangle {
+            anchors.left: parent.left
+            anchors.leftMargin: -Theme.dp(6)
+            anchors.verticalCenter: parent.verticalCenter
+            width: Theme.dp(3)
+            height: btn.active ? Theme.dp(18) : 0
+            radius: width / 2
+            color: Theme.zaloBlue
+            opacity: btn.active ? 1.0 : 0.0
+            Behavior on height { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
+        }
 
         Rectangle {
             anchors.fill: parent
@@ -54,7 +67,7 @@ Rectangle {
             color: btnMouse.pressed ? ThemeManager.railButtonPressedColor : ThemeManager.railButtonHoverColor
             opacity: btnMouse.containsMouse && !btn.active ? 1 : 0
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 140 } }
+            Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
         }
         Rectangle {
             anchors.fill: parent
@@ -62,7 +75,7 @@ Rectangle {
             color: btnMouse.containsMouse ? ThemeManager.railActiveHoverColor : ThemeManager.railActiveButtonColor
             opacity: btn.active ? 1 : 0
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 140 } }
+            Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
         }
 
         ZIcon {
@@ -70,21 +83,23 @@ Rectangle {
             name: btn.active ? btn.activeIcon : btn.icon
             filled: btn.active && !btn.outline
             size: root.iconSize
-            color: ThemeManager.railForegroundColor
-            opacity: ThemeManager.isDarkMode && !btn.active && !btnMouse.containsMouse ? 0.75 : 1.0
+            color: btn.active
+                   ? (ThemeManager.railIsLight ? ThemeManager.accentColor : ThemeManager.accentTonalTextColor)
+                   : ThemeManager.railForegroundColor
+            opacity: !btn.active && !btnMouse.containsMouse ? 0.68 : 1.0
         }
 
         Rectangle {
             visible: btn.badge > 0
             scale: btn.badge > 0 ? 1.0 : 0.0
-            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+            Behavior on scale { NumberAnimation { duration: Theme.animSpring; easing.type: Easing.OutBack } }
             anchors.top: btn.top
             anchors.right: btn.right
             anchors.topMargin: -Theme.dp(3)
             anchors.rightMargin: -Theme.dp(4)
-            height: Theme.dp(20)
-            width: Math.max(Theme.dp(20), badgeText.implicitWidth + Theme.dp(10))
-            radius: Theme.dp(10)
+            height: Theme.dp(19)
+            width: Math.max(Theme.dp(19), badgeText.implicitWidth + Theme.dp(10))
+            radius: height / 2
             color: Theme.badgeRed
             border.color: root.color
             border.width: 2
@@ -92,9 +107,10 @@ Rectangle {
             ZText {
                 id: badgeText
                 anchors.centerIn: parent
+                mono: true
                 text: btn.badge > 99 ? "99+" : btn.badge
                 color: "#FFFFFF"
-                font.pixelSize: Theme.fontCaption
+                font.pixelSize: Theme.fontTiny
                 font.weight: Font.DemiBold
             }
         }
@@ -400,9 +416,9 @@ Rectangle {
         RailButton {
             visible: ZaloClient.showKikiButton
             icon: "rail_kiki"
-            tip: I18n.t("Trợ lý Kiki", "Kiki Assistant")
+            tip: I18n.t("Kora AI", "Kora AI")
             active: root.currentTab === "kiki"
-            badge: 0
+            badge: McpServer.hasPendingApproval ? 1 : 0
             onClicked: {
                 ZaloClient.setCurrentNavigationTab("kiki");
             }

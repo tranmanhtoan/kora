@@ -18,6 +18,7 @@
 #include "platform/policy.h"
 #include "platform/notification_rules.h"
 #include "platform/popup_notifications.h"
+#include "ai/ai_assistant.h"
 #include "search/semantic_search.h"
 #include "mcp/mcp_server.h"
 #include "platform/diagnostics.h"
@@ -1019,6 +1020,17 @@ struct PopupNotificationsSingleton {
 public:
     static Zalos::Core::Platform::PopupNotifications* create(QQmlEngine*, QJSEngine*) {
         return existingInstance<Zalos::Core::Platform::PopupNotifications>();
+    }
+};
+
+struct AiAssistantSingleton {
+    Q_GADGET
+    QML_FOREIGN(Zalos::Core::Ai::AiAssistantController)
+    QML_NAMED_ELEMENT(AiAssistant)
+    QML_SINGLETON
+public:
+    static Zalos::Core::Ai::AiAssistantController* create(QQmlEngine*, QJSEngine*) {
+        return existingInstance<Zalos::Core::Ai::AiAssistantController>();
     }
 };
 

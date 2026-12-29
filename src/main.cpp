@@ -1,7 +1,9 @@
 #include <functional>
 #include <csignal>
-#ifdef __linux__
+#if defined(__linux__) || defined(__APPLE__)
+#include <fcntl.h>
 #include <sys/socket.h>
+#include <unistd.h>
 #endif
 #include <optional>
 #include <QAbstractEventDispatcher>
@@ -95,8 +97,10 @@ Q_IMPORT_QML_PLUGIN(ZalosPlugin)
 #include <sys/stat.h>
 #endif
 
-#ifdef Q_OS_WIN
+#ifndef QT_NO_SESSIONMANAGER
 #include <QSessionManager>
+#endif
+#ifdef Q_OS_WIN
 #include <windows.h>
 #endif
 
@@ -248,7 +252,7 @@ void ensureSymlink(const QString& target, const QString& linkPath) {
 }
 
 void setupMinimalPluginPath() {
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
     return;
 #endif
     if (qEnvironmentVariableIsSet("ZALOS_BUNDLED_QT")) {
@@ -695,7 +699,22 @@ void restartApplication(QQmlApplicationEngine& engine, Zalos::Core::Platform::Si
     QCoreApplication::exit(0);
 }
 
-#ifdef __linux__
+class AppQuitFilter final : public QObject {
+public:
+    using QObject::QObject;
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override {
+        if (watched == QCoreApplication::instance() && event->type() == QEvent::Quit) {
+            for (QWindow* window : QGuiApplication::topLevelWindows()) {
+                window->setProperty("forceQuit", true);
+            }
+        }
+        return false;
+    }
+};
+
+#if defined(__linux__) || defined(Q_OS_MACOS)
 int g_quitSignalFds[2] = {-1, -1};
 
 void onQuitSignal(int) {
@@ -714,8 +733,14 @@ BOOL WINAPI onConsoleEvent(DWORD) {
 }
 #endif
 void installGracefulQuitOnTerm(QCoreApplication& app, const std::function<void()>& quitApp) {
-#ifdef __linux__
+#if defined(__linux__) || defined(Q_OS_MACOS)
+#ifdef SOCK_CLOEXEC
     if (::socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, g_quitSignalFds) != 0) return;
+#else
+    if (::socketpair(AF_UNIX, SOCK_STREAM, 0, g_quitSignalFds) != 0) return;
+    ::fcntl(g_quitSignalFds[0], F_SETFD, FD_CLOEXEC);
+    ::fcntl(g_quitSignalFds[1], F_SETFD, FD_CLOEXEC);
+#endif
     auto* notifier = new QSocketNotifier(g_quitSignalFds[1], QSocketNotifier::Read, &app);
     QObject::connect(notifier, &QSocketNotifier::activated, &app, [notifier, quitApp]() {
         char byte = 0;
@@ -1057,7 +1082,7 @@ int main(int argc, char* argv[]) {
     setupMinimalPluginPath();
 
     QGuiApplication app(argc, argv);
-#ifdef Q_OS_WIN
+#ifndef QT_NO_SESSIONMANAGER
     QObject::connect(
         &app, &QGuiApplication::commitDataRequest, &app,
         [](QSessionManager&) {
@@ -1222,6 +1247,8 @@ int main(int argc, char* argv[]) {
     }, Qt::QueuedConnection);
 
     engine.loadFromModule("Zalos", "Main");
+    AppQuitFilter appQuitFilter(&app);
+    app.installEventFilter(&appQuitFilter);
     QTimer::singleShot(1000, themeManager, &Zalos::Core::Platform::ThemeManager::loadFontsInBackground);
     for (const QString& url : std::as_const(launchUrls)) zaloClient->openDeepLink(url);
 

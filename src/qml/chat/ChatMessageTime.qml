@@ -7,8 +7,9 @@ ZText {
     required property string time
     required property real ts
 
+    mono: true
     text: root.time
-    font.pixelSize: Theme.fontCaption
+    font.pixelSize: Theme.fontTiny
     color: ThemeManager.secondaryTextColor
 
     HoverHandler { id: timeHover }

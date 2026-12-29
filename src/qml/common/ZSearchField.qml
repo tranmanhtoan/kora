@@ -25,8 +25,8 @@ FocusScope {
     property real endInset: Theme.dp(10)
     property color fillColor: ThemeManager.inputFillColor
     property color focusFillColor: box.fillColor
-    property color idleBorderColor: ThemeManager.controlBorderColor
-    property color focusBorderColor: Theme.zaloBlue
+    property color idleBorderColor: ThemeManager.borderColor
+    property color focusBorderColor: ThemeManager.focusRingColor
     property real borderWidth: 1
     property real cornerRadius: Theme.radiusSmall
     property bool clearable: false
@@ -68,7 +68,9 @@ FocusScope {
         radius: box.cornerRadius
         color: field.activeFocus ? box.focusFillColor : box.fillColor
         border.color: field.activeFocus ? box.focusBorderColor : box.idleBorderColor
-        border.width: box.borderWidth
+        border.width: field.activeFocus ? Math.max(1.5, box.borderWidth) : box.borderWidth
+        Behavior on color { ColorAnimation { duration: Theme.animFast } }
+        Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
     }
 
     MouseArea {

@@ -16,8 +16,11 @@ T.Button {
     HoverHandler { cursorShape: control.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor }
     font.family: Theme.fontFamily
     font.pixelSize: Theme.fontBody
+    font.weight: Font.Medium
     readonly property bool themedDisabled: !control.enabled && ThemeManager.systemButtonStyle && control.variant !== "danger"
     opacity: control.enabled || control.themedDisabled ? 1.0 : 0.5
+    scale: control.pressed && control.enabled ? 0.97 : 1.0
+    Behavior on scale { NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic } }
 
     background: Rectangle {
         radius: Theme.radiusSmall
@@ -31,11 +34,14 @@ T.Button {
             }
             return control.hovered || control.pressed ? ThemeManager.buttonHoverColor : ThemeManager.buttonFillColor;
         }
-        border.color: control.active && control.variant === "tonal"
-                      ? Theme.zaloBlue
-                      : (control.variant === "secondary" ? ThemeManager.secondaryButtonBorderColor : "transparent")
-        border.width: (control.active && control.variant === "tonal") || control.variant === "secondary" ? 1 : 0
-        Behavior on color { ColorAnimation { duration: 120 } }
+        border.color: control.activeFocus
+                      ? ThemeManager.focusRingColor
+                      : (control.active && control.variant === "tonal"
+                         ? Theme.zaloBlue
+                         : (control.variant === "secondary" ? ThemeManager.secondaryButtonBorderColor : "transparent"))
+        border.width: control.activeFocus ? 2
+                    : ((control.active && control.variant === "tonal") || control.variant === "secondary" ? 1 : 0)
+        Behavior on color { ColorAnimation { duration: Theme.animFast } }
     }
 
     contentItem: Item {

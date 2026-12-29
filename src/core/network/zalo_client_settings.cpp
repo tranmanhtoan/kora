@@ -52,6 +52,24 @@ void ZaloClient::setAntiPeeking(bool val) {
     setPref(QStringLiteral("settings/antiPeeking"), m_antiPeeking, &ZaloClient::settingsChanged);
 }
 
+void ZaloClient::setAntiPeekHideLatestMessage(bool val) {
+    if (m_antiPeekHideLatestMessage == val) return;
+    m_antiPeekHideLatestMessage = val;
+    setPref(QStringLiteral("settings/antiPeekHideLatestMessage"), m_antiPeekHideLatestMessage, &ZaloClient::settingsChanged);
+}
+
+void ZaloClient::setAntiPeekHideConvIdentity(bool val) {
+    if (m_antiPeekHideConvIdentity == val) return;
+    m_antiPeekHideConvIdentity = val;
+    setPref(QStringLiteral("settings/antiPeekHideConvIdentity"), m_antiPeekHideConvIdentity, &ZaloClient::settingsChanged);
+}
+
+void ZaloClient::setAntiPeekHideThreadMessages(bool val) {
+    if (m_antiPeekHideThreadMessages == val) return;
+    m_antiPeekHideThreadMessages = val;
+    setPref(QStringLiteral("settings/antiPeekHideThreadMessages"), m_antiPeekHideThreadMessages, &ZaloClient::settingsChanged);
+}
+
 void ZaloClient::setHideStrangers(bool val) {
     if (m_hideStrangers == val) return;
     m_hideStrangers = val;

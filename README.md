@@ -142,7 +142,7 @@ Download the latest build from [Releases](https://github.com/tranmanhtoan/kora/r
     ```bash
     xattr -dr com.apple.quarantine /Applications/Kora.app
     ```
-- **Windows (x86_64):** Run `*-setup.exe` (NSIS installer) or extract the portable `*.zip` — or install via Winget once published (`winget install TranManhToan.Kora`; see [packaging/winget/README.md](packaging/winget/README.md)).
+- **Windows (x86_64):** Run `*-setup.exe` (NSIS installer) or extract the portable `*.zip` — or install via Winget once published (`winget install Kora`; see [packaging/winget/README.md](packaging/winget/README.md)).
   - The installer is not code-signed yet, so Windows SmartScreen may show an unknown publisher prompt. Verify the SHA-256 checksum on the release page before running.
 
 ## Build from source

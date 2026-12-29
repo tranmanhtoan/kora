@@ -13,7 +13,10 @@ ZSurface {
     radius: Theme.dp(11)
     visible: opacity > 0
     opacity: typingIndicatorPill.isPartnerTyping ? 1.0 : 0.0
-    Behavior on opacity { NumberAnimation { duration: 180 } }
+    property real shiftY: typingIndicatorPill.isPartnerTyping ? 0 : Theme.dp(6)
+    transform: Translate { y: typingIndicatorPill.shiftY }
+    Behavior on opacity { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
+    Behavior on shiftY { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
 
     RowLayout {
         id: typingRow

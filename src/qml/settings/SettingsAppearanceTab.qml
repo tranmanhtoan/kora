@@ -18,7 +18,7 @@ ColumnLayout {
         appearanceTab.customAccentError = !ok;
         if (ok) customAccentPopup.close();
     }
-    readonly property list<string> accentPresets: ["blue", "sky", "indigo", "teal", "emerald", "amber", "orange", "rose", "pink", "violet", "brown", "gray"]
+    readonly property list<string> accentPresets: ["indigo", "violet", "blue", "sky", "teal", "emerald", "amber", "orange", "rose", "pink", "brown", "gray"]
 
     function accentLabel(preset: string): string {
         switch (preset) {
@@ -41,8 +41,9 @@ ColumnLayout {
     function refreshFontOptions(): void {
         fontOptions.clear();
         const desktop = ThemeManager.desktopFontFamily;
+        const desktopLabel = desktop === ".AppleSystemUIFont" ? "SF Pro" : desktop;
         fontOptions.append("", I18n.t("Mặc định (%1)", "Default (%1)").arg(ThemeManager.defaultFontFamily), ThemeManager.defaultFontFamily);
-        fontOptions.append(":desktop", desktop !== "" ? I18n.t("Theo hệ thống (%1)", "Follow system (%1)").arg(desktop)
+        fontOptions.append(":desktop", desktopLabel !== "" ? I18n.t("Theo hệ thống (%1)", "Follow system (%1)").arg(desktopLabel)
                                                           : I18n.t("Theo hệ thống", "Follow system"), desktop);
         fontOptions.appendFontFamilies(ThemeManager.availableFontFamilies(), ThemeManager.fontChoice);
     }
@@ -50,8 +51,9 @@ ColumnLayout {
     function accentSwatch(preset: string): color {
         switch (preset) {
         case "custom": return ThemeManager.customAccentHex;
+        case "blue": return "#2563EB";
         case "sky": return "#0284C7";
-        case "indigo": return "#4F46E5";
+        case "indigo": return "#5B5CE6";
         case "teal": return "#0D9488";
         case "emerald": return "#059669";
         case "amber": return "#D97706";
@@ -61,7 +63,7 @@ ColumnLayout {
         case "violet": return "#7C3AED";
         case "brown": return "#8B5E3C";
         case "gray": return "#6B7280";
-        default: return "#0068FF";
+        default: return "#5B5CE6";
         }
     }
 
@@ -94,7 +96,7 @@ ColumnLayout {
             rowSpacing: 12
 
             SettingsPreviewOption {
-                label: I18n.t("Ban mai", "Daybreak")
+                label: I18n.t("Kora Chuẩn", "Kora Native")
                 selected: ThemeManager.themeMode === 3
                 objectName: "daybreakThemeOption"
                 readonly property color daybreakFrameColor: ThemeManager.daybreakPreviewSurfaceColor
@@ -771,6 +773,15 @@ ColumnLayout {
                              "Draw Kora's own title bar and window controls; enable if the window lacks one")
             checked: ZaloClient.customWindowFrame
             onToggled: function(value: bool): void { ZaloClient.customWindowFrame = value; }
+        }
+
+        SettingsToggleRow {
+            objectName: "reducedMotionRow"
+            title: I18n.t("Giảm chuyển động", "Reduce motion")
+            subtitle: I18n.t("Tắt các hiệu ứng trượt, phóng và nhấp nháy để phản hồi tức thì và tiết kiệm năng lượng",
+                             "Disable slide, scale, and pulse animations for instant response and lower power use")
+            checked: ThemeManager.reducedMotion
+            onToggled: function(value: bool): void { ThemeManager.reducedMotion = value; }
         }
 
         Rectangle {

@@ -265,6 +265,7 @@ Rectangle {
     property string translateMsgId: ""
     property string translateText: ""
     property ZPopup quickMsgPopupItem: null
+    property ZPopup aiAssistantPopupItem: null
     property ZPopup reminderPopupItem: null
     property ChatScheduleMenu scheduleMenuItem: null
     property ScheduledListDialog scheduledListItem: null
@@ -328,6 +329,12 @@ Rectangle {
     function openQuickMessageWithText(text: string): void {
         root.openQuickMessage();
         (root.quickMsgPopupItem as ChatQuickMessagePopup).openQuickForm(0, "", text);
+    }
+    function openAiAssistant(tab: string): void {
+        if (!root.aiAssistantPopupItem) {
+            root.aiAssistantPopupItem = aiAssistantPopupComponent.createObject(root, { parent: root }) as ZPopup;
+        }
+        (root.aiAssistantPopupItem as ChatAiSuggestPopup).openForTab(tab, ZaloClient.currentConversationId, msgInput.text);
     }
     function openDrawing(): void {
         const blank = ZaloClient.blankDrawingUrl();
@@ -874,7 +881,7 @@ Rectangle {
             ChatHeaderBar {
                 id: chatHeaderBar
                 Layout.fillWidth: true
-                Layout.preferredHeight: Theme.dp(64)
+                Layout.preferredHeight: Theme.dp(56)
                 docsOpen: root.docsMode
                 onDocsToggleRequested: {
                     if (!root.docsView && root.showInChatSearch) root.closeSearch();
@@ -1283,6 +1290,10 @@ Rectangle {
             objectName: "composerBox"
             visible: ZaloClient.composerLockReason === "" && !selection.selectionMode
             Layout.fillWidth: true
+            Layout.leftMargin: Theme.dp(12)
+            Layout.rightMargin: Theme.dp(12)
+            Layout.bottomMargin: Theme.dp(10)
+            Layout.topMargin: Theme.dp(4)
             readonly property real textAreaHeight: root.composerCompact
                 ? Math.max(Theme.dp(42), Math.min(root.composerMaxTextHeight, msgInput.contentHeight + Theme.dp(20)))
                 : Math.max(root.composerMinTextHeight, Math.min(root.composerMaxTextHeight, msgInput.contentHeight + Theme.dp(16)))
@@ -1293,10 +1304,14 @@ Rectangle {
             Layout.preferredHeight: calculatedHeight
 
             Behavior on Layout.preferredHeight {
-                enabled: !switchSettleTimer.running
-                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                enabled: !switchSettleTimer.running && !Theme.reducedMotion
+                NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
             }
-            color: ThemeManager.chatChromeColor
+            radius: Theme.radiusLarge
+            color: ThemeManager.elevatedSurfaceColor
+            border.width: msgInput.activeFocus ? 1.5 : 1
+            border.color: msgInput.activeFocus ? ThemeManager.focusRingColor : ThemeManager.borderColor
+            Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
 
             ComposerRecordingBar {
                 anchors.fill: composerBox
@@ -1327,6 +1342,7 @@ Rectangle {
                     }
                     onReminderRequested: root.openReminder()
                     onQuickMessageRequested: root.openQuickMessage()
+                    onAiAssistantRequested: root.openAiAssistant("suggest")
                     onDoodleRequested: root.openDrawing()
                     onFormattingToggled: root.isFormattingActive = !root.isFormattingActive
                     onMoreRequested: function(anchor: Item): void { root.openComposerMore(anchor); }
@@ -2051,6 +2067,18 @@ Rectangle {
         ChatQuickMessagePopup {
             host: root
             input: msgInput
+        }
+    }
+
+    Component {
+        id: aiAssistantPopupComponent
+        ChatAiSuggestPopup {
+            onApplyDraftText: function(text: string): void {
+                msgInput.text = text;
+                msgInput.cursorPosition = msgInput.text.length;
+                msgInput.forceActiveFocus();
+            }
+            onOpenAiSettingsRequested: ZaloClient.openSettings("ai_mcp")
         }
     }
 

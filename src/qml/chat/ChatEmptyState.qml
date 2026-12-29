@@ -48,18 +48,21 @@ Item {
             Layout.alignment: Qt.AlignHCenter
             width: Math.max(Theme.dp(140), helloBtnRow.implicitWidth + Theme.dp(28))
             height: Theme.dp(36)
-            radius: height / 2
+            radius: Theme.radiusSmall
             color: helloBtnMouse.containsMouse ? Theme.zaloBlueHover : Theme.zaloBlue
+            Behavior on color { ColorAnimation { duration: Theme.animFast } }
+            scale: helloBtnMouse.pressed ? 0.98 : 1.0
+            Behavior on scale { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
 
             RowLayout {
                 id: helloBtnRow
                 anchors.centerIn: helloButton
-                spacing: Theme.dp(6)
-                Text { font.family: Theme.fontFamily; text: "👋"; font.pixelSize: Theme.fontBodyLarge }
+                spacing: Theme.dp(8)
+                ZIcon { name: "chat"; size: 15; color: "#FFFFFF" }
                 ZText {
                     text: I18n.t("Gửi lời chào", "Say hello")
                     font.pixelSize: Theme.fontSmall
-                    font.weight: Font.DemiBold
+                    font.weight: Font.Medium
                     color: "#FFFFFF"
                 }
             }

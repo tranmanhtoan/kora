@@ -28,11 +28,13 @@ Item {
         x: Theme.dp(4)
         width: Theme.dp(16)
         height: Theme.dp(16)
-        radius: root.round ? width / 2 : (root.checked ? Theme.dp(3) : 2.5)
+        radius: root.round ? width / 2 : Theme.corner(5)
         color: root.checked ? (root.enabled ? Theme.accent : Theme.activeDisabled) : ThemeManager.surfaceColor
         border.width: root.activeFocus ? 2 : (root.checked ? 0 : 1.5)
-        border.color: root.activeFocus ? Theme.zaloBlue
+        border.color: root.activeFocus ? ThemeManager.focusRingColor
                     : (hover.containsMouse && root.enabled ? Theme.activeness : Theme.inactiveSubtle)
+        Behavior on color { ColorAnimation { duration: Theme.animFast } }
+        Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
         ZIcon {
             anchors.centerIn: parent
             visible: root.checked

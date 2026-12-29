@@ -61,10 +61,20 @@ Window {
 
                 width: stackColumn.width
                 height: cardLayout.implicitHeight + Theme.dp(20)
-                radius: Theme.dp(12)
+                radius: Theme.radiusMedium
+                clip: true
                 color: ThemeManager.elevatedSurfaceColor
                 border.width: 1
                 border.color: ThemeManager.popupBorderColor
+                property real enterOffset: Theme.reducedMotion ? 0 : (popupHost.isRight ? Theme.dp(24) : -Theme.dp(24))
+                opacity: Theme.reducedMotion ? 1.0 : 0.0
+                transform: Translate { x: card.enterOffset }
+                Behavior on enterOffset { NumberAnimation { duration: Theme.animSlow; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
+                Component.onCompleted: {
+                    card.enterOffset = 0;
+                    card.opacity = 1.0;
+                }
 
                 MouseArea {
                     id: cardHover
@@ -138,18 +148,21 @@ Window {
                                     ZText {
                                         id: badgeText
                                         anchors.centerIn: parent
+                                        mono: true
                                         text: "+" + ((card.modelData.repeatCount ?? 1) - 1)
                                         color: "#ffffff"
-                                        font.pixelSize: Theme.dp(11)
-                                        font.bold: true
+                                        font.pixelSize: Theme.fontTiny
+                                        font.weight: Font.DemiBold
                                     }
                                 }
 
-                                ZButton {
-                                    variant: "secondary"
-                                    text: "×"
-                                    implicitWidth: Theme.dp(24)
-                                    implicitHeight: Theme.dp(24)
+                                ZIconButton {
+                                    width: Theme.dp(24)
+                                    height: Theme.dp(24)
+                                    iconName: "close"
+                                    iconSize: 12
+                                    iconColor: ThemeManager.secondaryTextColor
+                                    tooltip: I18n.t("Đóng", "Dismiss")
                                     onClicked: {
                                         if (popupHost.activeReplyKey === card.itemKey) popupHost.activeReplyKey = "";
                                         PopupNotifications.dismiss(card.itemKey);
@@ -246,7 +259,10 @@ Window {
                     height: Theme.dp(2)
                     width: parent.width * (card.modelData.progress ?? 1.0)
                     color: ThemeManager.primaryColor
-                    radius: Theme.dp(1)
+                    Behavior on width {
+                        enabled: !Theme.reducedMotion
+                        NumberAnimation { duration: 120; easing.type: Easing.Linear }
+                    }
                 }
             }
         }

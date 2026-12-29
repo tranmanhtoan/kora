@@ -6,7 +6,7 @@ Item {
     property bool checked: false
     signal toggled(bool checked)
 
-    implicitWidth: Theme.dp(40)
+    implicitWidth: Theme.dp(38)
     implicitHeight: Theme.dp(24)
     opacity: enabled ? 1.0 : 0.9
     activeFocusOnTab: enabled
@@ -24,14 +24,14 @@ Item {
     Rectangle {
         id: track
         anchors.verticalCenter: root.verticalCenter
-        width: Theme.dp(40)
+        width: Theme.dp(38)
         height: Theme.dp(20)
         radius: height / 2
         border.width: root.activeFocus ? 2 : 0
-        border.color: Theme.zaloBlue
+        border.color: ThemeManager.focusRingColor
         color: root.enabled ? (root.checked ? Theme.accent : Theme.inactiveSubtle)
                             : (root.checked ? Theme.activeDisabled : Theme.inactiveDisabled)
-        Behavior on color { ColorAnimation { duration: 120 } }
+        Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
         Rectangle {
             width: Theme.dp(16)
@@ -41,8 +41,8 @@ Item {
             x: root.checked ? track.width - width - Theme.dp(2) : Theme.dp(2)
             color: "#FFFFFF"
             border.width: 1
-            border.color: "#14000000"
-            Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+            border.color: "#18000000"
+            Behavior on x { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
         }
     }
 

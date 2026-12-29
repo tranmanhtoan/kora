@@ -29,7 +29,20 @@ ZSurface {
     signal closeRequested()
 
     anchors.centerIn: parent
-    radius: Theme.corner(12)
+    color: ThemeManager.elevatedSurfaceColor
+    border.color: ThemeManager.popupBorderColor
+    radius: Theme.radiusLarge
+    property bool animateIn: true
+
+    Component.onCompleted: {
+        if (card.animateIn && !Theme.reducedMotion) enterAnim.start();
+    }
+
+    ParallelAnimation {
+        id: enterAnim
+        NumberAnimation { target: card; property: "opacity"; from: 0.0; to: 1.0; duration: Theme.animNormal; easing.type: Easing.OutCubic }
+        NumberAnimation { target: card; property: "scale"; from: 0.97; to: 1.0; duration: Theme.animNormal; easing.type: Easing.OutCubic }
+    }
 
     MouseArea { anchors.fill: card }
 
@@ -65,6 +78,7 @@ ZSurface {
                 text: card.title
                 font.pixelSize: Theme.fontTitle
                 font.weight: Font.DemiBold
+                font.letterSpacing: Theme.trackingTitle
                 elide: Text.ElideRight
             }
 
@@ -79,9 +93,11 @@ ZSurface {
                 ZText {
                     id: badgeText
                     anchors.centerIn: badgePill
+                    mono: true
                     text: card.titleBadge
                     font.pixelSize: Theme.fontCaption
                     font.weight: Font.DemiBold
+                    font.letterSpacing: Theme.trackingMicro
                     color: ThemeManager.secondaryTextColor
                 }
             }

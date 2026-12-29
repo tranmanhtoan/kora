@@ -23,8 +23,10 @@ T.ComboBox {
     background: Rectangle {
         radius: Theme.radiusSmall
         color: control.hovered ? ThemeManager.controlFillHoverColor : ThemeManager.controlFillColor
-        border.color: control.activeFocus || control.popup.visible ? Theme.zaloBlue : ThemeManager.controlBorderColor
-        border.width: 1
+        border.color: control.activeFocus || control.popup.visible ? ThemeManager.focusRingColor : ThemeManager.controlBorderColor
+        border.width: control.activeFocus || control.popup.visible ? 1.5 : 1
+        Behavior on color { ColorAnimation { duration: Theme.animFast } }
+        Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
     }
     contentItem: RowLayout {
         spacing: Theme.dp(8)

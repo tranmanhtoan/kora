@@ -3,6 +3,8 @@
 This directory documents how Kora is packaged and published to the Windows Package Manager Community Repository (`microsoft/winget-pkgs`), allowing Windows users to install Kora with:
 
 ```powershell
+winget install Kora
+# Or by exact ID:
 winget install TranManhToan.Kora
 ```
 

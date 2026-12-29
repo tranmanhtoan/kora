@@ -13,12 +13,12 @@ Rectangle {
     height: Theme.dp(40)
     radius: Theme.dp(20)
     color: mouse.containsMouse || mouse.pressed ? ThemeManager.buttonHoverColor : ThemeManager.buttonFillColor
-    Behavior on color { ColorAnimation { duration: 120 } }
+    Behavior on color { ColorAnimation { duration: Theme.animFast } }
     visible: root.opacity > 0
     opacity: root.shown ? 1.0 : 0.0
-    scale: root.shown ? (mouse.pressed ? 0.92 : (mouse.containsMouse ? 1.08 : 1.0)) : 0.6
-    Behavior on opacity { NumberAnimation { duration: 160 } }
-    Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
+    scale: root.shown ? (mouse.pressed ? 0.92 : (mouse.containsMouse ? 1.06 : 1.0)) : 0.72
+    Behavior on opacity { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
+    Behavior on scale { NumberAnimation { duration: Theme.animSpring; easing.type: Easing.OutBack } }
 
     ZIcon {
         anchors.centerIn: root
@@ -40,9 +40,10 @@ Rectangle {
         ZText {
             id: countText
             anchors.centerIn: countBadge
+            mono: true
             text: root.newCount > 99 ? "99+" : TextUtils.numberText(root.newCount)
             color: "#FFFFFF"
-            font.pixelSize: Theme.fontCaption
+            font.pixelSize: Theme.fontTiny
             font.weight: Font.DemiBold
         }
     }

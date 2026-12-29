@@ -73,20 +73,44 @@ Rectangle {
 
         Rectangle {
             anchors.fill: parent
-            radius: Theme.corner(14)
+            radius: Theme.radiusMedium
             color: ThemeManager.hoverColor
             opacity: mouseArea.containsMouse && !rowBackground.selected ? 1 : 0
             visible: opacity > 0
             Behavior on opacity {
                 enabled: !conversationRow.reusing
-                NumberAnimation { duration: 130 }
+                NumberAnimation { duration: Theme.animFast }
             }
         }
         Rectangle {
             anchors.fill: parent
-            radius: Theme.corner(14)
+            radius: Theme.radiusMedium
             color: ThemeManager.selectedColor
-            visible: rowBackground.selected
+            opacity: rowBackground.selected ? 1.0 : 0.0
+            visible: opacity > 0
+            Behavior on opacity {
+                enabled: !conversationRow.reusing && !Theme.reducedMotion
+                NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+            }
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.leftMargin: Theme.dp(3)
+                anchors.verticalCenter: parent.verticalCenter
+                width: Theme.dp(3)
+                height: rowBackground.selected ? Math.round(parent.height * 0.44) : 0
+                radius: width / 2
+                color: Theme.zaloBlue
+                Behavior on height {
+                    enabled: !conversationRow.reusing && !Theme.reducedMotion
+                    NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
+                }
+            }
+        }
+        scale: mouseArea.pressed && !conversationRow.reusing ? 0.99 : 1.0
+        Behavior on scale {
+            enabled: !conversationRow.reusing && !Theme.reducedMotion
+            NumberAnimation { duration: Theme.animInstant; easing.type: Easing.OutCubic }
         }
         transform: Translate { x: conversationRow.swipeX }
     }
@@ -274,9 +298,9 @@ Rectangle {
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: Theme.dp(18)
-        anchors.rightMargin: Theme.dp(18)
-        spacing: Theme.dp(12)
+        anchors.leftMargin: Theme.dp(14)
+        anchors.rightMargin: Theme.dp(14)
+        spacing: Theme.dp(10)
         transform: Translate { x: conversationRow.swipeX }
 
         Rectangle {
@@ -309,6 +333,11 @@ Rectangle {
             memberCount: conversationRow.memberCount
             memberAvatars: conversationRow.memberAvatars
             showStatusDot: !conversationRow.isGroup && !conversationRow.isOfficial
+            opacity: (ZaloClient.antiPeeking && ZaloClient.antiPeekHideConvIdentity && !mouseArea.containsMouse) ? 0.08 : 1.0
+            Behavior on opacity {
+                enabled: !conversationRow.reusing && !Theme.reducedMotion
+                NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+            }
         }
 
         ColumnLayout {
@@ -321,11 +350,14 @@ Rectangle {
                 Layout.preferredHeight: Theme.dp(20)
 
                 ZText {
-                    text: conversationRow.name !== ""
-                          ? conversationRow.name
-                          : (conversationRow.isGroup ? I18n.t("Nhóm chưa đặt tên", "Unnamed group") : I18n.t("Người dùng Zalo", "Zalo user"))
+                    text: (ZaloClient.antiPeeking && ZaloClient.antiPeekHideConvIdentity && !mouseArea.containsMouse)
+                          ? "••••••••"
+                          : (conversationRow.name !== ""
+                             ? conversationRow.name
+                             : (conversationRow.isGroup ? I18n.t("Nhóm chưa đặt tên", "Unnamed group") : I18n.t("Người dùng Zalo", "Zalo user")))
                     font.weight: (conversationRow.unreadCount > 0) ? Font.DemiBold : Font.Medium
-                    font.pixelSize: Theme.fontBodyLarge
+                    font.pixelSize: Theme.fontBody
+                    font.letterSpacing: -0.1
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
@@ -335,7 +367,7 @@ Rectangle {
                     text: TextUtils.relativeTime(conversationRow.lastTs, conversationRow.timestamp,
                                                  conversationRow.needsRelativeTick ? conversationRow.now : conversationRow.initialNow,
                                                  I18n.currentLanguage === "en")
-                    font.pixelSize: Theme.fontCaption
+                    font.pixelSize: Theme.fontTiny
                     font.weight: conversationRow.unreadCount > 0 ? Font.DemiBold : Font.Normal
                     color: conversationRow.unreadCount > 0 ? Theme.zaloBlueTonalText : ThemeManager.secondaryTextColor
                     Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
@@ -355,7 +387,7 @@ Rectangle {
                                    ? I18n.t("%1 đang soạn tin...", "%1 is typing...").arg(conversationRow.typingName)
                                    : I18n.t("Đang soạn tin...", "Typing...");
                         }
-                        if (ZaloClient.antiPeeking && !mouseArea.containsMouse) return I18n.t("Nội dung đang được ẩn", "Content hidden");
+                        if (ZaloClient.antiPeeking && ZaloClient.antiPeekHideLatestMessage && !mouseArea.containsMouse) return I18n.t("Nội dung đang được ẩn", "Content hidden");
                         if (conversationRow.previewText !== "") return conversationRow.previewText;
                         if (conversationRow.isGroup) {
                             return conversationRow.memberCount > 0
@@ -372,6 +404,7 @@ Rectangle {
                          : (conversationRow.draft !== "" && conversationRow.id !== ZaloClient.currentConversationId) ? Theme.badgeRed
                          : (conversationRow.lastMessage === "" && conversationRow.isOnline) ? Theme.onlineGreen
                          : (conversationRow.unreadCount > 0 ? ThemeManager.textColor : ThemeManager.secondaryTextColor)
+                    font.pixelSize: Theme.fontSmall
                     font.weight: Font.Normal
                     elide: Text.ElideRight
                     wrapMode: Text.NoWrap

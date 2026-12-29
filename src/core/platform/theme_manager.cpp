@@ -39,8 +39,9 @@ ThemeManager::ThemeManager(QObject* parent)
     restore(m_coloredNames, 0, 1, "appearance/coloredNames");
     restore(m_scrollFeel, WheelScroll::Instant, WheelScroll::Soft, "appearance/scrollFeel");
     restore(m_scrollSpeed, WheelScroll::Slow, WheelScroll::Fast, "appearance/scrollSpeed");
-    m_accentPreset = normalizeAccentPreset(settings.value("appearance/accentPreset", QStringLiteral("blue")).toString());
-    const QColor storedCustom(settings.value("appearance/customAccent", QStringLiteral("#E09A78")).toString());
+    restore(m_reducedMotion, 0, 1, "appearance/reducedMotion");
+    m_accentPreset = normalizeAccentPreset(settings.value("appearance/accentPreset", QStringLiteral("indigo")).toString());
+    const QColor storedCustom(settings.value("appearance/customAccent", QStringLiteral("#5B5CE6")).toString());
     if (storedCustom.isValid()) m_customAccent = QColor(storedCustom.rgb());
     m_configuredScale = normalizeScalePercent(settings.value("appearance/interfaceScale", 100).toInt());
     recomputeUiScale();
@@ -147,10 +148,11 @@ void ThemeManager::resetAppearance() {
     setColoredNames(true);
     setScrollFeel(WheelScroll::Crisp);
     setScrollSpeed(WheelScroll::Medium);
+    setReducedMotion(false);
     setFontChoice({});
     setLightVariant(LightStandard);
     setDarkVariant(DarkStandard);
-    setAccentPreset(QStringLiteral("blue"));
+    setAccentPreset(QStringLiteral("indigo"));
     setDaybreakTone(DaybreakAuto);
     if (m_themeMode != DaybreakTheme) setThemeMode(DaybreakTheme);
 }
@@ -169,13 +171,14 @@ int ThemeManager::normalizeDarkVariant(int variant) {
 
 QString ThemeManager::normalizeAccentPreset(const QString& preset) {
     const QString p = preset.trimmed().toLower();
-    if (p == QLatin1String("custom") || p == QLatin1String("sky") || p == QLatin1String("indigo") || p == QLatin1String("teal")
+    if (p == QLatin1String("custom") || p == QLatin1String("blue") || p == QLatin1String("sky")
+        || p == QLatin1String("indigo") || p == QLatin1String("teal")
         || p == QLatin1String("emerald") || p == QLatin1String("amber") || p == QLatin1String("orange")
         || p == QLatin1String("rose") || p == QLatin1String("pink") || p == QLatin1String("violet")
         || p == QLatin1String("brown") || p == QLatin1String("gray")) {
         return p;
     }
-    return QStringLiteral("blue");
+    return QStringLiteral("indigo");
 }
 
 void ThemeManager::setLightVariant(int variant) {
@@ -247,7 +250,7 @@ qreal ThemeManager::valueOfHex(const QString& hex) const {
 
 bool ThemeManager::hasCustomAccent() const {
     return (m_themeMode == ZaloLight || m_themeMode == ZaloDark || m_themeMode == DaybreakTheme)
-           && m_accentPreset != QLatin1String("blue");
+           && m_accentPreset != QLatin1String("indigo");
 }
 
 void ThemeManager::setDarkMode(bool dark) {

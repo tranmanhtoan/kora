@@ -161,8 +161,9 @@ Item {
             NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
         }
         radius: fullWindow ? 0 : Theme.radiusLarge
-        color: ThemeManager.surfaceColor
-        border.width: 0
+        color: ThemeManager.elevatedSurfaceColor
+        border.width: fullWindow ? 0 : 1
+        border.color: ThemeManager.popupBorderColor
         clip: true
 
         MouseArea {
@@ -205,6 +206,14 @@ Item {
                     iconColor: ThemeManager.secondaryTextColor
                     tooltip: I18n.t("Đóng", "Close")
                     onClicked: ZaloClient.ui.closeSettings()
+                }
+
+                Rectangle {
+                    anchors.bottom: parent.bottom
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: 1
+                    color: ThemeManager.dividerColor
                 }
             }
 
@@ -284,10 +293,11 @@ Item {
                                     implicitWidth: Theme.dp(12) + tabIcon.scaledSize + Theme.dp(10)
                                                    + Math.max(Math.ceil(tabMetrics.advanceWidth), Math.ceil(tabMetrics.boundingRect.width))
                                                    + Theme.dp(14)
-                                    Layout.preferredHeight: Theme.dp(40)
-                                    radius: Theme.corner(8)
+                                    Layout.preferredHeight: Theme.dp(36)
+                                    radius: Theme.radiusSmall
                                     color: active ? (ThemeManager.selectedColor)
                                                   : (tabMouse.containsMouse ? (ThemeManager.hoverColor) : ThemeManager.hoverClearColor)
+                                    Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                                     ZIcon {
                                         id: tabIcon
@@ -360,6 +370,7 @@ Item {
                             case "security": return securityTabLoader.implicitHeight;
                             case "data": return dataTabLoader.implicitHeight;
                             case "cache": return cacheTabLoader.implicitHeight;
+                            case "ai_mcp": return aiMcpTabLoader.implicitHeight;
                             case "about": return aboutTabLoader.implicitHeight;
                             default: return generalTabLoader.implicitHeight;
                             }

@@ -33,11 +33,38 @@ ColumnLayout {
         }
         SettingsToggleRow {
             grouped: true
-            title: I18n.t("Chống nhìn lén", "Anti-peeking")
-            subtitle: I18n.t("Làm mờ tin nhắn, ẩn nội dung thông báo, bật tắt nhanh bằng %1",
-                             "Blurs messages, hides notification previews, toggle with %1").arg(privacyTab.hideShortcut)
+            title: I18n.t("Chống nhìn trộm (ZaDark mode)", "Anti-peeking (ZaDark mode)")
+            subtitle: I18n.t("Ẩn thông tin nhạy cảm, tự hiện khi rê chuột · bật/tắt nhanh bằng %1",
+                             "Masks sensitive content, reveals on hover · toggle with %1").arg(privacyTab.hideShortcut)
             checked: ZaloClient.antiPeeking
             onToggled: function(value: bool): void { ZaloClient.setAntiPeeking(value); }
+        }
+        SettingsToggleRow {
+            grouped: true
+            visible: ZaloClient.antiPeeking
+            title: I18n.t("Ẩn tin nhắn mới nhất ở danh sách", "Hide latest message previews")
+            subtitle: I18n.t("Che dòng xem trước tin nhắn ở cột hội thoại cho đến khi rê chuột",
+                             "Masks message previews in the conversation list until hovered")
+            checked: ZaloClient.antiPeekHideLatestMessage
+            onToggled: function(value: bool): void { ZaloClient.setAntiPeekHideLatestMessage(value); }
+        }
+        SettingsToggleRow {
+            grouped: true
+            visible: ZaloClient.antiPeeking
+            title: I18n.t("Ẩn tên & ảnh đại diện hội thoại", "Hide conversation names & avatars")
+            subtitle: I18n.t("Che tên và làm mờ ảnh đại diện ở danh sách, thanh tiêu đề và khung chat",
+                             "Masks names and dims avatars in the sidebar, header, and chat thread")
+            checked: ZaloClient.antiPeekHideConvIdentity
+            onToggled: function(value: bool): void { ZaloClient.setAntiPeekHideConvIdentity(value); }
+        }
+        SettingsToggleRow {
+            grouped: true
+            visible: ZaloClient.antiPeeking
+            title: I18n.t("Ẩn nội dung tin nhắn trong khung chat", "Hide messages in chat thread")
+            subtitle: I18n.t("Che kín nội dung tin nhắn trong khung chat, rê chuột vào từng tin để đọc",
+                             "Hides chat message contents until you hover over individual messages")
+            checked: ZaloClient.antiPeekHideThreadMessages
+            onToggled: function(value: bool): void { ZaloClient.setAntiPeekHideThreadMessages(value); }
         }
     }
 
