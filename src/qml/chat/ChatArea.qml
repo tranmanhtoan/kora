@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import QtQuick.Templates as T
 import Zalos
@@ -912,9 +913,6 @@ Rectangle {
                 onCloseRequested: root.closeSearch()
             }
 
-        ChatAntiPeekingBar {
-        }
-
         ChatPendingJoinBanner {
             id: pendingJoinBanner
             Layout.fillWidth: true
@@ -928,6 +926,22 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
+
+            HoverHandler {
+                id: threadHover
+            }
+
+            readonly property bool threadPrivacyBlurred: ZaloClient.antiPeeking && ZaloClient.antiPeekHideThreadMessages && !threadHover.hovered
+            property real threadBlurAmount: threadPrivacyBlurred ? (ZaloClient.antiPeekBlurRadius / 24.0) : 0.0
+            property real threadVeilOpacity: threadPrivacyBlurred ? ZaloClient.antiPeekOverlayOpacity : 0.0
+            Behavior on threadBlurAmount {
+                enabled: !Theme.reducedMotion
+                NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+            }
+            Behavior on threadVeilOpacity {
+                enabled: !Theme.reducedMotion
+                NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+            }
 
             ColumnLayout {
                 id: chatLoadingCenter
@@ -1044,6 +1058,14 @@ Rectangle {
                 activeFocusOnTab: true
                 anchors.fill: parent
                 clip: true
+                layer.enabled: chatBodyArea.threadBlurAmount > 0.005
+                layer.smooth: true
+                layer.effect: MultiEffect {
+                    blurEnabled: true
+                    blurMax: 24
+                    blur: chatBodyArea.threadBlurAmount
+                    autoPaddingEnabled: false
+                }
                 TapHandler {
                     gesturePolicy: TapHandler.ReleaseWithinBounds
                     onTapped: messageList.forceActiveFocus()
@@ -1185,6 +1207,15 @@ Rectangle {
                     onOpenViewerRequested: function(msgId: string): void { root.openViewer(msgId); }
                     onJumpToMessageRequested: function(msgId: string, cliMsgId: string): void { root.jumpToMessage(msgId, cliMsgId, ""); }
                 }
+            }
+
+            Rectangle {
+                anchors.fill: messageList
+                z: 2
+                color: ThemeManager.chatBackgroundColor
+                opacity: chatBodyArea.threadVeilOpacity
+                visible: opacity > 0.005
+                enabled: false
             }
 
             ChatTypingPill {

@@ -30,6 +30,10 @@ ZSurface {
 
     anchors.centerIn: parent
     color: ThemeManager.elevatedSurfaceColor
+    gradient: Gradient {
+        GradientStop { position: 0.0; color: ThemeManager.elevatedSurfaceColor }
+        GradientStop { position: 1.0; color: ThemeManager.isDarkMode ? ThemeManager.cardBackgroundColor : ThemeManager.elevatedSurfaceColor }
+    }
     border.color: ThemeManager.popupBorderColor
     radius: Theme.radiusLarge
     property bool animateIn: true

@@ -252,6 +252,8 @@ class ZaloClient : public QObject {
     Q_PROPERTY(bool antiPeekHideLatestMessage READ antiPeekHideLatestMessage WRITE setAntiPeekHideLatestMessage NOTIFY settingsChanged FINAL)
     Q_PROPERTY(bool antiPeekHideConvIdentity READ antiPeekHideConvIdentity WRITE setAntiPeekHideConvIdentity NOTIFY settingsChanged FINAL)
     Q_PROPERTY(bool antiPeekHideThreadMessages READ antiPeekHideThreadMessages WRITE setAntiPeekHideThreadMessages NOTIFY settingsChanged FINAL)
+    Q_PROPERTY(int antiPeekBlurRadius READ antiPeekBlurRadius WRITE setAntiPeekBlurRadius NOTIFY settingsChanged FINAL)
+    Q_PROPERTY(qreal antiPeekOverlayOpacity READ antiPeekOverlayOpacity WRITE setAntiPeekOverlayOpacity NOTIFY settingsChanged FINAL)
     Q_PROPERTY(bool hideStrangers READ hideStrangers WRITE setHideStrangers NOTIFY settingsChanged FINAL)
     Q_PROPERTY(bool rememberScrollPosition READ rememberScrollPosition WRITE setRememberScrollPosition NOTIFY settingsChanged FINAL)
     Q_PROPERTY(QString defaultReaction READ defaultReaction WRITE setDefaultReaction NOTIFY settingsChanged FINAL)
@@ -615,6 +617,10 @@ public:
     Q_INVOKABLE void setAntiPeekHideConvIdentity(bool val);
     bool antiPeekHideThreadMessages() const { return m_antiPeekHideThreadMessages; }
     Q_INVOKABLE void setAntiPeekHideThreadMessages(bool val);
+    int antiPeekBlurRadius() const { return m_antiPeekBlurRadius; }
+    Q_INVOKABLE void setAntiPeekBlurRadius(int val);
+    qreal antiPeekOverlayOpacity() const { return m_antiPeekOverlayOpacity; }
+    Q_INVOKABLE void setAntiPeekOverlayOpacity(qreal val);
     bool hideStrangers() const { return m_hideStrangers; }
     Q_INVOKABLE void setHideStrangers(bool val);
     bool rememberScrollPosition() const { return m_rememberScrollPosition; }
@@ -1884,6 +1890,8 @@ private:
     bool m_antiPeekHideLatestMessage{true};
     bool m_antiPeekHideConvIdentity{false};
     bool m_antiPeekHideThreadMessages{true};
+    int m_antiPeekBlurRadius{21};
+    qreal m_antiPeekOverlayOpacity{0.65};
     bool m_hideStrangers{false};
     bool m_rememberScrollPosition{true};
     QString m_ownMessageSide{QStringLiteral("right")};

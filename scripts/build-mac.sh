@@ -5,7 +5,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD_DIR="${ROOT}/build-mac"
 DIST_DIR="${ROOT}/dist"
 APP_NAME="Kora"
-APP_VERSION="1.0.0"
+APP_VERSION="$(sed -n 's/^project(kora VERSION \([0-9.]*\).*/\1/p' "${ROOT}/CMakeLists.txt" | head -n 1)"
+APP_VERSION="${APP_VERSION:-1.0.1}"
 APP_BUNDLE="${DIST_DIR}/${APP_NAME}.app"
 DMG_PATH="${DIST_DIR}/${APP_NAME}-${APP_VERSION}-macos-arm64.dmg"
 
@@ -80,7 +81,7 @@ EOF
 if [[ "${KORA_SKIP_MACDEPLOYQT:-0}" != "1" ]] && command -v "${QT_PREFIX}/bin/macdeployqt" >/dev/null 2>&1; then
   "${QT_PREFIX}/bin/macdeployqt" "${APP_BUNDLE}" -always-overwrite || true
   # Copy QML-only Qt frameworks not directly linked by the executable (preserve framework symlinks with cp -R)
-  for extra_fw in QtQuickLayouts.framework QtQuickShapes.framework; do
+  for extra_fw in QtQuickLayouts.framework QtQuickShapes.framework QtQuickEffects.framework; do
     if [[ -d "${QT_PREFIX}/lib/${extra_fw}" && ! -d "${APP_BUNDLE}/Contents/Frameworks/${extra_fw}" ]]; then
       cp -R "$(readlink -f "${QT_PREFIX}/lib/${extra_fw}" 2>/dev/null || echo "${QT_PREFIX}/lib/${extra_fw}")" "${APP_BUNDLE}/Contents/Frameworks/${extra_fw}"
     fi

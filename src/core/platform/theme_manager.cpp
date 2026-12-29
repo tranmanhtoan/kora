@@ -40,8 +40,8 @@ ThemeManager::ThemeManager(QObject* parent)
     restore(m_scrollFeel, WheelScroll::Instant, WheelScroll::Soft, "appearance/scrollFeel");
     restore(m_scrollSpeed, WheelScroll::Slow, WheelScroll::Fast, "appearance/scrollSpeed");
     restore(m_reducedMotion, 0, 1, "appearance/reducedMotion");
-    m_accentPreset = normalizeAccentPreset(settings.value("appearance/accentPreset", QStringLiteral("indigo")).toString());
-    const QColor storedCustom(settings.value("appearance/customAccent", QStringLiteral("#5B5CE6")).toString());
+    m_accentPreset = normalizeAccentPreset(settings.value("appearance/accentPreset", QStringLiteral("orange")).toString());
+    const QColor storedCustom(settings.value("appearance/customAccent", QStringLiteral("#F45C25")).toString());
     if (storedCustom.isValid()) m_customAccent = QColor(storedCustom.rgb());
     m_configuredScale = normalizeScalePercent(settings.value("appearance/interfaceScale", 100).toInt());
     recomputeUiScale();
@@ -152,7 +152,7 @@ void ThemeManager::resetAppearance() {
     setFontChoice({});
     setLightVariant(LightStandard);
     setDarkVariant(DarkStandard);
-    setAccentPreset(QStringLiteral("indigo"));
+    setAccentPreset(QStringLiteral("orange"));
     setDaybreakTone(DaybreakAuto);
     if (m_themeMode != DaybreakTheme) setThemeMode(DaybreakTheme);
 }
@@ -178,7 +178,7 @@ QString ThemeManager::normalizeAccentPreset(const QString& preset) {
         || p == QLatin1String("brown") || p == QLatin1String("gray")) {
         return p;
     }
-    return QStringLiteral("indigo");
+    return QStringLiteral("orange");
 }
 
 void ThemeManager::setLightVariant(int variant) {
@@ -250,7 +250,7 @@ qreal ThemeManager::valueOfHex(const QString& hex) const {
 
 bool ThemeManager::hasCustomAccent() const {
     return (m_themeMode == ZaloLight || m_themeMode == ZaloDark || m_themeMode == DaybreakTheme)
-           && m_accentPreset != QLatin1String("indigo");
+           && m_accentPreset != QLatin1String("orange");
 }
 
 void ThemeManager::setDarkMode(bool dark) {

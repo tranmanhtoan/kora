@@ -224,15 +224,15 @@ QString ThemeManager::chooseUiFont(const QStringList& specs, const std::function
 QString ThemeManager::fallbackUiFamily() {
     static QString family;
     if (!family.isEmpty()) return family;
-    const QString interPath = findBundledFontPath(QStringLiteral("Inter-Variable.ttf"));
-    if (!interPath.isEmpty()) {
-        const int id = QFontDatabase::addApplicationFont(interPath);
-        const QStringList families = id >= 0 ? QFontDatabase::applicationFontFamilies(id) : QStringList();
-        if (!families.isEmpty()) family = families.first();
-    }
     for (const char* face : {"Regular", "Italic", "Medium", "SemiBold", "Bold"}) {
         const QString path = findBundledFontPath(QStringLiteral("BeVietnamPro-%1.ttf").arg(QLatin1String(face)));
         const int id = path.isEmpty() ? -1 : QFontDatabase::addApplicationFont(path);
+        const QStringList families = id >= 0 ? QFontDatabase::applicationFontFamilies(id) : QStringList();
+        if (family.isEmpty() && !families.isEmpty()) family = families.first();
+    }
+    const QString interPath = findBundledFontPath(QStringLiteral("Inter-Variable.ttf"));
+    if (!interPath.isEmpty()) {
+        const int id = QFontDatabase::addApplicationFont(interPath);
         const QStringList families = id >= 0 ? QFontDatabase::applicationFontFamilies(id) : QStringList();
         if (family.isEmpty() && !families.isEmpty()) family = families.first();
     }
@@ -298,13 +298,16 @@ void ThemeManager::applyDetectedFont(const QString& family) {
         m_desktopFontFamily = family;
         emit desktopFontFamilyChanged();
     }
-    if (followsDesktopFont()) setSystemFontFamily(family);
+    if (followsDesktopFont()) applyFontChoice();
 }
 
 void ThemeManager::applyFontChoice() {
     QString family;
-    if (followsDesktopFont()) family = m_desktopFontFamily;
-    else if (!m_fontChoice.isEmpty() && isUsableUiFamily(m_fontChoice)) family = installedFamilyName(m_fontChoice);
+    if (followsDesktopFont()) {
+        family = m_desktopFontFamily;
+    } else if (!m_fontChoice.isEmpty() && isUsableUiFamily(m_fontChoice)) {
+        family = installedFamilyName(m_fontChoice);
+    }
     if (family.isEmpty()) family = fallbackUiFamily();
     setSystemFontFamily(family);
 }

@@ -1204,6 +1204,8 @@ void ZaloClient::loadSession() {
     m_antiPeekHideLatestMessage = settings.value("settings/antiPeekHideLatestMessage", true).toBool();
     m_antiPeekHideConvIdentity = settings.value("settings/antiPeekHideConvIdentity", false).toBool();
     m_antiPeekHideThreadMessages = settings.value("settings/antiPeekHideThreadMessages", true).toBool();
+    m_antiPeekBlurRadius = qBound(0, settings.value("settings/antiPeekBlurRadius", 21).toInt(), 24);
+    m_antiPeekOverlayOpacity = qBound(0.0, settings.value("settings/antiPeekOverlayOpacity", 0.65).toDouble(), 0.85);
     m_hideStrangers = settings.value("settings/hideStrangers", false).toBool();
     m_conversationModel->setHideStrangers(m_hideStrangers);
     m_rememberScrollPosition = settings.value("settings/rememberScrollPosition", true).toBool();
@@ -1240,6 +1242,8 @@ void ZaloClient::saveSession() {
     settings.setValue("settings/antiPeekHideLatestMessage", m_antiPeekHideLatestMessage);
     settings.setValue("settings/antiPeekHideConvIdentity", m_antiPeekHideConvIdentity);
     settings.setValue("settings/antiPeekHideThreadMessages", m_antiPeekHideThreadMessages);
+    settings.setValue("settings/antiPeekBlurRadius", m_antiPeekBlurRadius);
+    settings.setValue("settings/antiPeekOverlayOpacity", m_antiPeekOverlayOpacity);
     settings.setValue("settings/hideStrangers", m_hideStrangers);
     settings.setValue("settings/rememberScrollPosition", m_rememberScrollPosition);
     settings.setValue("settings/defaultReaction", m_defaultReaction);

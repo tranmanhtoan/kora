@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Templates as T
 import QtQuick.Layouts
 import Zalos
@@ -416,9 +417,23 @@ T.ApplicationWindow {
     }
 
     RowLayout {
+        id: mainWorkspace
         visible: ZaloClient.isLoggedIn || ZaloClient.isOfflineMode
         anchors.fill: parent
         spacing: 0
+        property real modalBackdropBlur: mainWindow.anyModalOpen ? 0.30 : 0.0
+        Behavior on modalBackdropBlur {
+            enabled: !Theme.reducedMotion
+            NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic }
+        }
+        layer.enabled: modalBackdropBlur > 0.005
+        layer.smooth: true
+        layer.effect: MultiEffect {
+            blurEnabled: true
+            blurMax: 16
+            blur: mainWorkspace.modalBackdropBlur
+            autoPaddingEnabled: false
+        }
 
         NavigationRail {
             id: navigationRail

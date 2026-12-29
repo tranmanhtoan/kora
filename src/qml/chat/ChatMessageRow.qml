@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import Zalos
 
@@ -504,30 +505,20 @@ Item {
                 implicitHeight: bubbleRow.implicitHeight
 
                 Component {
+                    id: avatarBlurEffect
+                    MultiEffect {
+                        blurEnabled: true
+                        blurMax: 24
+                        blur: ZaloClient.antiPeekBlurRadius / 24.0
+                        autoPaddingEnabled: false
+                    }
+                }
+
+                Component {
                     id: senderNameComponent
                     ChatSenderName {
                         senderId: msgRow.senderId
                         senderName: msgRow.senderName
-                    }
-                }
-
-                Rectangle {
-                    visible: opacity > 0
-                    opacity: contentCol.privacyMasked ? 1.0 : 0.0
-                    Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
-                    x: bubbleRow.x + contentCol.x + (msgRow.mine ? Math.max(0, contentCol.width - width) : 0)
-                    y: bubbleRow.y + contentCol.y
-                    width: Math.max(Theme.dp(104), Math.min(contentCol.width, Theme.dp(220)))
-                    height: Math.max(Theme.dp(32), Math.min(contentCol.height, Theme.dp(40)))
-                    radius: Theme.bubbleRadius
-                    color: ThemeManager.cardBackgroundColor
-                    border.width: 1
-                    border.color: ThemeManager.borderColor
-                    Row {
-                        anchors.centerIn: parent
-                        spacing: Theme.dp(6)
-                        ZIcon { name: "eye_off"; size: 13; color: ThemeManager.secondaryTextColor; anchors.verticalCenter: parent.verticalCenter }
-                        ZText { text: "••••••••"; mono: true; font.pixelSize: Theme.fontCaption; color: ThemeManager.secondaryTextColor; anchors.verticalCenter: parent.verticalCenter }
                     }
                 }
 
@@ -549,6 +540,7 @@ Item {
                         active: msgRow.firstInGroup && !msgRow.bubbleRight
                         sourceComponent: Item {
                             ZAvatar {
+                                id: rowSenderAvatar
                                 anchors.fill: parent
                                 size: 32
                                 avatarUrl: msgRow.mine ? ZaloClient.currentUserAvatar
@@ -559,8 +551,15 @@ Item {
                                       : ((msgRow.senderName !== "") ? msgRow.senderName
                                          : (ZaloClient.currentConversationIsGroup ? "" : ZaloClient.currentConversationName))
                                 showStatusDot: false
-                                opacity: (ZaloClient.antiPeeking && ZaloClient.antiPeekHideConvIdentity && !rowHover.hovered) ? 0.08 : 1.0
-                                Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+                                readonly property bool privacyBlurred: ZaloClient.antiPeeking && ZaloClient.antiPeekHideConvIdentity && !rowHover.hovered
+                                opacity: privacyBlurred ? Math.max(0.25, 1.0 - ZaloClient.antiPeekOverlayOpacity * 0.5) : 1.0
+                                Behavior on opacity {
+                                    enabled: !Theme.reducedMotion
+                                    NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+                                }
+                                layer.enabled: privacyBlurred && ZaloClient.antiPeekBlurRadius > 0
+                                layer.smooth: true
+                                layer.effect: layer.enabled ? avatarBlurEffect : null
                             }
                             MouseArea {
                                 visible: msgRow.senderId !== ""
@@ -575,9 +574,6 @@ Item {
                         id: contentCol
                         Layout.maximumWidth: msgRow.maxBubble
                         Layout.rightMargin: msgRow.mine ? 24 : 0
-                        readonly property bool privacyMasked: ZaloClient.antiPeeking && ZaloClient.antiPeekHideThreadMessages && !rowHover.hovered
-                        opacity: privacyMasked ? 0.0 : 1.0
-                        Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
                         spacing: 0
 
                         Loader {
@@ -771,13 +767,13 @@ Item {
                             readonly property bool joinsAbove: !msgRow.firstInGroup
                             readonly property bool joinsBelow: !msgRow.lastInGroup
                             radius: Theme.bubbleRadius
-                            topLeftRadius: msgRow.isPhoto ? 0 : (!msgRow.bubbleRight && bubbleRect.joinsAbove ? Theme.bubbleJoinRadius : Theme.bubbleRadius)
+                            topLeftRadius: msgRow.isPhoto ? 0 : (!msgRow.bubbleRight ? Theme.bubbleJoinRadius : Theme.bubbleRadius)
                             topRightRadius: msgRow.isPhoto ? 0 : (msgRow.bubbleRight && bubbleRect.joinsAbove ? Theme.bubbleJoinRadius : Theme.bubbleRadius)
                             bottomLeftRadius: !msgRow.bubbleRight && bubbleRect.joinsBelow ? Theme.bubbleJoinRadius : Theme.bubbleRadius
-                            bottomRightRadius: msgRow.bubbleRight && bubbleRect.joinsBelow ? Theme.bubbleJoinRadius : Theme.bubbleRadius
+                            bottomRightRadius: msgRow.bubbleRight ? Theme.bubbleJoinRadius : Theme.bubbleRadius
                             color: (msgRow.isJumboEmoji || msgRow.contactBubbleless) ? "transparent" : (msgRow.mine ? ThemeManager.chatBubbleMine : ThemeManager.chatBubbleTheir)
-                            border.color: msgRow.isSearchHit ? Theme.zaloBlue : "transparent"
-                            border.width: msgRow.isSearchHit ? 2 : 0
+                            border.color: msgRow.isSearchHit ? Theme.zaloBlue : (msgRow.filledBubble ? ThemeManager.borderColor : "transparent")
+                            border.width: msgRow.isSearchHit ? 2 : (msgRow.filledBubble ? 1 : 0)
 
                             MouseArea {
                                 anchors.fill: parent

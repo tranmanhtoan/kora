@@ -70,6 +70,20 @@ void ZaloClient::setAntiPeekHideThreadMessages(bool val) {
     setPref(QStringLiteral("settings/antiPeekHideThreadMessages"), m_antiPeekHideThreadMessages, &ZaloClient::settingsChanged);
 }
 
+void ZaloClient::setAntiPeekBlurRadius(int val) {
+    const int clamped = qBound(0, val, 24);
+    if (m_antiPeekBlurRadius == clamped) return;
+    m_antiPeekBlurRadius = clamped;
+    setPref(QStringLiteral("settings/antiPeekBlurRadius"), m_antiPeekBlurRadius, &ZaloClient::settingsChanged);
+}
+
+void ZaloClient::setAntiPeekOverlayOpacity(qreal val) {
+    const qreal clamped = qBound(0.0, val, 0.85);
+    if (qFuzzyCompare(m_antiPeekOverlayOpacity, clamped)) return;
+    m_antiPeekOverlayOpacity = clamped;
+    setPref(QStringLiteral("settings/antiPeekOverlayOpacity"), m_antiPeekOverlayOpacity, &ZaloClient::settingsChanged);
+}
+
 void ZaloClient::setHideStrangers(bool val) {
     if (m_hideStrangers == val) return;
     m_hideStrangers = val;

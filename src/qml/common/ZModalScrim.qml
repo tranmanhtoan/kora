@@ -5,11 +5,11 @@ import Zalos
 Rectangle {
     id: root
 
-    property real shade: ThemeManager.isDarkMode ? 0.56 : 0.36
+    property real shade: ThemeManager.isDarkMode ? 0.60 : 0.36
     signal dismissed()
 
     anchors.fill: parent
-    color: "#000000"
+    color: "#09090B"
     opacity: Theme.reducedMotion ? root.shade : 0.0
     Component.onCompleted: opacity = root.shade
     Behavior on opacity { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }

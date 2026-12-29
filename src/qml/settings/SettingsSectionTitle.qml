@@ -6,6 +6,9 @@ import Zalos
 ZText {
     Layout.fillWidth: true
     font.weight: Font.DemiBold
-    font.pixelSize: Theme.fontSubtitle
+    font.pixelSize: Theme.fontCaption
+    font.capitalization: Font.AllUppercase
+    font.letterSpacing: 0.85
+    color: ThemeManager.secondaryTextColor
     wrapMode: Text.WordWrap
 }

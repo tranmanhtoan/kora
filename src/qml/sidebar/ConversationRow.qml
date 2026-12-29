@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import Zalos
 
@@ -61,6 +62,16 @@ Rectangle {
     height: rowHeight
     color: "transparent"
 
+    Component {
+        id: rowBlurEffect
+        MultiEffect {
+            blurEnabled: true
+            blurMax: 24
+            blur: ZaloClient.antiPeekBlurRadius / 24.0
+            autoPaddingEnabled: false
+        }
+    }
+
     Item {
         id: rowBackground
         readonly property bool selected: conversationRow.selectionMode ? conversationRow.picked
@@ -86,6 +97,8 @@ Rectangle {
             anchors.fill: parent
             radius: Theme.radiusMedium
             color: ThemeManager.selectedColor
+            border.width: 1
+            border.color: ThemeManager.borderColor
             opacity: rowBackground.selected ? 1.0 : 0.0
             visible: opacity > 0
             Behavior on opacity {
@@ -323,6 +336,7 @@ Rectangle {
         }
 
         ZAvatar {
+            id: convAvatar
             Layout.alignment: Qt.AlignVCenter
             size: conversationRow.avatarSize
             avatarUrl: conversationRow.avatarUrl
@@ -333,11 +347,15 @@ Rectangle {
             memberCount: conversationRow.memberCount
             memberAvatars: conversationRow.memberAvatars
             showStatusDot: !conversationRow.isGroup && !conversationRow.isOfficial
-            opacity: (ZaloClient.antiPeeking && ZaloClient.antiPeekHideConvIdentity && !mouseArea.containsMouse) ? 0.08 : 1.0
+            readonly property bool privacyBlurred: ZaloClient.antiPeeking && ZaloClient.antiPeekHideConvIdentity && !mouseArea.containsMouse
+            opacity: privacyBlurred ? Math.max(0.25, 1.0 - ZaloClient.antiPeekOverlayOpacity * 0.5) : 1.0
             Behavior on opacity {
                 enabled: !conversationRow.reusing && !Theme.reducedMotion
                 NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
             }
+            layer.enabled: privacyBlurred && ZaloClient.antiPeekBlurRadius > 0
+            layer.smooth: true
+            layer.effect: layer.enabled ? rowBlurEffect : null
         }
 
         ColumnLayout {
@@ -350,16 +368,24 @@ Rectangle {
                 Layout.preferredHeight: Theme.dp(20)
 
                 ZText {
-                    text: (ZaloClient.antiPeeking && ZaloClient.antiPeekHideConvIdentity && !mouseArea.containsMouse)
-                          ? "••••••••"
-                          : (conversationRow.name !== ""
-                             ? conversationRow.name
-                             : (conversationRow.isGroup ? I18n.t("Nhóm chưa đặt tên", "Unnamed group") : I18n.t("Người dùng Zalo", "Zalo user")))
+                    id: convNameText
+                    text: conversationRow.name !== ""
+                          ? conversationRow.name
+                          : (conversationRow.isGroup ? I18n.t("Nhóm chưa đặt tên", "Unnamed group") : I18n.t("Người dùng Zalo", "Zalo user"))
                     font.weight: (conversationRow.unreadCount > 0) ? Font.DemiBold : Font.Medium
                     font.pixelSize: Theme.fontBody
-                    font.letterSpacing: -0.1
+                    font.letterSpacing: 0.0
                     elide: Text.ElideRight
                     Layout.fillWidth: true
+                    readonly property bool privacyBlurred: ZaloClient.antiPeeking && ZaloClient.antiPeekHideConvIdentity && !mouseArea.containsMouse
+                    opacity: privacyBlurred ? Math.max(0.25, 1.0 - ZaloClient.antiPeekOverlayOpacity * 0.5) : 1.0
+                    Behavior on opacity {
+                        enabled: !conversationRow.reusing && !Theme.reducedMotion
+                        NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+                    }
+                    layer.enabled: privacyBlurred && ZaloClient.antiPeekBlurRadius > 0
+                    layer.smooth: true
+                    layer.effect: layer.enabled ? rowBlurEffect : null
                 }
 
                 ZText {
@@ -380,6 +406,7 @@ Rectangle {
                 spacing: Theme.dp(6)
 
                 ZText {
+                    id: convPreviewText
                     text: {
                         if (conversationRow.isHidden) return I18n.t("Trò chuyện ẩn", "Hidden conversation");
                         if (conversationRow.isTyping) {
@@ -387,7 +414,6 @@ Rectangle {
                                    ? I18n.t("%1 đang soạn tin...", "%1 is typing...").arg(conversationRow.typingName)
                                    : I18n.t("Đang soạn tin...", "Typing...");
                         }
-                        if (ZaloClient.antiPeeking && ZaloClient.antiPeekHideLatestMessage && !mouseArea.containsMouse) return I18n.t("Nội dung đang được ẩn", "Content hidden");
                         if (conversationRow.previewText !== "") return conversationRow.previewText;
                         if (conversationRow.isGroup) {
                             return conversationRow.memberCount > 0
@@ -399,6 +425,15 @@ Rectangle {
                         }
                         return I18n.t("Chưa có tin nhắn", "No messages yet");
                     }
+                    readonly property bool privacyBlurred: ZaloClient.antiPeeking && ZaloClient.antiPeekHideLatestMessage && !mouseArea.containsMouse
+                    opacity: privacyBlurred ? Math.max(0.25, 1.0 - ZaloClient.antiPeekOverlayOpacity * 0.5) : 1.0
+                    Behavior on opacity {
+                        enabled: !conversationRow.reusing && !Theme.reducedMotion
+                        NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+                    }
+                    layer.enabled: privacyBlurred && ZaloClient.antiPeekBlurRadius > 0
+                    layer.smooth: true
+                    layer.effect: layer.enabled ? rowBlurEffect : null
                     font.italic: conversationRow.isTyping
                     color: conversationRow.isTyping ? Theme.zaloBlueTonalText
                          : (conversationRow.draft !== "" && conversationRow.id !== ZaloClient.currentConversationId) ? Theme.badgeRed

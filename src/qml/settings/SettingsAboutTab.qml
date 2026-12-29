@@ -145,7 +145,7 @@ ColumnLayout {
             id: updateFreqBox
             enabled: !Policy.isLocked("UpdatesDisabled")
             readonly property list<int> hours: [0, 1, 24, 168]
-            readonly property list<var> labels: [I18n.t("Tắt", "Off"), I18n.t("Mỗi lần mở Nola", "Every launch"),
+            readonly property list<var> labels: [I18n.t("Tắt", "Off"), I18n.t("Mỗi lần mở Kora", "Every launch"),
                     I18n.t("Hằng ngày", "Daily"), I18n.t("Hằng tuần", "Weekly")]
             model: labels
             currentIndex: Math.max(0, hours.indexOf(ZaloClient.updates.updateCheckHours))
@@ -274,8 +274,8 @@ ColumnLayout {
     ZText {
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
-        text: I18n.t("Nola được phát triển từ Zalos, dự án mã nguồn mở theo giấy phép MIT.",
-                     "Nola is built on Zalos, an open-source project under the MIT license.")
+        text: I18n.t("Kora được phát triển dựa trên Nola và Zalos — các dự án mã nguồn mở theo giấy phép MIT.",
+                     "Kora is built on Nola and Zalos, open-source projects under the MIT license.")
         font.pixelSize: Theme.fontSmall
         color: ThemeManager.secondaryTextColor
     }
@@ -289,13 +289,6 @@ ColumnLayout {
             variant: "secondary"
             text: I18n.t("Cảnh báo về tài khoản", "Account warning")
             onClicked: riskText.visible = !riskText.visible
-        }
-
-        ZButton {
-            variant: "secondary"
-            iconName: "globe"
-            text: I18n.t("Dự án gốc Zalos", "Original Zalos project")
-            onClicked: ZaloClient.openExternalUrl("https://github.com/cpfriend1721994/zalos")
         }
 
         ZButton {

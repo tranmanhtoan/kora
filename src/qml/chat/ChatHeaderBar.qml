@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import Zalos
 
@@ -63,8 +64,25 @@ Rectangle {
             memberCount: ZaloClient.currentConversationMemberCount
             memberAvatars: ZaloClient.currentConversationIsGroup ? ZaloClient.groupComposite(ZaloClient.currentConversationId, ZaloClient.currentConversationMemberCount) : bar.noMemberAvatars
             showStatusDot: !ZaloClient.currentConversationIsGroup && !ZaloClient.currentConversationIsOfficial && !ZaloClient.currentConversationIsCloud
-            opacity: (ZaloClient.antiPeeking && ZaloClient.antiPeekHideConvIdentity && !mouseAreaTip1.containsMouse && !headerNameMouse.containsMouse) ? 0.08 : 1.0
-            Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+            readonly property bool privacyBlurred: ZaloClient.antiPeeking && ZaloClient.antiPeekHideConvIdentity && !mouseAreaTip1.containsMouse && !headerNameMouse.containsMouse
+            property real privacyBlur: privacyBlurred ? (ZaloClient.antiPeekBlurRadius / 24.0) : 0.0
+            opacity: privacyBlurred ? Math.max(0.25, 1.0 - ZaloClient.antiPeekOverlayOpacity * 0.5) : 1.0
+            Behavior on privacyBlur {
+                enabled: !Theme.reducedMotion
+                NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+            }
+            Behavior on opacity {
+                enabled: !Theme.reducedMotion
+                NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+            }
+            layer.enabled: privacyBlur > 0.005
+            layer.smooth: true
+            layer.effect: MultiEffect {
+                blurEnabled: true
+                blurMax: 24
+                blur: headerAvatar.privacyBlur
+                autoPaddingEnabled: false
+            }
 
             MouseArea {
                 id: mouseAreaTip1
@@ -86,11 +104,10 @@ Rectangle {
             spacing: 2
 
             ZText {
-                text: (ZaloClient.antiPeeking && ZaloClient.antiPeekHideConvIdentity && !headerNameMouse.containsMouse && !mouseAreaTip1.containsMouse)
-                      ? "••••••••"
-                      : (ZaloClient.currentConversationName !== ""
-                         ? ZaloClient.currentConversationName
-                         : I18n.t("Người dùng Zalo", "Zalo user"))
+                id: headerNameText
+                text: ZaloClient.currentConversationName !== ""
+                      ? ZaloClient.currentConversationName
+                      : I18n.t("Người dùng Zalo", "Zalo user")
                 font.weight: Font.DemiBold
                 font.pixelSize: Theme.fontSubtitle
                 font.letterSpacing: Theme.trackingTitle
@@ -99,6 +116,25 @@ Rectangle {
                 elide: Text.ElideRight
                 Layout.fillWidth: true
                 Layout.maximumWidth: implicitWidth
+                readonly property bool privacyBlurred: ZaloClient.antiPeeking && ZaloClient.antiPeekHideConvIdentity && !headerNameMouse.containsMouse && !mouseAreaTip1.containsMouse
+                property real privacyBlur: privacyBlurred ? (ZaloClient.antiPeekBlurRadius / 24.0) : 0.0
+                opacity: privacyBlurred ? Math.max(0.25, 1.0 - ZaloClient.antiPeekOverlayOpacity * 0.5) : 1.0
+                Behavior on privacyBlur {
+                    enabled: !Theme.reducedMotion
+                    NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                }
+                Behavior on opacity {
+                    enabled: !Theme.reducedMotion
+                    NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                }
+                layer.enabled: privacyBlur > 0.005
+                layer.smooth: true
+                layer.effect: MultiEffect {
+                    blurEnabled: true
+                    blurMax: 24
+                    blur: headerNameText.privacyBlur
+                    autoPaddingEnabled: false
+                }
 
                 MouseArea {
                     id: headerNameMouse
