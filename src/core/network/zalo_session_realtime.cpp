@@ -88,12 +88,12 @@ void ZaloSession::probeRealtime(int pongTimeoutMs) {
     }
     if (!m_realtimeReady) {
         disconnectRealtime();
-    m_pendingWsFrames.clear();
         connectRealtime();
         return;
     }
     sendWs(2, 1, QJsonObject{{"eventId", QDateTime::currentMSecsSinceEpoch()}}, QString());
-    m_pongWatchdog.start(pongTimeoutMs);
+    if (!m_pongWatchdog.isActive() || m_pongWatchdog.remainingTime() > pongTimeoutMs)
+        m_pongWatchdog.start(pongTimeoutMs);
 }
 
 void ZaloSession::connectRealtime() {

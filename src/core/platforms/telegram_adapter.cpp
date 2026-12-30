@@ -172,7 +172,7 @@ void TelegramAdapter::clearCredentials() {
 void TelegramAdapter::connectAdapter() {
     probeEngine();
     if (m_resolvedLibPath.isEmpty()) {
-        setLastError(QStringLiteral("Chưa tìm thấy thư viện TDLib (libtdjson). Cài đặt qua `brew install tdlib` hoặc chọn đường dẫn trong Cài đặt → Kết nối."));
+        setLastError(QStringLiteral("Thiếu TDLib. Cài lại bản Noza đầy đủ hoặc chọn thư viện TDLib trong Cài đặt → Kết nối."));
         setConnectionState(QStringLiteral("error"), QStringLiteral("Thiếu thư viện TDLib"));
         return;
     }

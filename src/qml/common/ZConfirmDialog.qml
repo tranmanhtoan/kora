@@ -40,51 +40,70 @@ ZPopup {
         radius: Theme.corner(12)
     }
 
-    contentItem: ColumnLayout {
-        spacing: Theme.spacingMedium
-        focus: true
-        Keys.onReturnPressed: function(event: KeyEvent) {
-            if (!root.okEnabled || (root.danger && (event.modifiers & Qt.ControlModifier) === 0)) return;
-            event.accepted = true;
-            root.accept();
-        }
-        Keys.onEnterPressed: function(event: KeyEvent) {
-            if (!root.okEnabled || (root.danger && (event.modifiers & Qt.ControlModifier) === 0)) return;
-            event.accepted = true;
-            root.accept();
-        }
-
-        ZText {
-            Layout.fillWidth: true
-            visible: root.title !== ""
-            text: root.title
-            wrapMode: Text.Wrap
-            font.pixelSize: Theme.fontTitle
-            font.weight: Font.DemiBold
-        }
+    // Pixel snapping moves opposing paddings together without changing their sum.
+    implicitHeight: Math.min(viewport.implicitHeight + 2 * verticalPadding,
+                             T.Overlay.overlay ? Math.max(0, T.Overlay.overlay.height - Theme.dp(24)) : Infinity)
+    contentItem: Flickable {
+        id: viewport
+        implicitHeight: dialogLayout.implicitHeight
+        implicitWidth: dialogLayout.implicitWidth
+        contentWidth: width
+        contentHeight: dialogLayout.height
+        clip: true
+        interactive: contentHeight > height
+        onVisibleChanged: if (visible) contentY = 0
+        boundsBehavior: Flickable.StopAtBounds
+        T.ScrollBar.vertical: ZScrollBar {}
 
         ColumnLayout {
-            id: body
-            Layout.fillWidth: true
-            spacing: Theme.dp(10)
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.topMargin: Theme.spacingTiny
-            spacing: Theme.dp(10)
-            Item { Layout.fillWidth: true }
-            ZButton {
-                visible: root.showCancel
-                variant: "secondary"
-                text: root.cancelText
-                onClicked: root.reject()
+            id: dialogLayout
+            width: viewport.width
+            height: Math.max(viewport.height, implicitHeight)
+            spacing: Theme.spacingMedium
+            focus: true
+            Keys.onReturnPressed: function(event: KeyEvent) {
+                if (!root.okEnabled || (root.danger && (event.modifiers & Qt.ControlModifier) === 0)) return;
+                event.accepted = true;
+                root.accept();
             }
-            ZButton {
-                variant: root.danger ? "danger" : "primary"
-                text: root.okText
-                enabled: root.okEnabled
-                onClicked: root.accept()
+            Keys.onEnterPressed: function(event: KeyEvent) {
+                if (!root.okEnabled || (root.danger && (event.modifiers & Qt.ControlModifier) === 0)) return;
+                event.accepted = true;
+                root.accept();
+            }
+
+            ZText {
+                Layout.fillWidth: true
+                visible: root.title !== ""
+                text: root.title
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontTitle
+                font.weight: Font.DemiBold
+            }
+
+            ColumnLayout {
+                id: body
+                Layout.fillWidth: true
+                spacing: Theme.dp(10)
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: Theme.spacingTiny
+                spacing: Theme.dp(10)
+                Item { Layout.fillWidth: true }
+                ZButton {
+                    visible: root.showCancel
+                    variant: "secondary"
+                    text: root.cancelText
+                    onClicked: root.reject()
+                }
+                ZButton {
+                    variant: root.danger ? "danger" : "primary"
+                    text: root.okText
+                    enabled: root.okEnabled
+                    onClicked: root.accept()
+                }
             }
         }
     }

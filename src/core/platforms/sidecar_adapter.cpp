@@ -1,5 +1,7 @@
 #include "sidecar_adapter.h"
 
+#include <QCoreApplication>
+#include <QDir>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QUrl>
@@ -43,6 +45,24 @@ QString SidecarMessengerAdapter::engineSummary() const {
 
 void SidecarMessengerAdapter::probeEngine() {
     m_resolvedBinaryPath = SidecarBridge::findSidecarBinary(m_binaryName, m_enginePath);
+#ifdef Q_OS_WIN
+    // Our launcher is only usable together with the adjacent JS runtime.
+    // A user-provided standalone executable may have a different layout.
+    const QDir bundled(QCoreApplication::applicationDirPath() + QStringLiteral("/bridges"));
+    if (m_binaryName == QLatin1String("noza-line-bridge") && !m_resolvedBinaryPath.isEmpty()
+        && QFileInfo(m_resolvedBinaryPath) == QFileInfo(bundled.filePath(QStringLiteral("noza-line-bridge.exe")))) {
+        for (const auto *part : {"line/node.exe", "line/bridge.mjs", "line/node_modules/@evex-dev/linejs/package.json"}) {
+            if (!QFileInfo(bundled.filePath(QString::fromLatin1(part))).isFile()) {
+                m_resolvedBinaryPath.clear();
+                break;
+            }
+        }
+    }
+#endif
+    if (!m_resolvedBinaryPath.isEmpty() && lastError() == m_installHint) {
+        setLastError({});
+        setConnectionState(QStringLiteral("disconnected"), QStringLiteral("Sẵn sàng kết nối"));
+    }
     emit engineStatusChanged();
 }
 

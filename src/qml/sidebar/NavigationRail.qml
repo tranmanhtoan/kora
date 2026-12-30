@@ -360,315 +360,328 @@ Rectangle {
         }
     }
 
-    ColumnLayout {
+    Flickable {
+        id: railViewport
         anchors.fill: parent
-        anchors.topMargin: Theme.dp(20)
-        anchors.bottomMargin: Theme.dp(12)
-        spacing: Theme.dp(4)
+        clip: true
+        contentWidth: width
+        contentHeight: railColumn.height + Theme.dp(32)
+        interactive: contentHeight > height
+        boundsBehavior: Flickable.StopAtBounds
+        T.ScrollBar.vertical: ZScrollBar {}
 
-        Item {
-            Layout.alignment: Qt.AlignHCenter
-            Layout.preferredWidth: root.buttonSize
-            Layout.preferredHeight: root.buttonSize
-            Layout.bottomMargin: Theme.dp(16)
+        ColumnLayout {
+            id: railColumn
+            y: Theme.dp(20)
+            width: railViewport.width
+            height: Math.max(implicitHeight, railViewport.height - Theme.dp(32))
+            spacing: Theme.dp(4)
 
-            Rectangle {
-                objectName: "accountRing"
-                visible: Accounts.several
-                anchors.fill: parent
-                anchors.margins: -Theme.dp(1)
-                radius: Theme.avatarCorner(width)
-                color: Accounts.color
-                border.color: Theme.textOnColor
-                border.width: 1
+            Item {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredWidth: root.buttonSize
+                Layout.preferredHeight: root.buttonSize
+                Layout.bottomMargin: Theme.dp(16)
+
+                Rectangle {
+                    objectName: "accountRing"
+                    visible: Accounts.several
+                    anchors.fill: parent
+                    anchors.margins: -Theme.dp(1)
+                    radius: Theme.avatarCorner(width)
+                    color: Accounts.color
+                    border.color: Theme.textOnColor
+                    border.width: 1
+                }
+
+                ZAvatar {
+                    anchors.centerIn: parent
+                    size: root.compact ? 36 : 44
+                    avatarUrl: ZaloClient.currentUserAvatar
+                    name: ZaloClient.currentUserName
+                    isOnline: ZaloClient.isConnected && ZaloClient.showOnlineStatus
+                    showStatusDot: true
+                }
+
+                Rectangle {
+                    objectName: "otherAccountsUnread"
+                    visible: Accounts.unreadElsewhere > 0
+                    anchors.top: parent.top
+                    anchors.right: parent.right
+                    anchors.margins: -Theme.dp(2)
+                    width: Theme.dp(12)
+                    height: Theme.dp(12)
+                    radius: width / 2
+                    color: Theme.badgeRed
+                    border.color: root.color
+                    border.width: 2
+                }
+
+                MouseArea {
+                    id: avatarMouse
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    hoverEnabled: true
+                    onClicked: {
+                        if (root.clickOnlyMenus) accountMenu.toggle();
+                        else if (!accountMenu.opened) accountMenu.open();
+                    }
+                    onContainsMouseChanged: {
+                        if (root.clickOnlyMenus) return;
+                        if (containsMouse) {
+                            if (!accountMenu.opened) accountMenu.open();
+                        } else {
+                            accountMenu.scheduleClose();
+                        }
+                    }
+                }
+                ZTip {
+                    shown: avatarMouse.containsMouse && !accountMenu.opened && ZaloClient.currentUserName !== ""
+                    openDelay: 400
+                    text: ZaloClient.currentUserName
+                }
             }
 
-            ZAvatar {
-                anchors.centerIn: parent
-                size: root.compact ? 36 : 44
-                avatarUrl: ZaloClient.currentUserAvatar
-                name: ZaloClient.currentUserName
-                isOnline: ZaloClient.isConnected && ZaloClient.showOnlineStatus
-                showStatusDot: true
+            // Platform Switcher (Zalo / Telegram / WhatsApp / LINE)
+            PlatformButton {
+                visible: PlatformManager.showPlatformIcons && PlatformManager.showZaloIcon && PlatformManager.hasAnyExternalIconVisible
+                platformId: "zalo"
+                icon: "zalo_platform"
+                brandColor: "#0068FF"
+                tip: "Zalo"
+                active: PlatformManager.isZaloActive
+                connected: ZaloClient.isConnected
+                badge: PlatformManager.isZaloActive ? 0 : ZaloClient.conversationModel.totalUnreadCount
+                onClicked: PlatformManager.setActivePlatform("zalo")
             }
 
-            Rectangle {
-                objectName: "otherAccountsUnread"
-                visible: Accounts.unreadElsewhere > 0
-                anchors.top: parent.top
-                anchors.right: parent.right
-                anchors.margins: -Theme.dp(2)
-                width: Theme.dp(12)
-                height: Theme.dp(12)
-                radius: width / 2
-                color: Theme.badgeRed
-                border.color: root.color
-                border.width: 2
+            PlatformButton {
+                visible: PlatformManager.showPlatformIcons && PlatformManager.showTelegramIcon && PlatformManager.telegram.enabled
+                platformId: "telegram"
+                icon: "telegram"
+                brandColor: PlatformManager.telegram.accentColor
+                tip: "Telegram"
+                active: PlatformManager.activePlatform === "telegram"
+                connected: PlatformManager.telegram.connected
+                badge: PlatformManager.telegram.unreadCount
+                onClicked: PlatformManager.setActivePlatform("telegram")
             }
 
-            MouseArea {
-                id: avatarMouse
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                hoverEnabled: true
+            PlatformButton {
+                visible: PlatformManager.showPlatformIcons && PlatformManager.showWhatsAppIcon && PlatformManager.whatsapp.enabled
+                platformId: "whatsapp"
+                icon: "whatsapp"
+                brandColor: PlatformManager.whatsapp.accentColor
+                tip: "WhatsApp"
+                active: PlatformManager.activePlatform === "whatsapp"
+                connected: PlatformManager.whatsapp.connected
+                badge: PlatformManager.whatsapp.unreadCount
+                onClicked: PlatformManager.setActivePlatform("whatsapp")
+            }
+
+            PlatformButton {
+                visible: PlatformManager.showPlatformIcons && PlatformManager.showLineIcon && PlatformManager.line.enabled
+                platformId: "line"
+                icon: "line"
+                brandColor: PlatformManager.line.accentColor
+                tip: "LINE"
+                active: PlatformManager.activePlatform === "line"
+                connected: PlatformManager.line.connected
+                badge: PlatformManager.line.unreadCount
+                onClicked: PlatformManager.setActivePlatform("line")
+            }
+
+            PlatformButton {
+                visible: PlatformManager.showPlatformIcons && PlatformManager.showTeamsIcon && PlatformManager.teams.enabled
+                platformId: "teams"
+                icon: "teams"
+                brandColor: PlatformManager.teams.accentColor
+                tip: "MS Teams"
+                active: PlatformManager.activePlatform === "teams"
+                connected: PlatformManager.teams.connected
+                badge: PlatformManager.teams.unreadCount
+                onClicked: PlatformManager.setActivePlatform("teams")
+            }
+
+            RailButton {
+                visible: PlatformManager.showConnectionsButton
+                icon: "plug"
+                outline: true
+                tip: I18n.t("Kết nối Telegram · WhatsApp · LINE · MS Teams", "Connect Telegram · WhatsApp · LINE · MS Teams")
+                active: false
+                onClicked: ZaloClient.openSettings("connections")
+            }
+
+            ZMenuDivider {
+                visible: PlatformManager.hasAnyExternalIconVisible || PlatformManager.showConnectionsButton
+                color: ThemeManager.railDividerColor
+                Layout.leftMargin: Theme.dp(10)
+                Layout.rightMargin: Theme.dp(10)
+                Layout.topMargin: Theme.dp(2)
+                Layout.bottomMargin: Theme.dp(2)
+            }
+
+            RailButton {
+                icon: "rail_chat"
+                activeIcon: "rail_chat_on"
+                tip: I18n.t("Tin nhắn", "Messages")
+                active: PlatformManager.isZaloActive && root.currentTab === "messages" && (!root.foldersShown || ZaloClient.conversationModel.labelFilters.length === 0)
+                        && !(ZaloClient.currentConversationId !== "" && ZaloClient.currentConversationId === ZaloClient.myCloudId)
+                badge: PlatformManager.isZaloActive ? ZaloClient.conversationModel.totalUnreadCount : 0
                 onClicked: {
-                    if (root.clickOnlyMenus) accountMenu.toggle();
-                    else if (!accountMenu.opened) accountMenu.open();
+                    PlatformManager.setActivePlatform("zalo");
+                    ZaloClient.openMessagesTab();
+                    if (root.foldersShown) ZaloClient.conversationModel.setLabelFilter(0);
                 }
-                onContainsMouseChanged: {
+            }
+
+            RailButton {
+                objectName: "contactsRailButton"
+                icon: "rail_contacts"
+                tip: I18n.t("Danh bạ", "Contacts")
+                active: PlatformManager.isZaloActive && root.currentTab === "contacts"
+                badge: ZaloClient.unreadFriendRequestCount
+                onClicked: {
+                    PlatformManager.setActivePlatform("zalo");
+                    ZaloClient.setCurrentNavigationTab("contacts");
+                    if (ZaloClient.contactModel.activeCategory === "") {
+                        ZaloClient.contactModel.setCategoryFilter("friends");
+                    }
+                }
+            }
+
+            ZMenuDivider { color: ThemeManager.railDividerColor; visible: root.foldersShown; Layout.leftMargin: Theme.dp(10); Layout.rightMargin: Theme.dp(10); Layout.topMargin: Theme.dp(4); Layout.bottomMargin: Theme.dp(4) }
+
+            Flickable {
+                id: folderFlick
+                Layout.preferredHeight: root.buttonSize
+                visible: root.foldersShown
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                contentWidth: width
+                contentHeight: folderColumn.implicitHeight + 8
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                flickDeceleration: 6000
+                maximumFlickVelocity: 2500
+                T.ScrollBar.vertical: ZScrollBar {
+                    id: folderScroll
+                    policy: T.ScrollBar.AsNeeded
+                }
+
+                ColumnLayout {
+                    id: folderColumn
+                    y: 4
+                    width: folderFlick.contentWidth
+                    spacing: 4
+                    Repeater {
+                        model: ZaloClient.labelRows.rows
+                        LabelFolder {
+                            id: labelFolderItem
+                            required property LabelView modelData
+                            row: modelData
+                            active: PlatformManager.isZaloActive && ZaloClient.currentNavigationTab === "messages" && ZaloClient.conversationModel.labelFilters.includes(modelData.id)
+                            onContextRequested: function(source: Item) { root.openLabelMenu(source, labelFolderItem.row); }
+                            onClicked: {
+                                const alone = PlatformManager.isZaloActive && labelFolderItem.active
+                                              && ZaloClient.conversationModel.labelFilters.length === 1;
+                                PlatformManager.setActivePlatform("zalo");
+                                ZaloClient.setCurrentNavigationTab("messages");
+                                ZaloClient.conversationModel.setLabelFilter(alone ? 0 : modelData.id);
+                            }
+                            onAddRequested: {
+                                PlatformManager.setActivePlatform("zalo");
+                                ZaloClient.setCurrentNavigationTab("messages");
+                                ZaloClient.conversationModel.toggleLabelFilter(modelData.id);
+                            }
+                        }
+                    }
+                }
+            }
+
+            Item { visible: !root.foldersShown; Layout.fillHeight: true }
+
+            RailButton {
+                visible: ZaloClient.showKikiButton
+                icon: "rail_kiki"
+                tip: I18n.t("Noza AI", "Noza AI")
+                active: PlatformManager.isZaloActive && root.currentTab === "kiki"
+                badge: McpServer.hasPendingApproval ? 1 : 0
+                onClicked: {
+                    PlatformManager.setActivePlatform("zalo");
+                    ZaloClient.setCurrentNavigationTab("kiki");
+                }
+            }
+
+            RailButton {
+                icon: "rail_docs"
+                tip: I18n.t("Tài liệu của tôi", "My Documents")
+                active: PlatformManager.isZaloActive && (root.currentTab === "cloud" || (root.currentTab === "messages" && ZaloClient.currentConversationId !== "" && ZaloClient.currentConversationId === ZaloClient.myCloudId))
+                onClicked: {
+                    PlatformManager.setActivePlatform("zalo");
+                    ZaloClient.openMyCloud();
+                }
+            }
+
+            RailButton {
+                id: snipButton
+                icon: "rail_snip"
+                outline: true
+                tip: I18n.t("Chụp màn hình", "Capture screenshot") + (ZaloClient.screenshotShortcut.count > 0 ? " (" + ZaloClient.screenshotShortcut.primary + ")" : "")
+                active: snipMenu.opened
+                onHoveredChanged: {
                     if (root.clickOnlyMenus) return;
-                    if (containsMouse) {
-                        if (!accountMenu.opened) accountMenu.open();
+                    if (hovered) {
+                        if (!snipMenu.opened) snipMenu.open();
                     } else {
-                        accountMenu.scheduleClose();
+                        snipMenu.scheduleClose();
                     }
                 }
-            }
-            ZTip {
-                shown: avatarMouse.containsMouse && !accountMenu.opened && ZaloClient.currentUserName !== ""
-                openDelay: 400
-                text: ZaloClient.currentUserName
-            }
-        }
-
-        // Platform Switcher (Zalo / Telegram / WhatsApp / LINE)
-        PlatformButton {
-            visible: PlatformManager.showPlatformIcons && PlatformManager.showZaloIcon && PlatformManager.hasAnyExternalIconVisible
-            platformId: "zalo"
-            icon: "zalo_platform"
-            brandColor: "#0068FF"
-            tip: "Zalo"
-            active: PlatformManager.isZaloActive
-            connected: ZaloClient.isConnected
-            badge: PlatformManager.isZaloActive ? 0 : ZaloClient.conversationModel.totalUnreadCount
-            onClicked: PlatformManager.setActivePlatform("zalo")
-        }
-
-        PlatformButton {
-            visible: PlatformManager.showPlatformIcons && PlatformManager.showTelegramIcon && PlatformManager.telegram.enabled
-            platformId: "telegram"
-            icon: "telegram"
-            brandColor: PlatformManager.telegram.accentColor
-            tip: "Telegram"
-            active: PlatformManager.activePlatform === "telegram"
-            connected: PlatformManager.telegram.connected
-            badge: PlatformManager.telegram.unreadCount
-            onClicked: PlatformManager.setActivePlatform("telegram")
-        }
-
-        PlatformButton {
-            visible: PlatformManager.showPlatformIcons && PlatformManager.showWhatsAppIcon && PlatformManager.whatsapp.enabled
-            platformId: "whatsapp"
-            icon: "whatsapp"
-            brandColor: PlatformManager.whatsapp.accentColor
-            tip: "WhatsApp"
-            active: PlatformManager.activePlatform === "whatsapp"
-            connected: PlatformManager.whatsapp.connected
-            badge: PlatformManager.whatsapp.unreadCount
-            onClicked: PlatformManager.setActivePlatform("whatsapp")
-        }
-
-        PlatformButton {
-            visible: PlatformManager.showPlatformIcons && PlatformManager.showLineIcon && PlatformManager.line.enabled
-            platformId: "line"
-            icon: "line"
-            brandColor: PlatformManager.line.accentColor
-            tip: "LINE"
-            active: PlatformManager.activePlatform === "line"
-            connected: PlatformManager.line.connected
-            badge: PlatformManager.line.unreadCount
-            onClicked: PlatformManager.setActivePlatform("line")
-        }
-
-        PlatformButton {
-            visible: PlatformManager.showPlatformIcons && PlatformManager.showTeamsIcon && PlatformManager.teams.enabled
-            platformId: "teams"
-            icon: "teams"
-            brandColor: PlatformManager.teams.accentColor
-            tip: "MS Teams"
-            active: PlatformManager.activePlatform === "teams"
-            connected: PlatformManager.teams.connected
-            badge: PlatformManager.teams.unreadCount
-            onClicked: PlatformManager.setActivePlatform("teams")
-        }
-
-        RailButton {
-            visible: PlatformManager.showConnectionsButton
-            icon: "plug"
-            outline: true
-            tip: I18n.t("Kết nối Telegram · WhatsApp · LINE · MS Teams", "Connect Telegram · WhatsApp · LINE · MS Teams")
-            active: false
-            onClicked: ZaloClient.openSettings("connections")
-        }
-
-        ZMenuDivider {
-            visible: PlatformManager.hasAnyExternalIconVisible || PlatformManager.showConnectionsButton
-            color: ThemeManager.railDividerColor
-            Layout.leftMargin: Theme.dp(10)
-            Layout.rightMargin: Theme.dp(10)
-            Layout.topMargin: Theme.dp(2)
-            Layout.bottomMargin: Theme.dp(2)
-        }
-
-        RailButton {
-            icon: "rail_chat"
-            activeIcon: "rail_chat_on"
-            tip: I18n.t("Tin nhắn", "Messages")
-            active: PlatformManager.isZaloActive && root.currentTab === "messages" && (!root.foldersShown || ZaloClient.conversationModel.labelFilters.length === 0)
-                    && !(ZaloClient.currentConversationId !== "" && ZaloClient.currentConversationId === ZaloClient.myCloudId)
-            badge: PlatformManager.isZaloActive ? ZaloClient.conversationModel.totalUnreadCount : 0
-            onClicked: {
-                PlatformManager.setActivePlatform("zalo");
-                ZaloClient.openMessagesTab();
-                if (root.foldersShown) ZaloClient.conversationModel.setLabelFilter(0);
-            }
-        }
-
-        RailButton {
-            objectName: "contactsRailButton"
-            icon: "rail_contacts"
-            tip: I18n.t("Danh bạ", "Contacts")
-            active: PlatformManager.isZaloActive && root.currentTab === "contacts"
-            badge: ZaloClient.unreadFriendRequestCount
-            onClicked: {
-                PlatformManager.setActivePlatform("zalo");
-                ZaloClient.setCurrentNavigationTab("contacts");
-                if (ZaloClient.contactModel.activeCategory === "") {
-                    ZaloClient.contactModel.setCategoryFilter("friends");
+                onClicked: {
+                    if (root.clickOnlyMenus) snipMenu.toggle();
+                    else if (!snipMenu.opened) snipMenu.open();
                 }
             }
-        }
 
-        ZMenuDivider { color: ThemeManager.railDividerColor; visible: root.foldersShown; Layout.leftMargin: Theme.dp(10); Layout.rightMargin: Theme.dp(10); Layout.topMargin: Theme.dp(4); Layout.bottomMargin: Theme.dp(4) }
-
-        Flickable {
-            id: folderFlick
-            visible: root.foldersShown
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            contentWidth: width
-            contentHeight: folderColumn.implicitHeight + 8
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            flickDeceleration: 6000
-            maximumFlickVelocity: 2500
-            T.ScrollBar.vertical: ZScrollBar {
-                id: folderScroll
-                policy: T.ScrollBar.AsNeeded
-            }
-
-            ColumnLayout {
-                id: folderColumn
-                y: 4
-                width: folderFlick.contentWidth
-                spacing: 4
-                Repeater {
-                    model: ZaloClient.labelRows.rows
-                    LabelFolder {
-                        id: labelFolderItem
-                        required property LabelView modelData
-                        row: modelData
-                        active: PlatformManager.isZaloActive && ZaloClient.currentNavigationTab === "messages" && ZaloClient.conversationModel.labelFilters.includes(modelData.id)
-                        onContextRequested: function(source: Item) { root.openLabelMenu(source, labelFolderItem.row); }
-                        onClicked: {
-                            const alone = PlatformManager.isZaloActive && labelFolderItem.active
-                                          && ZaloClient.conversationModel.labelFilters.length === 1;
-                            PlatformManager.setActivePlatform("zalo");
-                            ZaloClient.setCurrentNavigationTab("messages");
-                            ZaloClient.conversationModel.setLabelFilter(alone ? 0 : modelData.id);
-                        }
-                        onAddRequested: {
-                            PlatformManager.setActivePlatform("zalo");
-                            ZaloClient.setCurrentNavigationTab("messages");
-                            ZaloClient.conversationModel.toggleLabelFilter(modelData.id);
-                        }
+            RailButton {
+                id: bizButton
+                visible: ZaloClient.showBusinessButton
+                icon: "rail_biz"
+                outline: true
+                tip: I18n.t("Công cụ zBusiness", "zBusiness Tools")
+                active: bizMenu.opened
+                onHoveredChanged: {
+                    if (root.clickOnlyMenus) return;
+                    if (hovered) {
+                        if (!bizMenu.opened) bizMenu.open();
+                    } else {
+                        bizMenu.scheduleClose();
                     }
                 }
-            }
-        }
-
-        Item { visible: !root.foldersShown; Layout.fillHeight: true }
-
-        RailButton {
-            visible: ZaloClient.showKikiButton
-            icon: "rail_kiki"
-            tip: I18n.t("Noza AI", "Noza AI")
-            active: PlatformManager.isZaloActive && root.currentTab === "kiki"
-            badge: McpServer.hasPendingApproval ? 1 : 0
-            onClicked: {
-                PlatformManager.setActivePlatform("zalo");
-                ZaloClient.setCurrentNavigationTab("kiki");
-            }
-        }
-
-        RailButton {
-            icon: "rail_docs"
-            tip: I18n.t("Tài liệu của tôi", "My Documents")
-            active: PlatformManager.isZaloActive && (root.currentTab === "cloud" || (root.currentTab === "messages" && ZaloClient.currentConversationId !== "" && ZaloClient.currentConversationId === ZaloClient.myCloudId))
-            onClicked: {
-                PlatformManager.setActivePlatform("zalo");
-                ZaloClient.openMyCloud();
-            }
-        }
-
-        RailButton {
-            id: snipButton
-            icon: "rail_snip"
-            outline: true
-            tip: I18n.t("Chụp màn hình", "Capture screenshot") + (ZaloClient.screenshotShortcut.count > 0 ? " (" + ZaloClient.screenshotShortcut.primary + ")" : "")
-            active: snipMenu.opened
-            onHoveredChanged: {
-                if (root.clickOnlyMenus) return;
-                if (hovered) {
-                    if (!snipMenu.opened) snipMenu.open();
-                } else {
-                    snipMenu.scheduleClose();
+                onClicked: {
+                    if (root.clickOnlyMenus) bizMenu.toggle();
+                    else if (!bizMenu.opened) bizMenu.open();
                 }
             }
-            onClicked: {
-                if (root.clickOnlyMenus) snipMenu.toggle();
-                else if (!snipMenu.opened) snipMenu.open();
-            }
-        }
 
-        RailButton {
-            id: bizButton
-            visible: ZaloClient.showBusinessButton
-            icon: "rail_biz"
-            outline: true
-            tip: I18n.t("Công cụ zBusiness", "zBusiness Tools")
-            active: bizMenu.opened
-            onHoveredChanged: {
-                if (root.clickOnlyMenus) return;
-                if (hovered) {
-                    if (!bizMenu.opened) bizMenu.open();
-                } else {
-                    bizMenu.scheduleClose();
-                }
+            RailButton {
+                id: quietButton
+                objectName: "quietRailButton"
+                visible: NotificationRules.quiet || NotificationRules.enabled
+                icon: "moon"
+                outline: true
+                tip: NotificationRules.quiet ? I18n.t("Đang yên lặng", "Quiet now") : I18n.t("Giờ yên lặng", "Quiet hours")
+                active: NotificationRules.quiet || quietMenu.opened
+                onClicked: quietMenu.toggle()
             }
-            onClicked: {
-                if (root.clickOnlyMenus) bizMenu.toggle();
-                else if (!bizMenu.opened) bizMenu.open();
+
+            RailButton {
+                objectName: "settingsRailButton"
+                icon: "settings"
+                tip: I18n.t("Cài đặt", "Settings")
+                active: ZaloClient.ui.showSettingsModal
+                onClicked: ZaloClient.openSettings("general")
             }
-        }
-
-        RailButton {
-            id: quietButton
-            objectName: "quietRailButton"
-            visible: NotificationRules.quiet || NotificationRules.enabled
-            icon: "moon"
-            outline: true
-            tip: NotificationRules.quiet ? I18n.t("Đang yên lặng", "Quiet now") : I18n.t("Giờ yên lặng", "Quiet hours")
-            active: NotificationRules.quiet || quietMenu.opened
-            onClicked: quietMenu.toggle()
-        }
-
-        RailButton {
-            objectName: "settingsRailButton"
-            icon: "settings"
-            tip: I18n.t("Cài đặt", "Settings")
-            active: ZaloClient.ui.showSettingsModal
-            onClicked: ZaloClient.openSettings("general")
         }
     }
 

@@ -1,12 +1,17 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Templates as T
 import Zalos
 
 ColumnLayout {
     id: root
     property bool occluded: false
     readonly property bool awake: PlatformManager.teams.webActive
+    property string startupError: ""
+    readonly property bool available: webView.supported && startupError === ""
+    readonly property bool windows: Qt.platform.os === "windows"
+    readonly property bool narrow: width < Theme.dp(430)
     spacing: 0
 
     // ─── Slim Native Toolbar ──────────────────────────────────────────────────
@@ -36,7 +41,9 @@ ColumnLayout {
             }
 
             ColumnLayout {
+                visible: !root.narrow || !root.available || !root.awake
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 spacing: 0
 
                 RowLayout {
@@ -70,7 +77,7 @@ ColumnLayout {
             }
 
             ZIconButton {
-                visible: webView.supported && root.awake
+                visible: root.available && root.awake
                 enabled: webView.canGoBack
                 width: Theme.dp(28)
                 height: Theme.dp(28)
@@ -82,7 +89,7 @@ ColumnLayout {
             }
 
             ZIconButton {
-                visible: webView.supported && root.awake
+                visible: root.available && root.awake
                 width: Theme.dp(28)
                 height: Theme.dp(28)
                 iconName: "refresh"
@@ -103,7 +110,7 @@ ColumnLayout {
             }
 
             ZIconButton {
-                visible: webView.supported && root.awake
+                visible: root.available && root.awake
                 width: Theme.dp(28)
                 height: Theme.dp(28)
                 iconName: "moon"
@@ -114,7 +121,7 @@ ColumnLayout {
             }
 
             ZIconButton {
-                visible: webView.supported && root.awake
+                visible: root.available && root.awake
                 width: Theme.dp(28)
                 height: Theme.dp(28)
                 iconName: "logout"
@@ -144,12 +151,12 @@ ColumnLayout {
             color: ThemeManager.dividerColor
         }
         Rectangle {
-            visible: webView.supported && root.awake && webView.loading
+            visible: root.available && root.awake && webView.loading
             anchors.left: parent.left
             anchors.bottom: parent.bottom
             height: 2
             width: Math.max(Theme.dp(24), parent.width * webView.loadProgress)
-            color: root.teams.accentColor
+            color: PlatformManager.teams.accentColor
             Behavior on width { NumberAnimation { duration: 140 } }
         }
     }
@@ -161,102 +168,137 @@ ColumnLayout {
         color: ThemeManager.backgroundColor
 
         // Placeholder shown behind native view during loading or when a modal occludes WebView
-        ColumnLayout {
-            anchors.centerIn: parent
-            width: Math.min(parent.width - Theme.dp(48), Theme.dp(420))
-            spacing: Theme.dp(12)
-            visible: !webView.supported || !root.awake || root.occluded || (webView.loading && webView.currentUrl === "")
+        Flickable {
+            id: placeholder
+            anchors.fill: parent
+            clip: true
+            visible: !root.available || !root.awake || root.occluded || (webView.loading && webView.currentUrl === "")
+            contentWidth: width
+            contentHeight: Math.max(height, options.implicitHeight + Theme.dp(24))
+            boundsBehavior: Flickable.StopAtBounds
+            T.ScrollBar.vertical: ZScrollBar {}
 
-            Rectangle {
-                Layout.alignment: Qt.AlignHCenter
-                Layout.preferredWidth: Theme.dp(56)
-                Layout.preferredHeight: Theme.dp(56)
-                radius: Theme.radiusLarge
-                color: PlatformManager.teams.accentColor
+            ColumnLayout {
+                id: options
+                anchors.centerIn: parent
+                width: Math.max(0, Math.min(placeholder.width - Theme.dp(24), Theme.dp(420)))
+                spacing: Theme.dp(12)
 
-                ZIcon {
-                    anchors.centerIn: parent
-                    name: "teams"
-                    size: 28
-                    color: "#FFFFFF"
-                }
-            }
+                Rectangle {
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.preferredWidth: Theme.dp(56)
+                    Layout.preferredHeight: Theme.dp(56)
+                    radius: Theme.radiusLarge
+                    color: PlatformManager.teams.accentColor
 
-            ZText {
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignHCenter
-                font.pixelSize: Theme.fontSubtitle
-                font.weight: Font.DemiBold
-                text: !webView.supported
-                      ? I18n.t("MS Teams WebView chưa khả dụng trên hệ điều hành này", "Embedded Teams WebView is not available on this OS")
-                      : (!root.awake
-                         ? I18n.t("MS Teams đang ngủ đông", "MS Teams is hibernated")
-                         : (root.occluded
-                            ? I18n.t("MS Teams Web đang chạy nền", "MS Teams Web is running in background")
-                            : I18n.t("Đang tải Microsoft Teams Web v2...", "Loading Microsoft Teams Web v2...")))
-            }
-
-            ZText {
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
-                font.pixelSize: Theme.fontSmall
-                color: ThemeManager.secondaryTextColor
-                text: !webView.supported
-                      ? I18n.t("Bạn có thể mở Teams trên trình duyệt hoặc chuyển sang chế độ Microsoft Graph API trong Cài đặt → Kết nối.",
-                               "You can open Teams in your browser or switch to Microsoft Graph API mode in Settings → Connections.")
-                      : (!root.awake
-                         ? I18n.t("WebView đã được giải phóng để tiết kiệm tối đa RAM. Bấm bên dưới để mở lại ngay phiên chat của bạn.",
-                                  "The WebView has been unloaded to free RAM. Click below to wake your Teams session.")
-                         : (root.occluded
-                            ? I18n.t("Tạm ẩn khung web khi hộp thoại đang mở. Tin nhắn mới và badge vẫn tiếp tục đồng bộ.",
-                                     "Web frame paused visually while a dialog is open. Notifications and unread badges remain active.")
-                            : I18n.t("Đăng nhập trực tiếp tài khoản Microsoft của bạn (không cần quyền Azure Portal).",
-                                     "Sign in directly with your Microsoft account (no Azure Portal access required).")))
-            }
-
-            ZBusyIndicator {
-                Layout.alignment: Qt.AlignHCenter
-                visible: webView.supported && root.awake && !root.occluded && webView.loading
-                running: visible
-            }
-
-            RowLayout {
-                Layout.alignment: Qt.AlignHCenter
-                spacing: Theme.dp(10)
-                visible: !webView.supported || !root.awake
-
-                ZButton {
-                    visible: webView.supported && !root.awake
-                    text: I18n.t("Mở lại MS Teams", "Wake MS Teams")
-                    variant: "primary"
-                    onClicked: PlatformManager.teams.setWebActive(true)
+                    ZIcon {
+                        anchors.centerIn: parent
+                        name: "teams"
+                        size: 28
+                        color: "#FFFFFF"
+                    }
                 }
 
-                ZButton {
-                    visible: !webView.supported
-                    text: I18n.t("Mở trên trình duyệt", "Open in browser")
-                    variant: "primary"
-                    onClicked: ZaloClient.openExternalUrl(PlatformManager.teams.webUrl)
+                ZText {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    font.pixelSize: Theme.fontSubtitle
+                    font.weight: Font.DemiBold
+                    wrapMode: Text.WordWrap
+                    text: root.startupError !== ""
+                          ? I18n.t("Không thể mở Teams Web", "Could not start Teams Web") + " · " + root.startupError
+                          : root.windows && !webView.supported
+                          ? I18n.t("Không tìm thấy Microsoft Edge WebView2", "Microsoft Edge WebView2 not found")
+                          : !root.available
+                          ? I18n.t("MS Teams WebView chưa khả dụng trên hệ điều hành này", "Embedded Teams WebView is not available on this OS")
+                          : (!root.awake
+                             ? I18n.t("MS Teams đang ngủ đông", "MS Teams is hibernated")
+                             : (root.occluded
+                                ? I18n.t("MS Teams Web đang chạy nền", "MS Teams Web is running in background")
+                                : I18n.t("Đang tải Microsoft Teams Web v2...", "Loading Microsoft Teams Web v2...")))
+                }
+
+                ZText {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                    font.pixelSize: Theme.fontSmall
+                    color: ThemeManager.secondaryTextColor
+                    text: root.windows && !webView.supported
+                          ? I18n.t("Cài Microsoft Edge WebView2 Runtime rồi khởi động lại Noza. Nếu đã cài, hãy kiểm tra lại bộ cài Noza.",
+                                   "Install Microsoft Edge WebView2 Runtime and restart Noza. If already installed, check your Noza installation.")
+                          : !root.available
+                          ? I18n.t("Bạn có thể mở Teams trên trình duyệt hoặc chuyển sang chế độ Microsoft Graph API trong Cài đặt → Kết nối.",
+                                   "You can open Teams in your browser or switch to Microsoft Graph API mode in Settings → Connections.")
+                          : (!root.awake
+                             ? I18n.t("WebView đã được giải phóng để tiết kiệm tối đa RAM. Bấm bên dưới để mở lại ngay phiên chat của bạn.",
+                                      "The WebView has been unloaded to free RAM. Click below to wake your Teams session.")
+                             : (root.occluded
+                                ? I18n.t("Tạm ẩn khung web khi hộp thoại đang mở. Tin nhắn mới và badge vẫn tiếp tục đồng bộ.",
+                                         "Web frame paused visually while a dialog is open. Notifications and unread badges remain active.")
+                                : I18n.t("Đăng nhập trực tiếp tài khoản Microsoft của bạn (không cần quyền Azure Portal).",
+                                         "Sign in directly with your Microsoft account (no Azure Portal access required).")))
+                }
+
+                ZBusyIndicator {
+                    Layout.alignment: Qt.AlignHCenter
+                    visible: root.available && root.awake && !root.occluded && webView.loading
+                    running: visible
                 }
 
                 ZButton {
-                    visible: !webView.supported
-                    text: I18n.t("Chuyển Graph API", "Switch to Graph API")
-                    variant: "secondary"
-                    onClicked: {
-                        PlatformManager.teams.setMode("graph");
-                        ZaloClient.openSettings("connections");
+                    Layout.alignment: Qt.AlignHCenter
+                    visible: root.windows && !webView.supported
+                    text: I18n.t("Tải WebView2 từ Microsoft", "Get WebView2 from Microsoft")
+                    onClicked: ZaloClient.openExternalUrl("https://developer.microsoft.com/microsoft-edge/webview2/")
+                }
+
+                ZButton {
+                    Layout.alignment: Qt.AlignHCenter
+                    visible: root.startupError !== ""
+                    text: I18n.t("Thử lại", "Retry")
+                    onClicked: root.startupError = ""
+                }
+
+                GridLayout {
+                    Layout.alignment: Qt.AlignHCenter
+                    columns: options.width < Theme.dp(370) ? 1 : 2
+                    rowSpacing: Theme.dp(10)
+                    columnSpacing: Theme.dp(10)
+                    visible: !root.available || !root.awake
+
+                    ZButton {
+                        visible: root.available && !root.awake
+                        text: I18n.t("Mở lại MS Teams", "Wake MS Teams")
+                        variant: "primary"
+                        onClicked: PlatformManager.teams.setWebActive(true)
+                    }
+
+                    ZButton {
+                        visible: !root.available
+                        text: I18n.t("Mở trên trình duyệt", "Open in browser")
+                        variant: "primary"
+                        onClicked: ZaloClient.openExternalUrl(PlatformManager.teams.webUrl)
+                    }
+
+                    ZButton {
+                        visible: !root.available
+                        text: I18n.t("Chuyển Graph API", "Switch to Graph API")
+                        variant: "secondary"
+                        onClicked: {
+                            PlatformManager.teams.setMode("graph");
+                            ZaloClient.openSettings("connections");
+                        }
                     }
                 }
             }
         }
 
-        // Native OS WebView (WKWebView on macOS)
+        // Native OS WebView (WKWebView on macOS, WebView2 on Windows)
         ZNativeWebView {
             id: webView
             anchors.fill: parent
-            active: webView.supported && root.awake
+            active: root.available && root.awake
             occluded: root.occluded
             profileId: "teams"
             url: PlatformManager.teams.webUrl
@@ -264,6 +306,10 @@ ColumnLayout {
             onTitleChanged: PlatformManager.teams.reportWebState(webView.loading, webView.title, webView.currentUrl)
             onCurrentUrlChanged: PlatformManager.teams.reportWebState(webView.loading, webView.title, webView.currentUrl)
             onLoadingChanged: PlatformManager.teams.reportWebState(webView.loading, webView.title, webView.currentUrl)
+            onInitializationFailed: function(errorMessage: string): void {
+                root.startupError = errorMessage;
+                PlatformManager.teams.reportWebLoadFailed(errorMessage);
+            }
             onLoadFailed: function(errorMessage: string): void {
                 PlatformManager.teams.reportWebLoadFailed(errorMessage);
             }

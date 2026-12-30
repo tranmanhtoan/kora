@@ -100,7 +100,7 @@ ZaloSession::ZaloSession(QNetworkAccessManager* nam, SessionCookieJar* jar, QObj
     m_pingTimer.setSingleShot(false);
     connect(&m_pingTimer, &QTimer::timeout, this, [this]() {
         sendWs(2, 1, QJsonObject{{"eventId", QDateTime::currentMSecsSinceEpoch()}}, QString());
-        m_pongWatchdog.start(Timeouts::kPongWatchdogMs);
+        if (!m_pongWatchdog.isActive()) m_pongWatchdog.start(Timeouts::kPongWatchdogMs);
     });
 
     m_wsReconnectTimer.setSingleShot(true);

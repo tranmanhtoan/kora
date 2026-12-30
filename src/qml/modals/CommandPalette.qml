@@ -375,7 +375,7 @@ Item {
                         id: keycapTxt
                         anchors.centerIn: parent
                         mono: true
-                        text: "⌘K"
+                        text: Qt.platform.os === "osx" ? "⌘K" : "Ctrl+K"
                         font.pixelSize: Theme.fontTiny
                         font.weight: Font.DemiBold
                         color: ThemeManager.accentTonalTextColor
@@ -566,7 +566,11 @@ Item {
 
                     ZText {
                         mono: true
-                        text: I18n.t("↑↓ chọn · Enter mở · '>' lệnh nhanh · '?' tìm tin nhắn · Esc đóng",
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                        text: card.width < Theme.dp(512)
+                              ? I18n.t("↑↓ chọn · Enter mở · Esc đóng", "↑↓ navigate · Enter run · Esc close")
+                              : I18n.t("↑↓ chọn · Enter mở · '>' lệnh nhanh · '?' tìm tin nhắn · Esc đóng",
                                      "↑↓ navigate · Enter run · '>' commands · '?' message search · Esc close")
                         font.pixelSize: Theme.fontTiny
                         color: ThemeManager.secondaryTextColor

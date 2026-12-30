@@ -55,6 +55,7 @@
 #include "core/platform/render_profile.h"
 #include "core/platform/vulkan_probe.h"
 #include "core/platform/window_frame.h"
+#include "core/platform/window_geometry_manager.h"
 #include "core/platform/wheel_boost.h"
 #include "core/platform/wheel_scroll.h"
 #include "core/platform/swipe_back.h"
@@ -590,6 +591,9 @@ int runAccountPicker(QGuiApplication& app, const QProcessEnvironment& environmen
     engine.loadFromModule("Zalos", "AccountPicker");
     auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().value(0));
     if (!window) return EXIT_FAILURE;
+#ifdef Q_OS_WIN
+    Zalos::Core::Platform::WindowGeometryManager::attach(window);
+#endif
     QObject::connect(&singleInstance, &SingleInstance::activationRequested, window, [window](const QString& token) {
         if (!token.isEmpty()) qputenv("XDG_ACTIVATION_TOKEN", token.toUtf8());
         window->showNormal();
@@ -1135,9 +1139,15 @@ int main(int argc, char* argv[]) {
         if (Zalos::Core::Network::DeepLink::isLaunchUrl(arg)) launchUrls << arg;
     }
 
-    if (qEnvironmentVariable("ZALOS_TEXT_RENDERING").toLower() != "qt") {
-        QQuickWindow::setTextRenderType(QQuickWindow::NativeTextRendering);
-    }
+    const auto textRendering = qEnvironmentVariable("ZALOS_TEXT_RENDERING").toLower();
+#ifdef Q_OS_WIN
+    // Distance fields keep outlines smooth at fractional DPI and during transforms.
+    const bool nativeText = textRendering == "native";
+#else
+    const bool nativeText = textRendering != "qt";
+#endif
+    QQuickWindow::setTextRenderType(nativeText ? QQuickWindow::NativeTextRendering
+                                               : QQuickWindow::QtTextRendering);
     if (start.pick) return runAccountPicker(app, launchEnvironment);
 
     if (parser.isSet(testGuiOption)) {
@@ -1293,6 +1303,7 @@ int main(int argc, char* argv[]) {
         window->installEventFilter(&wheelZoom);
 #ifdef Q_OS_WIN
         if (zaloClient->customWindowFrameActive()) Zalos::Core::Platform::WindowFrame::attachNativeFrame(window);
+        Zalos::Core::Platform::WindowGeometryManager::attach(window);
 #endif
         setupWindowLifecycle(window, engine, zaloClient, renderProfile, startupClock, performRestart);
     }

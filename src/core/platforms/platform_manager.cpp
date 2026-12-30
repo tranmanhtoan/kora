@@ -19,7 +19,7 @@ PlatformManager::PlatformManager(QObject* parent)
         QStringLiteral("#25D366"),
         QStringLiteral("noza-whatsapp-bridge"),
         QStringLiteral("WhatsApp Sidecar (whatsmeow)"),
-        QStringLiteral("Chưa tìm thấy binary noza-whatsapp-bridge. Biên dịch sidecar Go whatsmeow hoặc chọn đường dẫn trong Cài đặt → Kết nối."),
+        QStringLiteral("Thiếu thành phần WhatsApp. Cài lại bản Noza đầy đủ hoặc chọn tệp noza-whatsapp-bridge trong Cài đặt → Kết nối."),
         this);
     m_line = new SidecarMessengerAdapter(
         QStringLiteral("line"),
@@ -28,7 +28,7 @@ PlatformManager::PlatformManager(QObject* parent)
         QStringLiteral("#06C755"),
         QStringLiteral("noza-line-bridge"),
         QStringLiteral("LINE Sidecar Bridge"),
-        QStringLiteral("Chưa tìm thấy binary noza-line-bridge. Cài đặt sidecar LINE hoặc chọn đường dẫn trong Cài đặt → Kết nối."),
+        QStringLiteral("Thiếu thành phần LINE. Cài lại bản Noza đầy đủ hoặc chọn tệp noza-line-bridge trong Cài đặt → Kết nối."),
         this);
     m_teams = new TeamsAdapter(this);
 

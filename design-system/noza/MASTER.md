@@ -1,6 +1,6 @@
-# Kora Design System — Master Specification (macOS Native)
+# Noza Design System — Master Specification (macOS Native)
 
-> Generated with **UI/UX Pro Max** design intelligence and calibrated for **Kora v1.0** (Native C++20 / Qt 6 QML desktop messenger for macOS & Windows).
+> Generated with **UI/UX Pro Max** design intelligence and calibrated for **Noza v1.0** (Native C++20 / Qt 6 QML desktop messenger for macOS & Windows).
 > Aesthetic Direction: **Linear / Raycast / Telegram macOS / Arc** — Minimalist Swiss-inspired desktop utility, neutral obsidian/alabaster elevation surfaces, crisp 1px hairline borders, Indigo–Violet (`#5B5CE6`) brand accent, WCAG AA ≥ 4.5:1 contrast.
 
 ---
@@ -17,7 +17,7 @@
 
 ### Surface Elevation Hierarchy
 
-| Layer | Light Mode (`Kora Light`) | Dark Mode (`Kora Dark`) | Usage |
+| Layer | Light Mode (`Noza Light`) | Dark Mode (`Noza Dark`) | Usage |
 | :--- | :--- | :--- | :--- |
 | **Navigation Rail** | `#F2F3F7` | `#0C0D10` | Left primary icon rail (neutral macOS vibrancy tone) |
 | **Chat Canvas** | `#FAFBFD` → `#F4F6FA` | `#101116` → `#13141B` | Message timeline backdrop |

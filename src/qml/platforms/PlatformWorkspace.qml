@@ -40,7 +40,7 @@ RowLayout {
     // ─── Left Conversation Pane ────────────────────────────────────────────────
     Rectangle {
         id: sidebarPane
-        visible: !root.compactMode || !root.adapter || root.adapter.selectedConversationId === ""
+        visible: !root.compactMode || (root.adapter && root.adapter.connected && root.adapter.selectedConversationId === "")
         Layout.preferredWidth: root.compactMode ? -1 : Theme.sidebarWidth
         Layout.fillWidth: root.compactMode
         Layout.minimumWidth: Theme.dp(240)
@@ -334,7 +334,7 @@ RowLayout {
     // ─── Right Chat / Onboarding Pane ──────────────────────────────────────────
     Rectangle {
         id: detailPane
-        visible: !root.compactMode || (root.adapter && root.adapter.selectedConversationId !== "")
+        visible: !root.compactMode || !root.adapter || !root.adapter.connected || root.adapter.selectedConversationId !== ""
         Layout.fillWidth: true
         Layout.fillHeight: true
         color: ThemeManager.chatBackgroundColor
@@ -345,13 +345,20 @@ RowLayout {
         }
 
         // 1) Auth / Connect Onboarding Card (when not connected)
-        Item {
+        Flickable {
+            id: authViewport
             anchors.fill: parent
             visible: !root.adapter || !root.adapter.connected
+            clip: true
+            contentWidth: width
+            contentHeight: Math.max(height, authCard.height + Theme.dp(24))
+            boundsBehavior: Flickable.StopAtBounds
+            T.ScrollBar.vertical: ZScrollBar {}
 
             Rectangle {
+                id: authCard
                 anchors.centerIn: parent
-                width: Math.min(parent.width - Theme.dp(40), Theme.dp(440))
+                width: Math.max(0, Math.min(authViewport.width - Theme.dp(24), Theme.dp(440)))
                 implicitHeight: authCol.implicitHeight + Theme.dp(44)
                 height: implicitHeight
                 radius: Theme.radiusLarge
@@ -706,9 +713,11 @@ RowLayout {
                         text: root.adapter ? root.adapter.lastError : ""
                     }
 
-                    RowLayout {
+                    GridLayout {
                         Layout.alignment: Qt.AlignHCenter
-                        spacing: Theme.dp(8)
+                        columns: authCol.width < Theme.dp(330) ? 1 : 2
+                        columnSpacing: Theme.dp(8)
+                        rowSpacing: Theme.dp(8)
 
                         ZButton {
                             visible: root.adapter && root.adapter.connectionState !== "waiting_auth"

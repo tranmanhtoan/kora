@@ -206,7 +206,7 @@ class TestUpdate : public QObject {
 
 private slots:
     void init() {
-        for (const char* key : {"settings/updateCheckHours", "settings/autoInstallUpdates", "settings/updateLastCheck",
+        for (const char* key : {"settings/updateCheckHours", "settings/autoInstallUpdates", "settings/updateLastCheck", "updates/lastManualCheck",
                                 "settings/updateDismissedVersion", "settings/updateDismissedAt",
                                 "updates/checkedVersion", "updates/lastRunVersion", "api/disabledEndpoints"}) {
             AppSettings::removeKey(QLatin1String(key));
@@ -231,6 +231,49 @@ private slots:
         QVERIFY(controller.updateInstalledRestartRequired());
         QCOMPARE(read(fixture.appPath()), fixture.package);
         QVERIFY(!QFile::exists(fixture.downloaded()));
+    }
+
+    void manualCheckDoesNotInstallOrChangeSchedule() {
+        Fixture fixture;
+        fixture.publish(fixture.manifest());
+        AppSettings::setValue(QStringLiteral("settings/updateCheckHours"), 0);
+        AppSettings::setValue(QStringLiteral("settings/autoInstallUpdates"), true);
+        UpdateController controller({}, fixture.config());
+        controller.checkForUpdatesNow();
+        QVERIFY(controller.checkingForUpdates());
+        controller.checkForUpdatesNow();
+        QTRY_VERIFY(!controller.checkingForUpdates());
+        QCOMPARE(fixture.server.requests.size(), 2); // one manifest and one signature
+        QCOMPARE(controller.latestVersion(), QStringLiteral("2.0.0"));
+        QVERIFY(!controller.lastUpdateCheckText().isEmpty());
+        QVERIFY(!controller.updatingApp());
+        QCOMPARE(read(fixture.appPath()), QByteArray("old-package"));
+        QCOMPARE(controller.updateCheckHours(), 0);
+        QVERIFY(!AppSettings::value(QStringLiteral("settings/updateLastCheck")).isValid());
+        QVERIFY(controller.canInAppUpdate());
+    }
+
+    void manualCheckCanRetryBeforeNextScheduledCheck() {
+        Fixture fixture;
+        AppSettings::setValue(QStringLiteral("updates/checkedVersion"), QStringLiteral("1.0.0"));
+        AppSettings::setValue(QStringLiteral("settings/updateLastCheck"), kNow - 60);
+        UpdateController controller({}, fixture.config());
+        controller.maybeAutoCheckUpdates(false);
+        QVERIFY(!controller.checkingForUpdates());
+        fixture.publishBytes("{}", QByteArray(64, 'x'));
+        controller.checkForUpdatesNow();
+        QTRY_VERIFY(!controller.checkingForUpdates());
+        QCOMPARE(controller.lastError(), UpdateError::Signature);
+        QVERIFY(!controller.updateAvailable());
+        auto current = fixture.manifest();
+        current["version"] = "1.0.0";
+        fixture.publish(current);
+        controller.checkForUpdatesNow();
+        QTRY_VERIFY(!controller.checkingForUpdates());
+        QCOMPARE(controller.lastError(), UpdateError::None);
+        QVERIFY(!controller.updateAvailable());
+        QVERIFY(controller.updateStatus().contains("1.0.0"));
+        QCOMPARE(fixture.server.requests.size(), 4);
     }
 
     void installsAutomaticallyWhenAsked() {

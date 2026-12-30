@@ -54,116 +54,6 @@ ColumnLayout {
         }
     }
 
-    Rectangle {
-        id: aboutMetaCard
-        Layout.fillWidth: true
-        Layout.preferredHeight: aboutMetaCol.implicitHeight + 24
-        radius: Theme.radiusMedium
-        color: ThemeManager.cardBackgroundColor
-
-        ColumnLayout {
-            id: aboutMetaCol
-            anchors.left: aboutMetaCard.left
-            anchors.right: aboutMetaCard.right
-            anchors.verticalCenter: aboutMetaCard.verticalCenter
-            anchors.margins: 14
-            spacing: 10
-
-            RowLayout {
-                Layout.fillWidth: true
-                ZText {
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-                    wrapMode: Text.WordWrap
-                    text: I18n.t("Tăng tốc phần cứng (GPU)", "Hardware acceleration (GPU)")
-                    color: ThemeManager.secondaryTextColor
-                }
-                ZText {
-                    text: ZaloClient.hardwareAcceleration
-                          ? I18n.t("Đang bật", "Enabled")
-                          : I18n.t("Đang tắt", "Disabled")
-                    font.weight: Font.DemiBold
-                    color: ZaloClient.hardwareAcceleration ? Theme.linkColor : ThemeManager.textColor
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                ZText {
-                    Layout.fillWidth: true
-                    text: I18n.t("Bộ kết xuất đồ họa", "Graphics renderer")
-                    color: ThemeManager.secondaryTextColor
-                }
-                ZText {
-                    text: ZaloClient.rendererBackend
-                    font.weight: Font.DemiBold
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                ZText {
-                    Layout.fillWidth: true
-                    text: I18n.t("Phiên bản Qt & nền tảng", "Qt version & platform")
-                    wrapMode: Text.WordWrap
-                    color: ThemeManager.secondaryTextColor
-                }
-                ZText {
-                    text: "Qt " + ZaloClient.qtRuntimeVersion + " (" + ZaloClient.platformName + ")"
-                    font.weight: Font.DemiBold
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                ZText {
-                    Layout.fillWidth: true
-                    text: I18n.t("Chủ đề giao diện", "Theme mode")
-                    color: ThemeManager.secondaryTextColor
-                }
-                ZText {
-                    text: ThemeManager.themeMode === 1
-                          ? I18n.t("Tối", "Dark")
-                          : (ThemeManager.themeMode === 2
-                             ? I18n.t("Theo hệ thống", "System")
-                             : (ThemeManager.themeMode === 3
-                                ? I18n.t("Ban mai", "Daybreak")
-                                : I18n.t("Sáng", "Light")))
-                    font.weight: Font.DemiBold
-                }
-            }
-        }
-    }
-
-    SettingsRow {
-        objectName: "updateCheckRow"
-        visible: ZaloClient.updates.updatesEnabled
-        title: I18n.t("Tự động kiểm tra cập nhật", "Check for updates automatically")
-        subtitle: ZaloClient.updates.lastUpdateCheckText
-        locked: Policy.isLocked("UpdatesDisabled")
-        ZComboBox {
-            id: updateFreqBox
-            enabled: !Policy.isLocked("UpdatesDisabled")
-            readonly property list<int> hours: [0, 1, 24, 168]
-            readonly property list<var> labels: [I18n.t("Tắt", "Off"), I18n.t("Mỗi lần mở Noza", "Every launch"),
-                    I18n.t("Hằng ngày", "Daily"), I18n.t("Hằng tuần", "Weekly")]
-            model: labels
-            currentIndex: Math.max(0, hours.indexOf(ZaloClient.updates.updateCheckHours))
-            onActivated: function(index: int): void { ZaloClient.updates.setUpdateCheckHours(updateFreqBox.hours[index]); }
-        }
-    }
-
-    SettingsToggleRow {
-        objectName: "autoInstallRow"
-        visible: ZaloClient.updates.inAppUpdateSupported
-        title: I18n.t("Tự động tải và cài bản mới", "Download and install updates automatically")
-        subtitle: I18n.t("Tự tải, kiểm tra và cài đặt khi có bản mới",
-                         "Automatically download, verify, and install new releases")
-        locked: Policy.isLocked("UpdatesDisabled")
-        checked: ZaloClient.updates.autoInstallUpdates
-        onToggled: function(value: bool): void { ZaloClient.updates.setAutoInstallUpdates(value); }
-    }
-
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 10
@@ -173,9 +63,32 @@ ColumnLayout {
             spacing: 10
 
             ZButton {
+                objectName: "checkUpdatesNowButton"
+                visible: ZaloClient.updates.updatesEnabled && !ZaloClient.updates.updateManagedByStore
+                         && !ZaloClient.updates.updateInstalledRestartRequired && !ZaloClient.updates.updateReadyToInstall
+                enabled: !Policy.demands("UpdatesDisabled") && !ZaloClient.updates.checkingForUpdates
+                         && !ZaloClient.updates.updatingApp
+                variant: "tonal"
+                iconName: "refresh"
+                text: ZaloClient.updates.checkingForUpdates
+                      ? I18n.t("Đang kiểm tra…", "Checking…")
+                      : I18n.t("Kiểm tra cập nhật ngay", "Check for updates now")
+                onClicked: ZaloClient.updates.checkForUpdatesNow()
+            }
+
+            ZButton {
+                visible: !ZaloClient.updates.updatesEnabled && !ZaloClient.updates.updateManagedByStore
+                         && !Policy.demands("UpdatesDisabled")
+                variant: "secondary"
+                iconName: "open_external"
+                text: I18n.t("Xem bản phát hành mới nhất", "View latest release")
+                onClicked: ZaloClient.openExternalUrl("https://github.com/tranmanhtoan/noza/releases/latest")
+            }
+
+            ZButton {
                 visible: ZaloClient.updates.canInAppUpdate && !ZaloClient.updates.updateInstalledRestartRequired
                          && !ZaloClient.updates.updateReadyToInstall
-                enabled: !ZaloClient.updates.updatingApp
+                enabled: !ZaloClient.updates.updatingApp && !ZaloClient.updates.checkingForUpdates
                 variant: "tonal"
                 iconName: "download"
                 text: ZaloClient.updates.packageKind === "deb"
@@ -261,6 +174,116 @@ ColumnLayout {
                          "Update Nix builds with nix flake update")
             font.pixelSize: Theme.fontCaption
             color: ThemeManager.secondaryTextColor
+        }
+    }
+
+    SettingsRow {
+        objectName: "updateCheckRow"
+        visible: ZaloClient.updates.updatesEnabled
+        title: I18n.t("Tự động kiểm tra cập nhật", "Check for updates automatically")
+        subtitle: ZaloClient.updates.lastUpdateCheckText
+        locked: Policy.isLocked("UpdatesDisabled")
+        ZComboBox {
+            id: updateFreqBox
+            enabled: !Policy.isLocked("UpdatesDisabled")
+            readonly property list<int> hours: [0, 1, 24, 168]
+            readonly property list<var> labels: [I18n.t("Tắt", "Off"), I18n.t("Mỗi lần mở Noza", "Every launch"),
+                    I18n.t("Hằng ngày", "Daily"), I18n.t("Hằng tuần", "Weekly")]
+            model: labels
+            currentIndex: Math.max(0, hours.indexOf(ZaloClient.updates.updateCheckHours))
+            onActivated: function(index: int): void { ZaloClient.updates.setUpdateCheckHours(updateFreqBox.hours[index]); }
+        }
+    }
+
+    SettingsToggleRow {
+        objectName: "autoInstallRow"
+        visible: ZaloClient.updates.inAppUpdateSupported
+        title: I18n.t("Tự động tải và cài bản mới", "Download and install updates automatically")
+        subtitle: I18n.t("Tự tải, kiểm tra và cài đặt khi có bản mới",
+                         "Automatically download, verify, and install new releases")
+        locked: Policy.isLocked("UpdatesDisabled")
+        checked: ZaloClient.updates.autoInstallUpdates
+        onToggled: function(value: bool): void { ZaloClient.updates.setAutoInstallUpdates(value); }
+    }
+
+    Rectangle {
+        id: aboutMetaCard
+        Layout.fillWidth: true
+        Layout.preferredHeight: aboutMetaCol.implicitHeight + 24
+        radius: Theme.radiusMedium
+        color: ThemeManager.cardBackgroundColor
+
+        ColumnLayout {
+            id: aboutMetaCol
+            anchors.left: aboutMetaCard.left
+            anchors.right: aboutMetaCard.right
+            anchors.verticalCenter: aboutMetaCard.verticalCenter
+            anchors.margins: 14
+            spacing: 10
+
+            RowLayout {
+                Layout.fillWidth: true
+                ZText {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    wrapMode: Text.WordWrap
+                    text: I18n.t("Tăng tốc phần cứng (GPU)", "Hardware acceleration (GPU)")
+                    color: ThemeManager.secondaryTextColor
+                }
+                ZText {
+                    text: ZaloClient.hardwareAcceleration
+                          ? I18n.t("Đang bật", "Enabled")
+                          : I18n.t("Đang tắt", "Disabled")
+                    font.weight: Font.DemiBold
+                    color: ZaloClient.hardwareAcceleration ? Theme.linkColor : ThemeManager.textColor
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                ZText {
+                    Layout.fillWidth: true
+                    text: I18n.t("Bộ kết xuất đồ họa", "Graphics renderer")
+                    color: ThemeManager.secondaryTextColor
+                }
+                ZText {
+                    text: ZaloClient.rendererBackend
+                    font.weight: Font.DemiBold
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                ZText {
+                    Layout.fillWidth: true
+                    text: I18n.t("Phiên bản Qt & nền tảng", "Qt version & platform")
+                    wrapMode: Text.WordWrap
+                    color: ThemeManager.secondaryTextColor
+                }
+                ZText {
+                    text: "Qt " + ZaloClient.qtRuntimeVersion + " (" + ZaloClient.platformName + ")"
+                    font.weight: Font.DemiBold
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                ZText {
+                    Layout.fillWidth: true
+                    text: I18n.t("Chủ đề giao diện", "Theme mode")
+                    color: ThemeManager.secondaryTextColor
+                }
+                ZText {
+                    text: ThemeManager.themeMode === 1
+                          ? I18n.t("Tối", "Dark")
+                          : (ThemeManager.themeMode === 2
+                             ? I18n.t("Theo hệ thống", "System")
+                             : (ThemeManager.themeMode === 3
+                                ? I18n.t("Ban mai", "Daybreak")
+                                : I18n.t("Sáng", "Light")))
+                    font.weight: Font.DemiBold
+                }
+            }
         }
     }
 

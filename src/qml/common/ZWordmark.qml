@@ -5,7 +5,7 @@ import Zalos
 Image {
     id: wordmark
     property real size: 44
-    readonly property real aspect: 187.5 / 67.8
+    readonly property real aspect: 160 / 44
     source: ThemeManager.isDarkMode ? "qrc:/Zalos/assets/brand/wordmark-dark.svg" : "qrc:/Zalos/assets/brand/wordmark.svg"
     sourceSize.width: Math.ceil(wordmark.size * wordmark.aspect * Screen.devicePixelRatio)
     sourceSize.height: Math.ceil(wordmark.size * Screen.devicePixelRatio)

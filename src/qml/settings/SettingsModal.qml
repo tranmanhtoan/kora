@@ -16,7 +16,7 @@ Item {
     readonly property list<string> tabKeys: ["general", "appearance", "navigation", "conversations", "chat", "notifications", "privacy", "security", "data", "cache", "connections", "ai_mcp", "about"]
     property string currentTab: normalizeTab(ZaloClient.ui.settingsInitialTab)
 
-    readonly property bool compact: dialogCard.width < Math.max(Theme.dp(500), navRail.naturalWidth + Theme.dp(260))
+    readonly property bool compact: dialogCard.width < Theme.dp(650)
 
     property string pendingSection: ""
 
@@ -228,11 +228,11 @@ Item {
                     objectName: "settingsNavRail"
                     readonly property int naturalWidth: Math.max(
                         Theme.dp(196),
-                        Math.ceil(tabColumn.implicitWidth) + Theme.dp(17) + (tabFlick.contentHeight > tabFlick.height ? Theme.dp(8) : 0)
+                        Math.ceil(tabColumn.implicitWidth) + Theme.dp(25)
                     )
                     Layout.fillHeight: true
-                    Layout.preferredWidth: root.compact ? Theme.dp(56) : navRail.naturalWidth
-                    Layout.minimumWidth: root.compact ? Theme.dp(56) : navRail.naturalWidth
+                    Layout.preferredWidth: root.compact ? Theme.dp(56) : Math.min(dialogCard.width * 0.4, navRail.naturalWidth)
+                    Layout.minimumWidth: Layout.preferredWidth
                     color: "transparent"
 
                     Rectangle {
@@ -350,12 +350,13 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
-                    contentWidth: availableWidth
-                    T.ScrollBar.horizontal.policy: T.ScrollBar.AlwaysOff
+                    // A scale change can temporarily leave the window below its new minimum.
+                    contentWidth: Math.max(availableWidth, Theme.dp(304))
+                    T.ScrollBar.horizontal.policy: T.ScrollBar.AsNeeded
 
                     Item {
                         id: contentContainer
-                        width: settingsScroll.availableWidth
+                        width: settingsScroll.contentWidth
                         implicitHeight: activeTabHeight() + 2 * contentPadding
 
                         readonly property int contentPadding: root.compact ? Theme.dp(14) : Theme.dp(20)

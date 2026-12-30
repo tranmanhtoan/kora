@@ -50,7 +50,7 @@ changed: its weights are stored as 16-bit floats; inputs and outputs stay 32-bit
 
 ## Windows installer and zip
 
-Everything in this section is a separate file next to `nola.exe` and can be replaced with a compatible build. License texts are in `licenses/` in the install folder, one folder per component. The first table is taken unchanged from MSYS2 (UCRT64); package sources: https://repo.msys2.org/mingw/sources/.
+Everything in this section is a separate file next to `noza.exe` and can be replaced with a compatible build. License texts are in `licenses/` in the install folder, one folder per component. The first table is taken unchanged from MSYS2 (UCRT64); package sources: https://repo.msys2.org/mingw/sources/.
 
 | Component | License | Files |
 | :--- | :--- | :--- |
@@ -83,6 +83,13 @@ These come from their own publishers, unchanged. `scripts/fetch_windows_libs.py`
 | ONNX Runtime 1.32.0 (https://github.com/microsoft/onnxruntime/releases/tag/v1.32.0) | MIT; its `ThirdPartyNotices.txt` is shipped with it | `onnxruntime.dll` |
 | PDFium chromium/8230, built by https://github.com/bblanchon/pdfium-binaries | BSD-3-Clause and Apache-2.0, with the libraries built into it | `pdfium.dll` |
 | Microsoft Visual C++ runtime, from the Visual Studio redistributable folder | Microsoft Software License Terms for Visual Studio (redistributable code) | `msvcp140*.dll`, `vcruntime140*.dll` |
+
+Windows connections are included separately in the Noza distribution.
+
+- WhatsApp uses [whatsmeow](https://github.com/tulir/whatsmeow/tree/64f7de68a738) (MPL-2.0) and the modules pinned in `bridges/whatsapp/go.mod`. See `licenses/whatsapp` for the Go and dependency notices.
+- LINE uses [Node.js 24.24.0](https://nodejs.org/dist/v24.24.0/) and [@evex-dev/linejs 3.6.14](https://www.npmjs.com/package/@evex-dev/linejs/v/3.6.14) (MIT). Node and module notices are under `bridges/line`.
+- Telegram uses [TDLib 1.8.73](https://github.com/tdlib/td/tree/61f2c63ee8aa0020f00d1d937b3eefb47a466767) (Boost Software License 1.0) from @prebuilt-tdlib/win32-x64 0.1008073.0 (0BSD). See `licenses/tdlib`.
+- Teams uses Microsoft.Web.WebView2 1.0.2903.40 (loader notice in `licenses/webview2`). The Edge WebView2 Runtime is supplied separately by Microsoft.
 
 The components compiled into the program (SQLite, yyjson, unordered_dense), the bundled fonts and the text recognition models are the ones listed above. The call engine, mimalloc, FFmpeg and OpenH264 are not shipped on Windows.
 

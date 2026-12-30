@@ -92,7 +92,7 @@ UpdateController::UpdateController(std::function<QString(const QString&, const Q
                 if (!guard) return;
                 guard->m_packageKind = kind;
                 emit guard->updateCheckChanged();
-                if (guard->m_checked) guard->handleUpdateFound();
+                if (guard->m_autoCheckCompleted) guard->handleUpdateFound();
             }, Qt::QueuedConnection);
         });
     }
@@ -222,6 +222,9 @@ QString UpdateController::updateStatus() const {
     case State::Checking:
         return L("Đang kiểm tra bản cập nhật...", "Checking for updates...");
     case State::CheckFailed:
+        if (m_error == UpdateError::Network && m_manualCheck)
+            return L("Không thể kiểm tra cập nhật. Kiểm tra kết nối mạng rồi thử lại.",
+                     "Unable to check for updates. Check your connection and try again.");
         if (m_error == UpdateError::Network)
             return L("Không kiểm tra được bản cập nhật. Noza sẽ tự thử lại sau.",
                      "Couldn't check for updates. Noza will try again later.");
@@ -272,7 +275,8 @@ QString UpdateController::updateStatus() const {
 }
 
 QString UpdateController::lastUpdateCheckText() const {
-    const qint64 last = Platform::AppSettings::value(QStringLiteral("settings/updateLastCheck"), 0).toLongLong();
+    const qint64 last = qMax(Platform::AppSettings::value(QStringLiteral("settings/updateLastCheck"), 0).toLongLong(),
+                             Platform::AppSettings::value(QStringLiteral("updates/lastManualCheck"), 0).toLongLong());
     if (!updatesEnabled() || last <= 0) return QString();
     return L("Lần kiểm tra gần nhất: ", "Last checked: ")
            + QDateTime::fromSecsSinceEpoch(last).toString(QStringLiteral("HH:mm dd/MM/yyyy"));
@@ -323,8 +327,18 @@ void UpdateController::fetch(const QUrl& url, qint64 limit, int stallMs, int hop
 }
 
 void UpdateController::checkForUpdates() {
+    startCheck(false);
+}
+
+void UpdateController::checkForUpdatesNow() {
+    if (updateManagedByStore() || Platform::Policy::value(Platform::PolicyKey::kUpdatesDisabled).toBool()) return;
+    startCheck(true);
+}
+
+void UpdateController::startCheck(bool manual) {
     if (!updatesEnabled() || m_checking || m_updatingApp || updateInstalledRestartRequired() || updateReadyToInstall())
         return;
+    m_manualCheck = manual;
     m_checking = true;
     m_updateProgress = 0.0;
     m_savedPath.clear();
@@ -385,10 +399,15 @@ void UpdateController::finishCheck(UpdateError error) {
         emit updateCheckChanged();
         return;
     }
-    Platform::AppSettings::setValue(QStringLiteral("settings/updateLastCheck"), now());
-    Platform::AppSettings::setValue(QStringLiteral("updates/checkedVersion"), m_config.currentVersion);
+    // A user request should neither postpone the next scheduled check nor start an install.
+    m_autoCheckCompleted = !m_manualCheck;
+    if (m_manualCheck) {
+        Platform::AppSettings::setValue(QStringLiteral("updates/lastManualCheck"), now());
+    } else {
+        Platform::AppSettings::setValue(QStringLiteral("settings/updateLastCheck"), now());
+        Platform::AppSettings::setValue(QStringLiteral("updates/checkedVersion"), m_config.currentVersion);
+    }
     applyEndpoints();
-    m_checked = true;
     if (Platform::AppSettings::value(QStringLiteral("updates/seenVersion")).toString() != m_manifest->version) {
         Platform::AppSettings::setValue(QStringLiteral("updates/seenVersion"), m_manifest->version);
         Platform::AppSettings::setValue(QStringLiteral("updates/seenAt"), now());
@@ -398,7 +417,7 @@ void UpdateController::finishCheck(UpdateError error) {
     else if (compareVersions(m_manifest->version, m_config.currentVersion) > 0) m_state = State::Held;
     else m_state = State::UpToDate;
     emit updateCheckChanged();
-    handleUpdateFound();
+    if (m_autoCheckCompleted) handleUpdateFound();
 }
 
 int UpdateController::compareVersions(const QString& a, const QString& b) {
