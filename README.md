@@ -22,6 +22,7 @@
 
 <p>
   <a href="#install"><b>Download</b></a> ·
+  <a href="https://tranmanhtoan.github.io/noza/#video"><b>▶ Watch 88s Video</b></a> ·
   <a href="#5-in-1-multi-platform"><b>5-in-1 Platforms</b></a> ·
   <a href="#privacy--zadark-anti-peeking"><b>ZaDark Privacy</b></a> ·
   <a href="#ai-assistant--local-mcp"><b>AI &amp; MCP</b></a> ·

@@ -22,6 +22,7 @@
 
 <p>
   <a href="#cài-đặt"><b>Tải về</b></a> ·
+  <a href="https://tranmanhtoan.github.io/noza/#video"><b>▶ Xem Video 88s</b></a> ·
   <a href="#5-nền-tảng-trong-1-cửa-sổ"><b>5 trong 1</b></a> ·
   <a href="#riêng-tư--chống-nhìn-trộm-zadark"><b>Chống nhìn trộm</b></a> ·
   <a href="#trợ-lý-ai--local-mcp"><b>AI &amp; MCP</b></a> ·

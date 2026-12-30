@@ -45,7 +45,8 @@
 
     <div class="act">
       <a class="button" href="https://github.com/tranmanhtoan/noza/releases">Tải về cho macOS &amp; Windows</a>
-      <a class="secondary" href="https://github.com/tranmanhtoan/noza">Xem mã nguồn trên GitHub</a>
+      <a class="secondary" href="#video">▶ Xem video giới thiệu (88s)</a>
+      <a class="plain" href="https://github.com/tranmanhtoan/noza">GitHub</a>
       <a class="plain" href="https://github.com/tranmanhtoan/noza/blob/main/BRANDING.md">Brand Kit</a>
     </div>
 
@@ -68,6 +69,35 @@
       <div><b>~101 MB</b><span>Private working set đo với 3.000 tin nhắn — không kèm Chromium.</span></div>
       <div><b>Ctrl+Shift+H</b><span>Chống nhìn trộm ZaDark, rê chuột tới đâu mở mờ tới đó.</span></div>
       <div><b>127.0.0.1</b><span>Local MCP Server nội bộ, mọi lệnh gửi tin từ AI đều hỏi duyệt.</span></div>
+    </div>
+  </section>
+
+  <section class="section" id="video">
+    <div class="video-split">
+      <div class="phone-wrap">
+        <div class="phone-frame">
+          <video id="intro-video" controls playsinline preload="metadata" poster="noza-intro-poster.jpg">
+            <source src="noza-intro.mp4" type="video/mp4">
+            Trình duyệt của bạn không hỗ trợ phát video HTML5.
+          </video>
+        </div>
+      </div>
+      <div class="video-info">
+        <span class="kicker">Video giới thiệu · 88 giây · Giọng nữ miền Nam</span>
+        <h2>Xem trọn sức mạnh của Noza<br>trong 88 giây.</h2>
+        <p class="sub">
+          Nhấn trực tiếp vào bất kỳ mốc thời gian nào bên dưới để nhảy tới đúng tính năng bạn quan tâm.
+        </p>
+        <div class="chapters" role="list">
+          <button class="chapter" type="button" data-seek="0"><span>0:00</span><strong>Mở đầu</strong> — Máy 16GB quạt kêu? Gọi Noza ("Nô Gia") lên hầu!</button>
+          <button class="chapter" type="button" data-seek="12.1"><span>0:12</span><strong>5 trong 1</strong> — Zalo · Telegram · WhatsApp · LINE · Teams + Ngủ đông</button>
+          <button class="chapter" type="button" data-seek="22.3"><span>0:22</span><strong>Chống nhìn trộm ZaDark</strong> — Rê chuột mở mờ, tàng hình &amp; mã PIN</button>
+          <button class="chapter" type="button" data-seek="35.2"><span>0:35</span><strong>Pop-up nổi 4 góc</strong> — Gom tin dồn &amp; trả lời ngay không mở app</button>
+          <button class="chapter" type="button" data-seek="43.2"><span>0:43</span><strong>Cài đặt đắt giá</strong> — Hoãn gửi hoàn tác, Dịch 13 ngôn ngữ &amp; Kính mờ</button>
+          <button class="chapter" type="button" data-seek="53.6"><span>0:53</span><strong>AI &amp; Local MCP</strong> — BYOK/Offline + duyệt gửi Human-in-the-Loop</button>
+          <button class="chapter" type="button" data-seek="65.5"><span>1:05</span><strong>⌘K &amp; Kho bền vững</strong> — Tìm ngữ nghĩa, OCR offline &amp; nén H.265</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -180,6 +210,7 @@ pwsh scripts/build-win.ps1</code></pre>
 
 <nav class="dock" aria-label="Điều hướng nhanh">
   <a class="brand" href="#top"><img src="noza.svg" width="24" height="24" alt=""><span>Noza</span></a>
+  <a class="wide" href="#video">Video</a>
   <a class="wide" href="#privacy-demo">ZaDark</a>
   <a class="wide" href="#features">Tính năng</a>
   <a class="wide" href="#install">Cài đặt</a>
@@ -206,6 +237,26 @@ zdBtn.addEventListener('click', () => {
   const on = zdCard.classList.toggle('active');
   zdBtn.setAttribute('aria-pressed', String(on));
   zdBtn.textContent = on ? 'Chống nhìn trộm: ĐANG BẬT' : 'Chống nhìn trộm: ĐÃ TẮT';
+});
+
+const introVideo = document.getElementById('intro-video');
+const chapters = document.querySelectorAll('.chapter');
+chapters.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const t = parseFloat(btn.dataset.seek || '0');
+    introVideo.currentTime = t;
+    introVideo.play().catch(() => {});
+    chapters.forEach((c) => c.classList.remove('active'));
+    btn.classList.add('active');
+  });
+});
+introVideo.addEventListener('timeupdate', () => {
+  const cur = introVideo.currentTime;
+  let activeIdx = 0;
+  chapters.forEach((c, idx) => {
+    if (cur >= parseFloat(c.dataset.seek || '0') - 0.15) activeIdx = idx;
+  });
+  chapters.forEach((c, idx) => c.classList.toggle('active', idx === activeIdx));
 });
 </script>
 </body>
