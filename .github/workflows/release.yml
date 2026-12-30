@@ -17,14 +17,14 @@ jobs:
       ZALOS_UPDATE_PUBLIC_KEY: ${{ vars.ZALOS_UPDATE_PUBLIC_KEY }}
       ZALOS_UPDATE_MANIFEST_URL: ${{ vars.ZALOS_UPDATE_MANIFEST_URL }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install dependencies
         run: brew install qt openssl@3 ninja cmake pkg-config zstd libsodium xz jpeg-turbo
       - name: Install LINE bridge dependencies
         run: npm ci --prefix bridges/line || true
       - name: Build Noza.app and DMG
         run: bash scripts/build-mac.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-macos
           path: dist/Noza-*-macos-arm64.dmg
@@ -40,7 +40,7 @@ jobs:
       run:
         shell: msys2 {0}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check SignPath configuration
         id: signpath
         shell: bash
@@ -108,7 +108,7 @@ jobs:
       - name: Upload unsigned Windows binaries
         id: upload_unsigned_binaries
         if: steps.signpath.outputs.enabled == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: windows-unsigned-binaries
           path: dist-win/unsigned-binaries
@@ -155,7 +155,7 @@ jobs:
       - name: Upload unsigned Windows installer
         id: upload_unsigned_installer
         if: steps.signpath.outputs.enabled == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: windows-unsigned-installer
           path: dist-win/*-setup.exe
@@ -214,7 +214,7 @@ jobs:
               throw "Invalid Authenticode signature on ${file}: $($sig.Status) - $($sig.StatusMessage)"
             }
           }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-windows
           path: |
@@ -226,8 +226,8 @@ jobs:
     needs: [macos, windows]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           pattern: release-*
           path: release-assets
@@ -246,7 +246,7 @@ jobs:
           cd release-assets
           sha256sum * > SHA256SUMS.txt
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: release-assets/*
           generate_release_notes: true
