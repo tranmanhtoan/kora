@@ -407,10 +407,10 @@ void ZaloClient::probeVulkanSupport() {
 
 void ZaloClient::showRendererFallbackNotice(const QString& kind) {
     showNotice(kind == QLatin1String("crash")
-                   ? L("Lần trước Kora gặp sự cố khi vẽ bằng card đồ họa nên đã chuyển về chế độ thường (không dùng GPU).",
-                       "Kora ran into a problem drawing with the graphics card last time, so it switched back to normal mode (no GPU).")
-                   : L("Máy này không dùng được Vulkan nên Kora đã chuyển về chế độ thường (không dùng GPU).",
-                       "Vulkan is not available on this machine, so Kora switched back to normal mode (no GPU)."));
+                   ? L("Lần trước Noza gặp sự cố khi vẽ bằng card đồ họa nên đã chuyển về chế độ thường (không dùng GPU).",
+                       "Noza ran into a problem drawing with the graphics card last time, so it switched back to normal mode (no GPU).")
+                   : L("Máy này không dùng được Vulkan nên Noza đã chuyển về chế độ thường (không dùng GPU).",
+                       "Vulkan is not available on this machine, so Noza switched back to normal mode (no GPU)."));
 }
 
 bool ZaloClient::defaultReactionIsCustom() const {
@@ -637,14 +637,14 @@ void ZaloClient::setStartWithSystem(bool val) {
                 const bool wanted = Platform::AppSettings::value("settings/flatpakAutostartWanted", false).toBool();
                 Platform::AppSettings::setValue("settings/flatpakAutostart", ok && autostart);
                 if (wanted && !(ok && autostart)) {
-                    emit notice(ok ? L("Hệ thống chưa cho phép Kora khởi động cùng máy.", "The system didn't allow Kora to start at login.")
-                                   : L("Máy này chưa hỗ trợ cho Kora khởi động cùng hệ thống.", "Starting Kora at login isn't available on this computer."));
+                    emit notice(ok ? L("Hệ thống chưa cho phép Noza khởi động cùng máy.", "The system didn't allow Noza to start at login.")
+                                   : L("Máy này chưa hỗ trợ cho Noza khởi động cùng hệ thống.", "Starting Noza at login isn't available on this computer."));
                 }
                 emit settingsChanged();
             });
         }
         Platform::AppSettings::setValue("settings/flatpakAutostartWanted", val);
-        m_backgroundPortal->requestAutostart(val, L("Mở Kora khi đăng nhập để nhận tin nhắn", "Open Kora at login to receive messages"));
+        m_backgroundPortal->requestAutostart(val, L("Mở Noza khi đăng nhập để nhận tin nhắn", "Open Noza at login to receive messages"));
         return;
     }
     const QString path = autostartFilePath();
@@ -661,7 +661,7 @@ void ZaloClient::setStartWithSystem(bool val) {
             emit notice(L("Không tạo được mục khởi động cùng hệ thống.", "Couldn't create the autostart entry."));
             return;
         }
-        file.write(QStringLiteral("[Desktop Entry]\nType=Application\nName=Kora\nComment=Zalo cho Linux\n"
+        file.write(QStringLiteral("[Desktop Entry]\nType=Application\nName=Noza\nComment=Zalo cho Linux\n"
                                   "Exec=%1 --autostart\nIcon=" ZALOS_APP_SLUG "\nTerminal=false\nStartupNotify=false\n"
                                   "X-GNOME-Autostart-enabled=true\n").arg(Platform::desktopEntryExecQuote(exe)).toUtf8());
     }

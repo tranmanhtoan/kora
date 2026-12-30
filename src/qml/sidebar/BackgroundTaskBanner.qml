@@ -86,8 +86,8 @@ Rectangle {
         ZText {
             Layout.fillWidth: true
             elide: Text.ElideRight
-            text: I18n.t("Bạn vẫn dùng Kora bình thường được. Bấm để xem chi tiết.",
-                         "You can keep using Kora. Click for details.")
+            text: I18n.t("Bạn vẫn dùng Noza bình thường được. Bấm để xem chi tiết.",
+                         "You can keep using Noza. Click for details.")
             font.pixelSize: Theme.fontCaption
             color: ThemeManager.secondaryTextColor
         }

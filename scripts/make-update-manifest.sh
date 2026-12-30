@@ -8,19 +8,19 @@ elif [[ -d "/usr/local/opt/openssl@3/bin" ]]; then
   export PATH="/usr/local/opt/openssl@3/bin:${PATH}"
 fi
 
-# Helper to create and sign Kora update manifest (Remind or Force Update).
+# Helper to create and sign Noza update manifest (Remind or Force Update).
 # Usage:
 #   Remind update (users can dismiss):
 #     bash scripts/make-update-manifest.sh \
-#       --key ~/keys/kora-update.pem \
+#       --key ~/keys/noza-update.pem \
 #       --sequence 1 \
 #       --version 1.0.1 \
 #       --min-version 1.0.0 \
-#       --page https://github.com/tranmanhtoan/kora-releases/releases/tag/v1.0.1 \
+#       --page https://github.com/tranmanhtoan/noza-releases/releases/tag/v1.0.1 \
 #       --notes-vi "Cập nhật giao diện Coastal Warm và sửa lỗi" \
 #       --notes-en "Coastal Warm UI update and bug fixes" \
-#       --win-exe dist-win/Kora-1.0.1-setup.exe \
-#       --win-url https://github.com/tranmanhtoan/kora-releases/releases/download/v1.0.1/Kora-1.0.1-setup.exe
+#       --win-exe dist-win/Noza-1.0.1-setup.exe \
+#       --win-url https://github.com/tranmanhtoan/noza-releases/releases/download/v1.0.1/Noza-1.0.1-setup.exe
 #
 #   Force update (blocks older versions until updated):
 #     Set --min-version equal to --version (e.g., --version 1.0.1 --min-version 1.0.1)

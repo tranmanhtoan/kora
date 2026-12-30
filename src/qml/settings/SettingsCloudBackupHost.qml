@@ -254,10 +254,10 @@ Item {
             wrapMode: Text.Wrap
             textFormat: Text.PlainText
             text: CloudBackup.kind === "drive"
-                ? I18n.t("Kora vẫn có tên trong tài khoản Google. Muốn gỡ quyền, hãy vào myaccount.google.com/permissions; máy khác dùng cùng tài khoản sẽ phải đăng nhập lại.",
-                         "Kora stays listed in your Google account. To remove its access, go to myaccount.google.com/permissions; other computers on the same account then have to sign in again.")
-                : I18n.t("Microsoft không cho Kora tự gỡ quyền. Muốn gỡ, hãy vào account.live.com/consent/Manage (tài khoản cá nhân) hoặc myapps.microsoft.com (tài khoản cơ quan).",
-                         "Microsoft gives Kora no way to remove its own access. To remove it, go to account.live.com/consent/Manage (personal account) or myapps.microsoft.com (work account).")
+                ? I18n.t("Noza vẫn có tên trong tài khoản Google. Muốn gỡ quyền, hãy vào myaccount.google.com/permissions; máy khác dùng cùng tài khoản sẽ phải đăng nhập lại.",
+                         "Noza stays listed in your Google account. To remove its access, go to myaccount.google.com/permissions; other computers on the same account then have to sign in again.")
+                : I18n.t("Microsoft không cho Noza tự gỡ quyền. Muốn gỡ, hãy vào account.live.com/consent/Manage (tài khoản cá nhân) hoặc myapps.microsoft.com (tài khoản cơ quan).",
+                         "Microsoft gives Noza no way to remove its own access. To remove it, go to account.live.com/consent/Manage (personal account) or myapps.microsoft.com (work account).")
         }
     }
 

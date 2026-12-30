@@ -412,8 +412,8 @@ void ZaloClient::wireServices() {
     m_scheduler->setNameResolver([this](const QString& convId) { return m_conversationModel->conversation(convId).name; });
     connect(m_scheduler, &MessageScheduler::changed, this, &ZaloClient::scheduledMessagesChanged);
     connect(m_scheduler, &MessageScheduler::missed, this, [this](int count) {
-        emit notice(L("%1 tin hẹn giờ đã quá giờ khi Kora chưa chạy nên chưa gửi. Mở \"Tin đã hẹn\" để gửi hoặc sửa.",
-                      "%1 scheduled messages came due while Kora wasn't running and weren't sent. Open \"Scheduled messages\" to send or edit them.")
+        emit notice(L("%1 tin hẹn giờ đã quá giờ khi Noza chưa chạy nên chưa gửi. Mở \"Tin đã hẹn\" để gửi hoặc sửa.",
+                      "%1 scheduled messages came due while Noza wasn't running and weren't sent. Open \"Scheduled messages\" to send or edit them.")
                         .arg(count));
     });
     connect(m_scheduler, &MessageScheduler::sendFailed, this, [this](const QString& error) {
@@ -754,11 +754,11 @@ void ZaloClient::wireMediaAndCalls(ZaloSession* session) {
     connect(m_voiceRecorder, &Media::VoiceRecorder::failed, this, [this](const QString& reason) {
         if (reason == QLatin1String("no_microphone")) emit notice(L("Không tìm thấy micro.", "No microphone found."));
         else if (reason == QLatin1String("no_multimedia"))
-            emit notice(L("Máy này thiếu thành phần ghi âm nên chưa ghi âm được. Hãy cập nhật hoặc cài lại Kora.",
-                          "This computer is missing the recording component, so recording is unavailable. Update or reinstall Kora."));
+            emit notice(L("Máy này thiếu thành phần ghi âm nên chưa ghi âm được. Hãy cập nhật hoặc cài lại Noza.",
+                          "This computer is missing the recording component, so recording is unavailable. Update or reinstall Noza."));
         else if (reason == QLatin1String("no_aac_encoder"))
-            emit notice(L("Máy này chưa lưu được định dạng tin nhắn thoại nên chưa ghi âm được. Hãy cập nhật hoặc cài lại Kora.",
-                          "This computer can't save the voice message format, so recording is unavailable. Update or reinstall Kora."));
+            emit notice(L("Máy này chưa lưu được định dạng tin nhắn thoại nên chưa ghi âm được. Hãy cập nhật hoặc cài lại Noza.",
+                          "This computer can't save the voice message format, so recording is unavailable. Update or reinstall Noza."));
         else {
             emit notice(L("Ghi âm thất bại. Vui lòng thử lại.", "Recording failed. Please try again."));
         }
@@ -2343,7 +2343,7 @@ bool ZaloClient::openDeepLink(const QString& url) {
     const DeepLink link = DeepLink::parse(url);
     if (!link.isValid()) {
         if (DeepLink::isLaunchUrl(url))
-            emit notice(L("Kora chưa mở được loại liên kết Zalo này.", "Kora can't open this kind of Zalo link yet."));
+            emit notice(L("Noza chưa mở được loại liên kết Zalo này.", "Noza can't open this kind of Zalo link yet."));
         return false;
     }
     if (!m_isLoggedIn || !m_apiClient->session() || (m_appLock && m_appLock->locked())) {
@@ -2578,8 +2578,8 @@ bool ZaloClient::isRiskyToOpen(const QString& path) {
 bool ZaloClient::openLocalFile(const QString& path, const QString& title) {
     if (isRiskyToOpen(path)) {
         Fs::FileUtils::openLocalPath(QFileInfo(path).absolutePath());
-        emit notice(L("Tệp này có thể chạy chương trình nên Kora mở thư mục chứa tệp thay vì mở trực tiếp.",
-                      "This file can run programs, so Kora opened its folder instead of the file."));
+        emit notice(L("Tệp này có thể chạy chương trình nên Noza mở thư mục chứa tệp thay vì mở trực tiếp.",
+                      "This file can run programs, so Noza opened its folder instead of the file."));
         return true;
     }
     if (Pdf::PdfOpener::offer(path, title)) return true;

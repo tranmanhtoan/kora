@@ -29,12 +29,20 @@ ZSurface {
     signal closeRequested()
 
     anchors.centerIn: parent
-    color: ThemeManager.elevatedSurfaceColor
+    color: Theme.glassSurface
     gradient: Gradient {
-        GradientStop { position: 0.0; color: ThemeManager.elevatedSurfaceColor }
-        GradientStop { position: 1.0; color: ThemeManager.isDarkMode ? ThemeManager.cardBackgroundColor : ThemeManager.elevatedSurfaceColor }
+        GradientStop {
+            position: 0.0
+            color: Theme.glassEnabled ? Theme.glassSurface : ThemeManager.elevatedSurfaceColor
+        }
+        GradientStop {
+            position: 1.0
+            color: Theme.glassEnabled
+                   ? Theme.glassSurface
+                   : (ThemeManager.isDarkMode ? ThemeManager.cardBackgroundColor : ThemeManager.elevatedSurfaceColor)
+        }
     }
-    border.color: ThemeManager.popupBorderColor
+    border.color: Theme.glassBorder
     radius: Theme.radiusLarge
     property bool animateIn: true
 
@@ -44,8 +52,28 @@ ZSurface {
 
     ParallelAnimation {
         id: enterAnim
-        NumberAnimation { target: card; property: "opacity"; from: 0.0; to: 1.0; duration: Theme.animNormal; easing.type: Easing.OutCubic }
-        NumberAnimation { target: card; property: "scale"; from: 0.97; to: 1.0; duration: Theme.animNormal; easing.type: Easing.OutCubic }
+        NumberAnimation { target: card; property: "opacity"; from: 0.0; to: 1.0; duration: Theme.animFast; easing.type: Easing.OutCubic }
+        NumberAnimation {
+            target: card
+            property: "scale"
+            from: 0.95
+            to: 1.0
+            duration: Theme.animSpring
+            easing.type: Easing.OutBack
+            easing.overshoot: 0.9
+        }
+    }
+
+    Rectangle {
+        visible: Theme.glassEnabled
+        anchors.left: card.left
+        anchors.right: card.right
+        anchors.top: card.top
+        anchors.leftMargin: Theme.dp(18)
+        anchors.rightMargin: Theme.dp(18)
+        height: 1
+        z: 2
+        color: Theme.glassTopHighlight
     }
 
     MouseArea { anchors.fill: card }

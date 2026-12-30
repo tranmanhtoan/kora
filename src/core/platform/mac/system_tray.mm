@@ -5,7 +5,7 @@
 
 #import <AppKit/AppKit.h>
 
-@interface KoraStatusItemTarget : NSObject {
+@interface NozaStatusItemTarget : NSObject {
 @public
     Zalos::Core::Platform::SystemTrayController* controller;
 }
@@ -13,7 +13,7 @@
 - (void)menuItemTriggered:(NSMenuItem*)sender;
 @end
 
-@implementation KoraStatusItemTarget
+@implementation NozaStatusItemTarget
 - (void)statusItemClicked:(id)sender {
     Q_UNUSED(sender);
     if (!controller) return;
@@ -34,7 +34,7 @@ namespace Zalos::Core::Platform {
 namespace {
 
 NSStatusItem* g_statusItem = nil;
-KoraStatusItemTarget* g_target = nil;
+NozaStatusItemTarget* g_target = nil;
 
 NSImage* imageToNSImage(const QImage& img) {
     if (img.isNull()) return nil;
@@ -50,7 +50,7 @@ NSImage* imageToNSImage(const QImage& img) {
     return nsImg;
 }
 
-NSMenu* buildMenu(SystemTrayController* controller, KoraStatusItemTarget* target) {
+NSMenu* buildMenu(SystemTrayController* controller, NozaStatusItemTarget* target) {
     NSMenu* menu = [[NSMenu alloc] initWithTitle:@""];
     const QVariantList items = controller->menuSnapshot();
     for (const QVariant& v : items) {
@@ -88,7 +88,7 @@ void SystemTrayController::seedAvailabilitySync() {
 void SystemTrayController::setupMacTray() {
     @autoreleasepool {
         if (g_statusItem) return;
-        g_target = [[KoraStatusItemTarget alloc] init];
+        g_target = [[NozaStatusItemTarget alloc] init];
         g_target->controller = this;
         g_statusItem = [[NSStatusBar systemStatusBar] statusItemWithLength:NSSquareStatusItemLength];
         if (g_statusItem.button) {

@@ -21,6 +21,7 @@
 #include "ai/ai_assistant.h"
 #include "search/semantic_search.h"
 #include "mcp/mcp_server.h"
+#include "platforms/platform_manager.h"
 #include "platform/diagnostics.h"
 #include "platform/shortcut_map.h"
 #include "platform/storage_manager.h"
@@ -1053,6 +1054,57 @@ struct McpServerSingleton {
 public:
     static Zalos::Core::Mcp::McpServerController* create(QQmlEngine*, QJSEngine*) {
         return existingInstance<Zalos::Core::Mcp::McpServerController>();
+    }
+};
+
+struct MessengerConversationModelForeign {
+    Q_GADGET
+    QML_FOREIGN(Zalos::Core::Platforms::MessengerConversationModel)
+    QML_NAMED_ELEMENT(MessengerConversationModel)
+};
+
+struct MessengerMessageModelForeign {
+    Q_GADGET
+    QML_FOREIGN(Zalos::Core::Platforms::MessengerMessageModel)
+    QML_NAMED_ELEMENT(MessengerMessageModel)
+};
+
+struct IMessengerAdapterForeign {
+    Q_GADGET
+    QML_FOREIGN(Zalos::Core::Platforms::IMessengerAdapter)
+    QML_NAMED_ELEMENT(IMessengerAdapter)
+    QML_UNCREATABLE("Managed by PlatformManager")
+};
+
+struct TelegramAdapterForeign {
+    Q_GADGET
+    QML_FOREIGN(Zalos::Core::Platforms::TelegramAdapter)
+    QML_NAMED_ELEMENT(TelegramAdapter)
+    QML_UNCREATABLE("Managed by PlatformManager")
+};
+
+struct SidecarMessengerAdapterForeign {
+    Q_GADGET
+    QML_FOREIGN(Zalos::Core::Platforms::SidecarMessengerAdapter)
+    QML_NAMED_ELEMENT(SidecarMessengerAdapter)
+    QML_UNCREATABLE("Managed by PlatformManager")
+};
+
+struct TeamsAdapterForeign {
+    Q_GADGET
+    QML_FOREIGN(Zalos::Core::Platforms::TeamsAdapter)
+    QML_NAMED_ELEMENT(TeamsAdapter)
+    QML_UNCREATABLE("Managed by PlatformManager")
+};
+
+struct PlatformManagerSingleton {
+    Q_GADGET
+    QML_FOREIGN(Zalos::Core::Platforms::PlatformManager)
+    QML_NAMED_ELEMENT(PlatformManager)
+    QML_SINGLETON
+public:
+    static Zalos::Core::Platforms::PlatformManager* create(QQmlEngine*, QJSEngine*) {
+        return existingInstance<Zalos::Core::Platforms::PlatformManager>();
     }
 };
 

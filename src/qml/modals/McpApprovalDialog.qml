@@ -19,13 +19,30 @@ Item {
     }
 
     Rectangle {
+        id: approvalCard
         width: Math.min(parent.width - Theme.dp(32), Theme.dp(460))
         implicitHeight: col.implicitHeight + Theme.dp(36)
         anchors.centerIn: parent
         radius: Theme.radiusLarge
-        color: ThemeManager.cardBackgroundColor
+        color: Theme.glassSurface
         border.width: 1
-        border.color: ThemeManager.borderColor
+        border.color: Theme.glassBorder
+        scale: McpServer.hasPendingApproval ? 1.0 : 0.95
+        Behavior on scale {
+            enabled: !Theme.reducedMotion
+            SpringAnimation { spring: 4.8; damping: 0.38; epsilon: 0.002 }
+        }
+
+        Rectangle {
+            visible: Theme.glassEnabled
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.leftMargin: Theme.dp(18)
+            anchors.rightMargin: Theme.dp(18)
+            height: 1
+            color: Theme.glassTopHighlight
+        }
 
         ColumnLayout {
             id: col
@@ -58,8 +75,8 @@ Item {
             ZText {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                text: I18n.t("Một AI Agent bên ngoài vừa yêu cầu gửi tin nhắn qua Kora. Kiểm tra nội dung trước khi cho phép:",
-                             "An external AI agent requested to send a message via Kora. Review before approving:")
+                text: I18n.t("Một AI Agent bên ngoài vừa yêu cầu gửi tin nhắn qua Noza. Kiểm tra nội dung trước khi cho phép:",
+                             "An external AI agent requested to send a message via Noza. Review before approving:")
                 font.pixelSize: Theme.fontSmall
                 color: ThemeManager.secondaryTextColor
             }

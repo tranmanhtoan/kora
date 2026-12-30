@@ -4,8 +4,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD_DIR="${ROOT}/build-mac"
 DIST_DIR="${ROOT}/dist"
-APP_NAME="Kora"
-APP_VERSION="$(sed -n 's/^project(kora VERSION \([0-9.]*\).*/\1/p' "${ROOT}/CMakeLists.txt" | head -n 1)"
+APP_NAME="Noza"
+APP_VERSION="$(sed -n 's/^project(noza VERSION \([0-9.]*\).*/\1/p' "${ROOT}/CMakeLists.txt" | head -n 1)"
 APP_VERSION="${APP_VERSION:-1.0.1}"
 APP_BUNDLE="${DIST_DIR}/${APP_NAME}.app"
 DMG_PATH="${DIST_DIR}/${APP_NAME}-${APP_VERSION}-macos-arm64.dmg"
@@ -33,14 +33,53 @@ cmake --build "${BUILD_DIR}" -j"$(sysctl -n hw.ncpu)"
 
 rm -rf "${APP_BUNDLE}" "${DMG_PATH}"
 mkdir -p "${APP_BUNDLE}/Contents/MacOS" \
+         "${APP_BUNDLE}/Contents/Frameworks" \
+         "${APP_BUNDLE}/Contents/Helpers" \
          "${APP_BUNDLE}/Contents/Resources/fonts" \
-         "${APP_BUNDLE}/Contents/Resources/ocr"
+         "${APP_BUNDLE}/Contents/Resources/ocr" \
+         "${APP_BUNDLE}/Contents/Resources/bridges"
 
-cp "${BUILD_DIR}/kora" "${APP_BUNDLE}/Contents/MacOS/${APP_NAME}"
+cp "${BUILD_DIR}/noza" "${APP_BUNDLE}/Contents/MacOS/${APP_NAME}"
 strip -x "${APP_BUNDLE}/Contents/MacOS/${APP_NAME}" || true
-cp "${ROOT}/assets/icons/kora.icns" "${APP_BUNDLE}/Contents/Resources/kora.icns"
+cp "${ROOT}/assets/icons/noza.icns" "${APP_BUNDLE}/Contents/Resources/noza.icns"
 cp "${ROOT}/assets/fonts/"* "${APP_BUNDLE}/Contents/Resources/fonts/" || true
 cp "${ROOT}/assets/ocr/"* "${APP_BUNDLE}/Contents/Resources/ocr/" || true
+
+# Bundle Telegram TDLib (libtdjson.dylib + its Homebrew OpenSSL deps) if installed
+TDLIB_DYLIB="$(brew --prefix tdlib 2>/dev/null || true)/lib/libtdjson.dylib"
+if [[ -f "${TDLIB_DYLIB}" ]]; then
+  cp -L "${TDLIB_DYLIB}" "${APP_BUNDLE}/Contents/Frameworks/libtdjson.dylib"
+  chmod 755 "${APP_BUNDLE}/Contents/Frameworks/libtdjson.dylib"
+  for dep in $(otool -L "${APP_BUNDLE}/Contents/Frameworks/libtdjson.dylib" | tail -n +2 | awk '{print $1}' | grep -E '^/(opt/homebrew|usr/local)/' || true); do
+    dep_base="$(basename "${dep}")"
+    if [[ "${dep_base}" != "libtdjson."* && -f "${dep}" && ! -f "${APP_BUNDLE}/Contents/Frameworks/${dep_base}" ]]; then
+      cp -L "${dep}" "${APP_BUNDLE}/Contents/Frameworks/${dep_base}"
+      chmod 755 "${APP_BUNDLE}/Contents/Frameworks/${dep_base}"
+    fi
+  done
+fi
+
+# Build & bundle WhatsApp Go whatsmeow sidecar (noza-whatsapp-bridge)
+if [[ -f "${ROOT}/bridges/whatsapp/main.go" ]]; then
+  if command -v go >/dev/null 2>&1; then
+    (cd "${ROOT}/bridges/whatsapp" && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o noza-whatsapp-bridge .)
+  fi
+  if [[ -x "${ROOT}/bridges/whatsapp/noza-whatsapp-bridge" ]]; then
+    cp "${ROOT}/bridges/whatsapp/noza-whatsapp-bridge" "${APP_BUNDLE}/Contents/Helpers/noza-whatsapp-bridge"
+    chmod 755 "${APP_BUNDLE}/Contents/Helpers/noza-whatsapp-bridge"
+  fi
+fi
+
+# Bundle LINE sidecar (noza-line-bridge + @evex-dev/linejs runtime)
+if [[ -f "${ROOT}/bridges/line/bridge.mjs" && -x "${ROOT}/bridges/line/noza-line-bridge" ]]; then
+  cp "${ROOT}/bridges/line/noza-line-bridge" "${APP_BUNDLE}/Contents/Helpers/noza-line-bridge"
+  chmod 755 "${APP_BUNDLE}/Contents/Helpers/noza-line-bridge"
+  mkdir -p "${APP_BUNDLE}/Contents/Resources/bridges/line"
+  cp "${ROOT}/bridges/line/bridge.mjs" "${ROOT}/bridges/line/package.json" "${APP_BUNDLE}/Contents/Resources/bridges/line/"
+  if [[ -d "${ROOT}/bridges/line/node_modules" ]]; then
+    cp -R "${ROOT}/bridges/line/node_modules" "${APP_BUNDLE}/Contents/Resources/bridges/line/"
+  fi
+fi
 
 cat > "${APP_BUNDLE}/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -52,9 +91,9 @@ cat > "${APP_BUNDLE}/Contents/Info.plist" <<EOF
   <key>CFBundleExecutable</key>
   <string>${APP_NAME}</string>
   <key>CFBundleIconFile</key>
-  <string>kora</string>
+  <string>noza</string>
   <key>CFBundleIdentifier</key>
-  <string>dev.trantoan.kora</string>
+  <string>dev.trantoan.noza</string>
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundleName</key>
@@ -78,7 +117,7 @@ cat > "${APP_BUNDLE}/Contents/Info.plist" <<EOF
 EOF
 
 # Bundle Qt frameworks & Homebrew dylibs for self-contained distribution
-if [[ "${KORA_SKIP_MACDEPLOYQT:-0}" != "1" ]] && command -v "${QT_PREFIX}/bin/macdeployqt" >/dev/null 2>&1; then
+if [[ "${NOZA_SKIP_MACDEPLOYQT:-0}" != "1" ]] && command -v "${QT_PREFIX}/bin/macdeployqt" >/dev/null 2>&1; then
   "${QT_PREFIX}/bin/macdeployqt" "${APP_BUNDLE}" -always-overwrite || true
   # Copy QML-only Qt frameworks not directly linked by the executable (preserve framework symlinks with cp -R)
   for extra_fw in QtQuickLayouts.framework QtQuickShapes.framework QtQuickEffects.framework; do
@@ -182,14 +221,17 @@ Qml2Imports = ../Resources/qml
 QTC
 fi
 
-# Always re-sign all QML dylibs + bundle AFTER strip, macdeployqt, and install_name_tool (required on Apple Silicon)
-SIGN_IDENTITY="${KORA_CODESIGN_IDENTITY:--}"
+# Always re-sign all QML dylibs, helper binaries + bundle AFTER strip, macdeployqt, and install_name_tool (required on Apple Silicon)
+SIGN_IDENTITY="${NOZA_CODESIGN_IDENTITY:--}"
 find "${APP_BUNDLE}/Contents/Resources" -name "*.dylib" -exec codesign --force --sign "${SIGN_IDENTITY}" {} + 2>/dev/null || true
+if [[ -x "${APP_BUNDLE}/Contents/Helpers/noza-whatsapp-bridge" ]]; then
+  codesign --force --sign "${SIGN_IDENTITY}" "${APP_BUNDLE}/Contents/Helpers/noza-whatsapp-bridge"
+fi
 codesign --force --deep --sign "${SIGN_IDENTITY}" "${APP_BUNDLE}"
 
 # Create drag-and-drop .dmg installer unless skipped
-if [[ "${KORA_SKIP_DMG:-0}" != "1" ]] && command -v hdiutil >/dev/null 2>&1; then
-  DMG_STAGE="$(mktemp -d /tmp/kora-dmg.XXXXXX)"
+if [[ "${NOZA_SKIP_DMG:-0}" != "1" ]] && command -v hdiutil >/dev/null 2>&1; then
+  DMG_STAGE="$(mktemp -d /tmp/noza-dmg.XXXXXX)"
   cp -R "${APP_BUNDLE}" "${DMG_STAGE}/"
   ln -s /Applications "${DMG_STAGE}/Applications"
   hdiutil create -volname "${APP_NAME}" \

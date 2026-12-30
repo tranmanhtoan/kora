@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kora — Nhắn tin desktop bản địa, nhẹ và ưu tiên cục bộ</title>
-<meta name="description" content="Kora là ứng dụng nhắn tin desktop bản địa viết bằng C++20 và Qt 6 cho macOS và Windows. Không Electron. Sẵn Command Palette, Tìm kiếm lai cục bộ và Local MCP Server.">
+<title>Noza — Nhắn tin desktop bản địa, nhẹ và ưu tiên cục bộ</title>
+<meta name="description" content="Noza là ứng dụng nhắn tin desktop bản địa viết bằng C++20 và Qt 6 cho macOS và Windows. Không Electron. Sẵn Command Palette, Tìm kiếm lai cục bộ, Local MCP Server và Đa nền tảng.">
 <meta name="theme-color" content="#0f2128">
 <link rel="icon" href="kora.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,7 +18,7 @@
   <header class="hero" id="top">
     <div class="eyebrow">
       <img src="kora.svg" width="28" height="28" alt="">
-      <span>Kora 1.0 · C++20 &amp; Qt 6 · MIT</span>
+      <span>Noza 1.1 · C++20 &amp; Qt 6 · MIT</span>
     </div>
     <h1>Nhắn tin desktop bản địa,<br>nhẹ và có chiều sâu.</h1>
     <p class="lead">
@@ -26,8 +26,8 @@
       Không Electron, không web view. Đủ gọn cho hằng ngày, sẵn Command Palette, Tìm kiếm ngữ nghĩa cục bộ và Local MCP khi bạn cần.
     </p>
     <div class="act">
-      <a class="button" href="https://github.com/tranmanhtoan/kora/releases">Tải về cho macOS &amp; Windows</a>
-      <a class="plain" href="https://github.com/tranmanhtoan/kora">Xem mã nguồn trên GitHub</a>
+      <a class="button" href="https://github.com/tranmanhtoan/noza/releases">Tải về cho macOS &amp; Windows</a>
+      <a class="plain" href="https://github.com/tranmanhtoan/noza">Xem mã nguồn trên GitHub</a>
     </div>
 
     <div class="showcase" aria-label="Ảnh chụp thật từ giao diện Kora">
@@ -68,7 +68,7 @@
       </article>
       <article>
         <h3>Local MCP Server (Human-in-the-Loop)</h3>
-        <p>Kết nối Claude Desktop, Cursor, Antigravity qua <code>127.0.0.1</code> (Bearer Token trong Keychain) hoặc <code>kora --mcp</code>. Luôn hỏi duyệt trước khi gửi tin.</p>
+        <p>Kết nối Claude Desktop, Cursor, Antigravity qua <code>127.0.0.1</code> (Bearer Token trong Keychain) hoặc <code>noza --mcp</code>. Luôn hỏi duyệt trước khi gửi tin.</p>
       </article>
       <article>
         <h3>Sao lưu mã hóa đầu cuối</h3>
@@ -86,16 +86,16 @@
     <div class="install-grid">
       <div class="card">
         <h3>macOS (Apple Silicon)</h3>
-        <p>Tải <code>Kora-*-macos-arm64.dmg</code> từ GitHub Releases và kéo <strong>Kora.app</strong> vào Applications, hoặc tự build:</p>
-        <pre><code>git clone https://github.com/tranmanhtoan/kora.git
-cd kora
+        <p>Tải <code>Noza-*-macos-arm64.dmg</code> từ GitHub Releases và kéo <strong>Noza.app</strong> vào Applications, hoặc tự build:</p>
+        <pre><code>git clone https://github.com/tranmanhtoan/noza.git
+cd noza
 bash scripts/build-mac.sh</code></pre>
       </div>
       <div class="card">
         <h3>Windows (x86_64)</h3>
         <p>Tải <code>*-setup.exe</code> hoặc bản portable <code>*.zip</code> từ Releases / CI Artifacts, hoặc build bằng MSYS2 UCRT64:</p>
-        <pre><code>git clone https://github.com/tranmanhtoan/kora.git
-cd kora
+        <pre><code>git clone https://github.com/tranmanhtoan/noza.git
+cd noza
 pwsh scripts/build-win.ps1</code></pre>
       </div>
     </div>
@@ -103,21 +103,21 @@ pwsh scripts/build-win.ps1</code></pre>
 </main>
 
 <footer>
-  <span>Kora · Phát hành theo giấy phép MIT · Kế thừa từ Nola &amp; Zalos.</span>
+  <span>Noza · Phát hành theo giấy phép MIT · Kế thừa từ Nola &amp; Zalos.</span>
   <nav>
-    <a href="https://github.com/tranmanhtoan/kora">GitHub</a>
-    <a href="https://github.com/tranmanhtoan/kora/blob/main/PRIVACY.md">Privacy</a>
-    <a href="https://github.com/tranmanhtoan/kora/blob/main/SECURITY.md">Security</a>
-    <a href="https://github.com/tranmanhtoan/kora/blob/main/README.md">English</a>
+    <a href="https://github.com/tranmanhtoan/noza">GitHub</a>
+    <a href="https://github.com/tranmanhtoan/noza/blob/main/PRIVACY.md">Privacy</a>
+    <a href="https://github.com/tranmanhtoan/noza/blob/main/SECURITY.md">Security</a>
+    <a href="https://github.com/tranmanhtoan/noza/blob/main/README.md">English</a>
   </nav>
 </footer>
 
 <nav class="dock" aria-label="Điều hướng nhanh">
-  <a class="brand" href="#top"><img src="kora.svg" width="24" height="24" alt=""><span>Kora</span></a>
+  <a class="brand" href="#top"><img src="kora.svg" width="24" height="24" alt=""><span>Noza</span></a>
   <a class="wide" href="#features">Tính năng</a>
   <a class="wide" href="#install">Cài đặt</a>
-  <a class="wide" href="https://github.com/tranmanhtoan/kora">GitHub</a>
-  <a class="button" href="https://github.com/tranmanhtoan/kora/releases">Tải về</a>
+  <a class="wide" href="https://github.com/tranmanhtoan/noza">GitHub</a>
+  <a class="button" href="https://github.com/tranmanhtoan/noza/releases">Tải về</a>
 </nav>
 
 <script>

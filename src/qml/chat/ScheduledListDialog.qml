@@ -35,8 +35,8 @@ ZDialog {
     ZText {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
-        text: I18n.t("Tin hẹn giờ được gửi từ máy này, nên Kora cần đang mở và đăng nhập vào lúc đó.",
-                     "Scheduled messages are sent from this computer, so Kora must be running and signed in at that time.")
+        text: I18n.t("Tin hẹn giờ được gửi từ máy này, nên Noza cần đang mở và đăng nhập vào lúc đó.",
+                     "Scheduled messages are sent from this computer, so Noza must be running and signed in at that time.")
         font.pixelSize: Theme.fontSmall
         color: ThemeManager.secondaryTextColor
     }

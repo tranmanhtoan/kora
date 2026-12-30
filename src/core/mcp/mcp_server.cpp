@@ -22,8 +22,8 @@ namespace Zalos::Core::Mcp {
 
 namespace {
 
-constexpr const char* kSecretName = "kora_mcp_bearer_token";
-constexpr const char* kSecretLabel = "Kora Local MCP Bearer Token";
+constexpr const char* kSecretName = "noza_mcp_bearer_token";
+constexpr const char* kSecretLabel = "Noza Local MCP Bearer Token";
 constexpr int kTokenRawBytes = 32;
 
 QString generateRandomHexToken() {
@@ -170,12 +170,12 @@ void McpServerController::setSendHandler(std::function<bool(const QString&, cons
 
 QString McpServerController::clientConfigJson() const {
     const QString exe = QCoreApplication::applicationFilePath();
-    QJsonObject koraEntry;
-    koraEntry[QStringLiteral("command")] = exe;
-    koraEntry[QStringLiteral("args")] = QJsonArray{QStringLiteral("--mcp")};
+    QJsonObject nozaEntry;
+    nozaEntry[QStringLiteral("command")] = exe;
+    nozaEntry[QStringLiteral("args")] = QJsonArray{QStringLiteral("--mcp")};
 
     QJsonObject servers;
-    servers[QStringLiteral("kora")] = koraEntry;
+    servers[QStringLiteral("noza")] = nozaEntry;
 
     QJsonObject root;
     root[QStringLiteral("mcpServers")] = servers;
@@ -300,7 +300,7 @@ void McpServerController::handleRpc(QTcpSocket* socket, const QJsonObject& req) 
 
     if (method == QLatin1String("initialize")) {
         QJsonObject serverInfo;
-        serverInfo[QStringLiteral("name")] = QStringLiteral("kora-local-mcp");
+        serverInfo[QStringLiteral("name")] = QStringLiteral("noza-local-mcp");
         serverInfo[QStringLiteral("version")] = QStringLiteral("1.0.0");
 
         QJsonObject toolsCap;
@@ -337,7 +337,7 @@ void McpServerController::handleRpc(QTcpSocket* socket, const QJsonObject& req) 
         QJsonArray tools;
         tools.append(makeTool(
             QStringLiteral("list_conversations"),
-            QStringLiteral("List recent conversations from Kora's local store (read-only)."),
+            QStringLiteral("List recent conversations from Noza's local store (read-only)."),
             QJsonObject{
                 {QStringLiteral("limit"), QJsonObject{{QStringLiteral("type"), QStringLiteral("integer")}}},
                 {QStringLiteral("unread_only"), QJsonObject{{QStringLiteral("type"), QStringLiteral("boolean")}}}
@@ -363,7 +363,7 @@ void McpServerController::handleRpc(QTcpSocket* socket, const QJsonObject& req) 
             QJsonArray{QStringLiteral("query")}));
         tools.append(makeTool(
             QStringLiteral("create_draft"),
-            QStringLiteral("Insert a draft reply into Kora's composer for the user to review and send."),
+            QStringLiteral("Insert a draft reply into Noza's composer for the user to review and send."),
             QJsonObject{
                 {QStringLiteral("conversation_id"), QJsonObject{{QStringLiteral("type"), QStringLiteral("string")}}},
                 {QStringLiteral("text"), QJsonObject{{QStringLiteral("type"), QStringLiteral("string")}}}
@@ -371,7 +371,7 @@ void McpServerController::handleRpc(QTcpSocket* socket, const QJsonObject& req) 
             QJsonArray{QStringLiteral("conversation_id"), QStringLiteral("text")}));
         tools.append(makeTool(
             QStringLiteral("send_message"),
-            QStringLiteral("Request to send a message. ALWAYS prompts the user in Kora for explicit Human-in-the-Loop approval before sending."),
+            QStringLiteral("Request to send a message. ALWAYS prompts the user in Noza for explicit Human-in-the-Loop approval before sending."),
             QJsonObject{
                 {QStringLiteral("conversation_id"), QJsonObject{{QStringLiteral("type"), QStringLiteral("string")}}},
                 {QStringLiteral("text"), QJsonObject{{QStringLiteral("type"), QStringLiteral("string")}}},

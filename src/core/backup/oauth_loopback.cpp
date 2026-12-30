@@ -186,13 +186,13 @@ void OAuthLoopback::read(QTcpSocket* socket) {
     const QString error = value("error");
     m_code.code = value("code");
     if (!error.isEmpty() || m_code.code.isEmpty()) {
-        respond(socket, "200 OK", "Chưa đăng nhập. Bạn có thể đóng trang này và quay lại Kora.",
-                "Not signed in. You can close this page and return to Kora.");
+        respond(socket, "200 OK", "Chưa đăng nhập. Bạn có thể đóng trang này và quay lại Noza.",
+                "Not signed in. You can close this page and return to Noza.");
         finish(error == QLatin1String("access_denied") ? Outcome::Denied : Outcome::Failed);
         return;
     }
-    respond(socket, "200 OK", "Đã đăng nhập. Bạn có thể đóng trang này và quay lại Kora.",
-            "Signed in. You can close this page and return to Kora.");
+    respond(socket, "200 OK", "Đã đăng nhập. Bạn có thể đóng trang này và quay lại Noza.",
+            "Signed in. You can close this page and return to Noza.");
     finish(Outcome::Code);
 }
 

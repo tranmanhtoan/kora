@@ -85,7 +85,7 @@ Rectangle {
 
                     ZText {
                         Layout.fillWidth: true
-                        text: I18n.t("Kora AI", "Kora AI")
+                        text: I18n.t("Noza AI", "Noza AI")
                         elide: Text.ElideRight
                         font.pixelSize: Theme.fontSubtitle
                         font.weight: Font.DemiBold
@@ -553,7 +553,7 @@ Rectangle {
                             Layout.fillWidth: true
                             font.pixelSize: Theme.fontSmall
                             color: ThemeManager.accentColor
-                            text: I18n.t("Đã chép cấu hình MCP (kora --mcp) vào bộ nhớ tạm!", "Copied MCP config (kora --mcp) to clipboard!")
+                            text: I18n.t("Đã chép cấu hình MCP (noza --mcp) vào bộ nhớ tạm!", "Copied MCP config (noza --mcp) to clipboard!")
                         }
                     }
                 }

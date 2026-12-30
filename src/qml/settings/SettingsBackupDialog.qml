@@ -312,7 +312,7 @@ ZDialog {
                         TargetOption {
                             objectName: "backupTargetZalos"
                             iconName: "archive"
-                            label: "Kora"
+                            label: "Noza"
                             hint: I18n.t("Đầy đủ nhất, tệp .zbak không mã hóa nên hãy giữ cẩn thận",
                                          "The most complete, the .zbak file is not encrypted so keep it safe")
                             selected: !root.toPc
@@ -345,7 +345,7 @@ ZDialog {
                         SummaryLine {
                             objectName: "backupSummaryTarget"
                             name: I18n.t("Mở bằng", "Opens in")
-                            value: root.toPc ? "Zalo PC (.zl.zip)" : "Kora (.zbak)"
+                            value: root.toPc ? "Zalo PC (.zl.zip)" : "Noza (.zbak)"
                         }
                         SummaryLine {
                             name: I18n.t("Dung lượng", "Size")
@@ -433,8 +433,8 @@ ZDialog {
     ZFilePicker {
         id: exportBackupPicker
         fileMode: ZFilePicker.SaveFile
-        title: I18n.t("Lưu tệp sao lưu Kora", "Save Kora backup")
-        nameFilters: [I18n.t("Tệp sao lưu Kora (*.zbak)", "Kora backups (*.zbak)")]
+        title: I18n.t("Lưu tệp sao lưu Noza", "Save Noza backup")
+        nameFilters: [I18n.t("Tệp sao lưu Noza (*.zbak)", "Noza backups (*.zbak)")]
         currentFile: ZaloClient.downloadFileUrl("nola-backup.zbak")
         onAccepted: {
             root.beginTransfer();

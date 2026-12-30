@@ -68,7 +68,7 @@ QString readTail(const QString& path) {
 
 QString systemReport() {
     QStringList lines{
-        QStringLiteral("Kora: ") + QStringLiteral(ZALOS_APP_VERSION),
+        QStringLiteral("Noza: ") + QStringLiteral(ZALOS_APP_VERSION),
         QStringLiteral("Qt: ") + QString::fromLatin1(qVersion()),
         QStringLiteral("System: ") + QSysInfo::prettyProductName(),
         QStringLiteral("Kernel: ") + QSysInfo::kernelType() + QLatin1Char(' ') + QSysInfo::kernelVersion(),

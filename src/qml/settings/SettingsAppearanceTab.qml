@@ -385,6 +385,21 @@ ColumnLayout {
                             onToggled: function(value: bool): void { ThemeManager.reducedMotion = value; }
                         }
                     }
+
+                    ColumnLayout {
+                        spacing: Theme.dp(6)
+                        ZText {
+                            text: I18n.t("Hiệu ứng kính mờ", "Glass effects")
+                            font.pixelSize: Theme.fontSmall
+                            font.weight: Font.Medium
+                            color: ThemeManager.secondaryTextColor
+                        }
+                        ZSwitch {
+                            checked: ThemeManager.glassEffects
+                            enabled: !ThemeManager.reducedMotion
+                            onToggled: function(value: bool): void { ThemeManager.glassEffects = value; }
+                        }
+                    }
                 }
             }
         }

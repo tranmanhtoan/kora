@@ -1,4 +1,4 @@
-name: Kora Release
+name: Noza Release
 
 on:
   push:
@@ -20,12 +20,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install dependencies
         run: brew install qt openssl@3 ninja cmake pkg-config zstd libsodium xz jpeg-turbo
-      - name: Build Kora.app and DMG
+      - name: Install LINE bridge dependencies
+        run: npm ci --prefix bridges/line || true
+      - name: Build Noza.app and DMG
         run: bash scripts/build-mac.sh
       - uses: actions/upload-artifact@v4
         with:
           name: release-macos
-          path: dist/Kora-*-macos-arm64.dmg
+          path: dist/Noza-*-macos-arm64.dmg
 
   windows:
     name: Release Windows (x86_64)
@@ -102,7 +104,7 @@ jobs:
             --version "$VERSION" \
             --installer-file "$SETUP_EXE" \
             --out dist-winget \
-            --zip-out "release-assets/Kora-${VERSION}-winget-manifests.zip"
+            --zip-out "release-assets/Noza-${VERSION}-winget-manifests.zip"
       - name: Generate SHA256SUMS
         run: |
           cd release-assets
@@ -133,6 +135,6 @@ jobs:
         if: steps.auth.outputs.enabled == 'true'
         uses: vedantmgoyal9/winget-releaser@main
         with:
-          identifier: TranManhToan.Kora
+          identifier: TranManhToan.Noza
           installers-regex: '-setup\.exe$'
           token: ${{ secrets.WINGET_TOKEN }}

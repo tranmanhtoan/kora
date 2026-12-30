@@ -40,6 +40,62 @@ Item {
         const actions = [
             {
                 kind: "action",
+                actionId: "switch_zalo",
+                title: I18n.t("Chuyển sang Zalo", "Switch to Zalo Workspace"),
+                subtitle: PlatformManager.activePlatform === "zalo"
+                          ? I18n.t("Đang hoạt động", "Currently active")
+                          : I18n.t("Mở không gian làm việc Zalo", "Open Zalo workspace"),
+                badge: "ZALO"
+            },
+            {
+                kind: "action",
+                actionId: "switch_telegram",
+                title: I18n.t("Chuyển sang Telegram", "Switch to Telegram Workspace"),
+                subtitle: PlatformManager.telegram.connected
+                          ? I18n.t("Đã kết nối · TDLib", "Connected · TDLib")
+                          : I18n.t("Mở / kết nối Telegram", "Open / connect Telegram"),
+                badge: "TG"
+            },
+            {
+                kind: "action",
+                actionId: "switch_whatsapp",
+                title: I18n.t("Chuyển sang WhatsApp", "Switch to WhatsApp Workspace"),
+                subtitle: PlatformManager.whatsapp.connected
+                          ? I18n.t("Đã kết nối · whatsmeow", "Connected · whatsmeow")
+                          : I18n.t("Mở / kết nối WhatsApp", "Open / connect WhatsApp"),
+                badge: "WA"
+            },
+            {
+                kind: "action",
+                actionId: "switch_line",
+                title: I18n.t("Chuyển sang LINE", "Switch to LINE Workspace"),
+                subtitle: PlatformManager.line.connected
+                          ? I18n.t("Đã kết nối · LINE Bridge", "Connected · LINE Bridge")
+                          : I18n.t("Mở / kết nối LINE", "Open / connect LINE"),
+                badge: "LINE"
+            },
+            {
+                kind: "action",
+                actionId: "switch_teams",
+                title: I18n.t("Chuyển sang Microsoft Teams", "Switch to Microsoft Teams Workspace"),
+                subtitle: PlatformManager.teams.webMode
+                          ? (PlatformManager.teams.webActive
+                             ? I18n.t("Đang hoạt động · Teams Web v2", "Active · Teams Web v2")
+                             : I18n.t("Mở MS Teams Web (không cần Azure)", "Open MS Teams Web (no Azure needed)"))
+                          : (PlatformManager.teams.connected
+                             ? I18n.t("Đã kết nối · Microsoft Graph", "Connected · Microsoft Graph")
+                             : I18n.t("Mở / kết nối Microsoft Teams", "Open / connect Microsoft Teams")),
+                badge: "TEAMS"
+            },
+            {
+                kind: "action",
+                actionId: "open_connections",
+                title: I18n.t("Cài đặt Kết nối (Telegram · WhatsApp · LINE)", "Connection Settings (Telegram · WhatsApp · LINE)"),
+                subtitle: I18n.t("Quản lý nền tảng chat và cầu nối sidecar", "Manage messaging platforms and sidecar bridges"),
+                badge: "PLATFORMS"
+            },
+            {
+                kind: "action",
                 actionId: "toggle_theme",
                 title: I18n.t("Chuyển giao diện Sáng / Tối", "Toggle Light / Dark Theme"),
                 subtitle: ThemeManager.isDarkMode ? I18n.t("Hiện tại: Tối", "Currently: Dark")
@@ -48,8 +104,16 @@ Item {
             },
             {
                 kind: "action",
+                actionId: "toggle_glass",
+                title: I18n.t("Bật / Tắt hiệu ứng kính mờ (Glassmorphism)", "Toggle Glassmorphism Effects"),
+                subtitle: ThemeManager.glassEffects ? I18n.t("Đang bật", "Enabled")
+                                                    : I18n.t("Đang tắt", "Disabled"),
+                badge: "UI"
+            },
+            {
+                kind: "action",
                 actionId: "toggle_popups",
-                title: I18n.t("Bật / Tắt Pop-up nổi Kora", "Toggle Kora Floating Pop-ups"),
+                title: I18n.t("Bật / Tắt Pop-up nổi Noza", "Toggle Noza Floating Pop-ups"),
                 subtitle: PopupNotifications.enabled ? I18n.t("Đang bật", "Enabled")
                                                      : I18n.t("Đang tắt", "Disabled"),
                 badge: "POPUP"
@@ -97,7 +161,7 @@ Item {
             {
                 kind: "action",
                 actionId: "open_settings",
-                title: I18n.t("Mở Cài đặt Kora", "Open Kora Settings"),
+                title: I18n.t("Mở Cài đặt Noza", "Open Noza Settings"),
                 subtitle: I18n.t("Phím tắt Cmd/Ctrl+,", "Shortcut Cmd/Ctrl+,"),
                 badge: "SETTINGS"
             }
@@ -177,13 +241,39 @@ Item {
         if (!item) return;
         dismiss();
         if (item.kind === "conversation" || item.kind === "message") {
+            if (!PlatformManager.isZaloActive) PlatformManager.setActivePlatform("zalo");
             ZaloClient.selectConversation(item.convId, item.convName || "", item.avatar || "");
             return;
         }
         if (item.kind === "action") {
             switch (item.actionId) {
+            case "switch_zalo":
+                PlatformManager.setActivePlatform("zalo");
+                break;
+            case "switch_telegram":
+                if (!PlatformManager.telegram.enabled) PlatformManager.telegram.enabled = true;
+                PlatformManager.setActivePlatform("telegram");
+                break;
+            case "switch_whatsapp":
+                if (!PlatformManager.whatsapp.enabled) PlatformManager.whatsapp.enabled = true;
+                PlatformManager.setActivePlatform("whatsapp");
+                break;
+            case "switch_line":
+                if (!PlatformManager.line.enabled) PlatformManager.line.enabled = true;
+                PlatformManager.setActivePlatform("line");
+                break;
+            case "switch_teams":
+                if (!PlatformManager.teams.enabled) PlatformManager.teams.enabled = true;
+                PlatformManager.setActivePlatform("teams");
+                break;
+            case "open_connections":
+                ZaloClient.openSettings("connections");
+                break;
             case "toggle_theme":
                 ThemeManager.toggleTheme();
+                break;
+            case "toggle_glass":
+                ThemeManager.glassEffects = !ThemeManager.glassEffects;
                 break;
             case "toggle_popups":
                 PopupNotifications.setEnabled(!PopupNotifications.enabled);
@@ -231,17 +321,36 @@ Item {
         anchors.top: parent.top
         anchors.topMargin: Math.min(Theme.dp(84), parent.height * 0.12)
         radius: Theme.radiusLarge
-        color: ThemeManager.elevatedSurfaceColor
+        color: Theme.glassSurface
         border.width: 1
-        border.color: ThemeManager.popupBorderColor
+        border.color: Theme.glassBorder
         clip: true
         opacity: paletteRoot.open ? 1.0 : 0.0
-        scale: paletteRoot.open ? 1.0 : 0.96
-        property real shiftY: paletteRoot.open ? 0 : -Theme.dp(10)
+        scale: paletteRoot.open ? 1.0 : 0.94
+        property real shiftY: paletteRoot.open ? 0 : -Theme.dp(14)
         transform: Translate { y: card.shiftY }
-        Behavior on opacity { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
-        Behavior on shiftY { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
+        Behavior on scale {
+            enabled: !Theme.reducedMotion
+            SpringAnimation { spring: 4.8; damping: 0.36; epsilon: 0.002 }
+        }
+        Behavior on shiftY {
+            enabled: !Theme.reducedMotion
+            SpringAnimation { spring: 4.8; damping: 0.36; epsilon: 0.25 }
+        }
+
+        // Top specular glass highlight
+        Rectangle {
+            visible: Theme.glassEnabled
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.leftMargin: Theme.dp(18)
+            anchors.rightMargin: Theme.dp(18)
+            height: 1
+            z: 2
+            color: Theme.glassTopHighlight
+        }
 
         ColumnLayout {
             anchors.fill: parent
@@ -448,7 +557,7 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: Theme.dp(34)
-                color: ThemeManager.surfaceColor
+                color: Theme.glassSurfaceFooter
 
                 RowLayout {
                     anchors.fill: parent

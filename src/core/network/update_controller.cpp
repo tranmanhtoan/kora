@@ -217,14 +217,14 @@ QString UpdateController::updateStatus() const {
     if (!updatesEnabled())
         return L("Bản này không tự kiểm tra bản cập nhật.", "This version doesn't check for updates.");
     if (Platform::Policy::value(Platform::PolicyKey::kUpdatesDisabled).toBool())
-        return L("Tổ chức của bạn đã tắt cập nhật Kora.", "Your organisation has turned off Kora updates.");
+        return L("Tổ chức của bạn đã tắt cập nhật Noza.", "Your organisation has turned off Noza updates.");
     switch (m_state) {
     case State::Checking:
         return L("Đang kiểm tra bản cập nhật...", "Checking for updates...");
     case State::CheckFailed:
         if (m_error == UpdateError::Network)
-            return L("Không kiểm tra được bản cập nhật. Kora sẽ tự thử lại sau.",
-                     "Couldn't check for updates. Kora will try again later.");
+            return L("Không kiểm tra được bản cập nhật. Noza sẽ tự thử lại sau.",
+                     "Couldn't check for updates. Noza will try again later.");
         if (m_error == UpdateError::Expired)
             return L("Thông tin cập nhật đã quá hạn. Hãy xem lại ngày giờ trên máy.",
                      "The update information is out of date. Check your computer's date and time.");
@@ -239,8 +239,8 @@ QString UpdateController::updateStatus() const {
         return L("Bạn đang dùng phiên bản mới nhất (v", "You are on the latest version (v")
                + m_config.currentVersion + QStringLiteral(").");
     case State::Held:
-        return L("Tổ chức của bạn đang giữ Kora ở phiên bản này.",
-                 "Your organisation is keeping Kora on this version.");
+        return L("Tổ chức của bạn đang giữ Noza ở phiên bản này.",
+                 "Your organisation is keeping Noza on this version.");
     case State::Downloading:
         return L("Đang tải bản cập nhật (%1%)...", "Downloading update (%1%)...")
             .arg(qRound(m_updateProgress * 100.0));
@@ -249,11 +249,11 @@ QString UpdateController::updateStatus() const {
     case State::Installing:
         return L("Đang cài đặt bản cập nhật...", "Installing update...");
     case State::ReadyToInstall:
-        return L("Đã tải xong bản cập nhật. Kora sẽ đóng lại để cài rồi tự mở lại.",
-                 "The update is ready. Kora will close, install it and open again.");
+        return L("Đã tải xong bản cập nhật. Noza sẽ đóng lại để cài rồi tự mở lại.",
+                 "The update is ready. Noza will close, install it and open again.");
     case State::InstalledRestartRequired:
-        return L("Đã cập nhật xong. Khởi động lại Kora để dùng phiên bản mới.",
-                 "Update installed. Restart Kora to use the new version.");
+        return L("Đã cập nhật xong. Khởi động lại Noza để dùng phiên bản mới.",
+                 "Update installed. Restart Noza to use the new version.");
     case State::DownloadFailed:
         return L("Tải bản cập nhật không thành công. Hãy thử lại.", "The update didn't download. Please try again.");
     case State::VerifyFailed:
@@ -263,8 +263,8 @@ QString UpdateController::updateStatus() const {
         return L("Không tự cài được bản cập nhật. Tệp đã tải nằm ở: ",
                  "Couldn't install the update. The downloaded file is at: ") + m_savedPath;
     case State::SavedToDownloads:
-        return L("Không ghi được vào thư mục chứa Kora. Bản mới đã tải về: ",
-                 "Kora's folder is read-only. The new version was saved to: ") + m_savedPath;
+        return L("Không ghi được vào thư mục chứa Noza. Bản mới đã tải về: ",
+                 "Noza's folder is read-only. The new version was saved to: ") + m_savedPath;
     case State::Idle:
         break;
     }

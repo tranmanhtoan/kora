@@ -12,5 +12,5 @@ Image {
     Layout.preferredWidth: wordmark.size * wordmark.aspect
     Layout.preferredHeight: wordmark.size
     Accessible.role: Accessible.StaticText
-    Accessible.name: "Kora"
+    Accessible.name: "Noza"
 }

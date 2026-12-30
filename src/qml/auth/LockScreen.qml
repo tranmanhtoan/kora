@@ -38,7 +38,7 @@ Rectangle {
         }
         ZText {
             Layout.alignment: Qt.AlignHCenter
-            text: root.setup ? I18n.t("Đặt mã khóa", "Set a passcode") : I18n.t("Kora đã khóa", "Kora is locked")
+            text: root.setup ? I18n.t("Đặt mã khóa", "Set a passcode") : I18n.t("Noza đã khóa", "Noza is locked")
             font.pixelSize: Theme.fontHeadline
             font.weight: Font.DemiBold
         }
@@ -46,7 +46,7 @@ Rectangle {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
-            text: root.setup ? I18n.t("Tổ chức của bạn yêu cầu khóa Kora bằng mã, ít nhất 4 ký tự",
+            text: root.setup ? I18n.t("Tổ chức của bạn yêu cầu khóa Noza bằng mã, ít nhất 4 ký tự",
                                       "Your organisation requires a passcode of at least 4 characters")
                              : I18n.t("Nhập mã khóa để tiếp tục", "Enter your passcode to continue")
             color: ThemeManager.secondaryTextColor
@@ -110,8 +110,8 @@ Rectangle {
         ZText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: I18n.t("Kora sẽ xóa mã khóa, đăng xuất và xóa tin nhắn đã lưu trên máy này. Đăng nhập lại để tải lại tin nhắn.",
-                         "Kora removes the passcode, signs you out and deletes the messages saved on this computer. Sign in again to reload your messages.")
+            text: I18n.t("Noza sẽ xóa mã khóa, đăng xuất và xóa tin nhắn đã lưu trên máy này. Đăng nhập lại để tải lại tin nhắn.",
+                         "Noza removes the passcode, signs you out and deletes the messages saved on this computer. Sign in again to reload your messages.")
         }
         onAccepted: ZaloClient.forgetPasscodeAndLogout()
     }

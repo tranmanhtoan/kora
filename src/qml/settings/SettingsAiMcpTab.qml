@@ -408,7 +408,7 @@ ColumnLayout {
             ZText {
                 id: copyConfirm
                 visible: false
-                text: I18n.t("Đã chép cấu hình MCP (kora --mcp) vào bộ nhớ tạm!", "Copied MCP config (kora --mcp) to clipboard!")
+                text: I18n.t("Đã chép cấu hình MCP (noza --mcp) vào bộ nhớ tạm!", "Copied MCP config (noza --mcp) to clipboard!")
                 font.pixelSize: Theme.fontSmall
                 color: ThemeManager.accentColor
             }

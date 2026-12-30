@@ -24,7 +24,7 @@ ZDialog {
     ZText {
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
-        text: I18n.t("Kora chỉ gom thông tin máy, chính sách của tổ chức và nhật ký đã lọc, không có nội dung tin nhắn, tên hay mã số. Hãy xem trước rồi mới lưu, tệp không tự gửi đi đâu.",
+        text: I18n.t("Noza chỉ gom thông tin máy, chính sách của tổ chức và nhật ký đã lọc, không có nội dung tin nhắn, tên hay mã số. Hãy xem trước rồi mới lưu, tệp không tự gửi đi đâu.",
                      "Only system facts, organisation policy and filtered logs, without message text, names or ids. Check it before saving; nothing is sent anywhere.")
         font.pixelSize: Theme.fontSmall
         color: ThemeManager.secondaryTextColor

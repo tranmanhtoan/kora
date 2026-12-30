@@ -52,7 +52,7 @@ int runStdioBridge(int argc, char* argv[]) {
         if (!reply->isFinished()) {
             reply->abort();
             reply->deleteLater();
-            std::cout << "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32000,\"message\":\"Timed out waiting for Kora MCP server\"}}\n"
+            std::cout << "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32000,\"message\":\"Timed out waiting for Noza MCP server\"}}\n"
                       << std::flush;
             continue;
         }
@@ -65,7 +65,7 @@ int runStdioBridge(int argc, char* argv[]) {
         if (err != QNetworkReply::NoError && resp.isEmpty()) {
             QJsonObject errObj;
             errObj[QStringLiteral("code")] = -32001;
-            errObj[QStringLiteral("message")] = QStringLiteral("Cannot reach Kora local MCP server (is Kora running with MCP enabled?): ") + errMsg;
+            errObj[QStringLiteral("message")] = QStringLiteral("Cannot reach Noza local MCP server (is Noza running with MCP enabled?): ") + errMsg;
             QJsonObject env;
             env[QStringLiteral("jsonrpc")] = QStringLiteral("2.0");
             env[QStringLiteral("id")] = QJsonValue::Null;

@@ -175,6 +175,92 @@ ColumnLayout {
         }
     }
 
+    SettingsSectionTitle { text: I18n.t("Biểu tượng nền tảng trên thanh điều hướng", "Platform icons on navigation bar") }
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: Theme.dp(8)
+
+        SettingsToggleRow {
+            objectName: "showPlatformIconsRow"
+            Layout.fillWidth: true
+            title: I18n.t("Hiển thị biểu tượng chuyển nền tảng", "Show platform switcher icons")
+            subtitle: I18n.t("Ẩn hoặc hiện các biểu tượng Zalo, Telegram, WhatsApp, LINE mà không ngắt kết nối nền tảng (vẫn chuyển nhanh qua Cmd/Ctrl+K)",
+                             "Show or hide Zalo, Telegram, WhatsApp, and LINE icons without disconnecting them (still accessible via Cmd/Ctrl+K)")
+            checked: PlatformManager.showPlatformIcons
+            onToggled: function(value: bool): void { PlatformManager.showPlatformIcons = value; }
+        }
+
+        SettingsToggleRow {
+            objectName: "showZaloIconRow"
+            visible: PlatformManager.showPlatformIcons
+            Layout.fillWidth: true
+            title: "Zalo"
+            subtitle: I18n.t("Hiển thị biểu tượng Zalo khi có nền tảng khác đang hiện",
+                             "Show Zalo icon when other platforms are visible")
+            checked: PlatformManager.showZaloIcon
+            onToggled: function(value: bool): void { PlatformManager.showZaloIcon = value; }
+        }
+
+        SettingsToggleRow {
+            objectName: "showTelegramIconRow"
+            visible: PlatformManager.showPlatformIcons
+            Layout.fillWidth: true
+            title: "Telegram"
+            subtitle: PlatformManager.telegram.enabled
+                      ? I18n.t("Hiển thị biểu tượng Telegram trên thanh điều hướng", "Show Telegram icon on the navigation bar")
+                      : I18n.t("Chưa bật Telegram trong Cài đặt → Kết nối", "Telegram is not enabled in Settings → Connections")
+            checked: PlatformManager.showTelegramIcon
+            onToggled: function(value: bool): void { PlatformManager.showTelegramIcon = value; }
+        }
+
+        SettingsToggleRow {
+            objectName: "showWhatsAppIconRow"
+            visible: PlatformManager.showPlatformIcons
+            Layout.fillWidth: true
+            title: "WhatsApp"
+            subtitle: PlatformManager.whatsapp.enabled
+                      ? I18n.t("Hiển thị biểu tượng WhatsApp trên thanh điều hướng", "Show WhatsApp icon on the navigation bar")
+                      : I18n.t("Chưa bật WhatsApp trong Cài đặt → Kết nối", "WhatsApp is not enabled in Settings → Connections")
+            checked: PlatformManager.showWhatsAppIcon
+            onToggled: function(value: bool): void { PlatformManager.showWhatsAppIcon = value; }
+        }
+
+        SettingsToggleRow {
+            objectName: "showLineIconRow"
+            visible: PlatformManager.showPlatformIcons
+            Layout.fillWidth: true
+            title: "LINE"
+            subtitle: PlatformManager.line.enabled
+                      ? I18n.t("Hiển thị biểu tượng LINE trên thanh điều hướng", "Show LINE icon on the navigation bar")
+                      : I18n.t("Chưa bật LINE trong Cài đặt → Kết nối", "LINE is not enabled in Settings → Connections")
+            checked: PlatformManager.showLineIcon
+            onToggled: function(value: bool): void { PlatformManager.showLineIcon = value; }
+        }
+
+        SettingsToggleRow {
+            objectName: "showTeamsIconRow"
+            visible: PlatformManager.showPlatformIcons
+            Layout.fillWidth: true
+            title: "MS Teams"
+            subtitle: PlatformManager.teams.enabled
+                      ? I18n.t("Hiển thị biểu tượng MS Teams trên thanh điều hướng", "Show MS Teams icon on the navigation bar")
+                      : I18n.t("Chưa bật MS Teams trong Cài đặt → Kết nối", "MS Teams is not enabled in Settings → Connections")
+            checked: PlatformManager.showTeamsIcon
+            onToggled: function(value: bool): void { PlatformManager.showTeamsIcon = value; }
+        }
+
+        SettingsToggleRow {
+            objectName: "showConnectionsButtonRow"
+            Layout.fillWidth: true
+            title: I18n.t("Nút lối tắt Kết nối", "Connections shortcut button")
+            subtitle: I18n.t("Hiển thị biểu tượng phích cắm mở nhanh Cài đặt → Kết nối",
+                             "Show the plug icon to open Settings → Connections")
+            checked: PlatformManager.showConnectionsButton
+            onToggled: function(value: bool): void { PlatformManager.showConnectionsButton = value; }
+        }
+    }
+
     SettingsSectionTitle { text: I18n.t("Tiện ích trên thanh điều hướng", "Navigation shortcuts") }
 
     ColumnLayout {
@@ -194,9 +280,9 @@ ColumnLayout {
         SettingsToggleRow {
             objectName: "showKikiButtonRow"
             Layout.fillWidth: true
-            title: I18n.t("Kora AI", "Kora AI")
-            subtitle: I18n.t("Nút mở trung tâm Kora AI (Tìm kiếm ngữ nghĩa & MCP) trên thanh điều hướng",
-                             "Button to open the Kora AI hub (Semantic Search & MCP) on the navigation bar")
+            title: I18n.t("Noza AI", "Noza AI")
+            subtitle: I18n.t("Nút mở trung tâm Noza AI (Tìm kiếm ngữ nghĩa & MCP) trên thanh điều hướng",
+                             "Button to open the Noza AI hub (Semantic Search & MCP) on the navigation bar")
             checked: ZaloClient.showKikiButton
             onToggled: function(value: bool): void { ZaloClient.showKikiButton = value; }
         }

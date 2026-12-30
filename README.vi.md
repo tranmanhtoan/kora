@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="assets/icons/kora.svg" width="96" alt="Logo Kora">
+<img src="assets/icons/noza.svg" width="96" alt="Logo Noza">
 
-# Kora
+# Noza
 
 **Ứng dụng nhắn tin desktop bản địa siêu nhẹ, ưu tiên cục bộ cho macOS và Windows.<br>Không Electron. Mượt mà cho nhắn tin hằng ngày, sẵn công cụ AI &amp; MCP khi bạn cần.**
 
-[![Build](https://github.com/tranmanhtoan/kora/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tranmanhtoan/kora/actions/workflows/ci.yml)
+[![Build](https://github.com/tranmanhtoan/noza/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tranmanhtoan/noza/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-e09a78)](LICENSE)
 ![Platforms](https://img.shields.io/badge/macOS%20%7C%20Windows-native-17323c)
 ![Stack](https://img.shields.io/badge/C%2B%2B20-Qt%206-17323c)
@@ -16,19 +16,19 @@
 
 </div>
 
-<img src="docs/media/kora-dark.png" width="100%" alt="Giao diện Kora ở chế độ Coastal Warm Dark">
+<img src="docs/media/noza-dark.png" width="100%" alt="Giao diện Noza ở chế độ Coastal Warm Dark">
 
-<div align="center"><sub>Chụp trực tiếp từ bộ dựng hình Qt 6 Metal của chính Kora — xem thêm <a href="#command-palette">Command Palette</a> và <a href="#tối-ưu-bản-địa-macos-và-windows">Chế độ Sáng</a> bên dưới.</sub></div>
+<div align="center"><sub>Chụp trực tiếp từ bộ dựng hình Qt 6 Metal của chính Noza — xem thêm <a href="#command-palette">Command Palette</a> và <a href="#tối-ưu-bản-địa-macos-và-windows">Chế độ Sáng</a> bên dưới.</sub></div>
 
 > [!WARNING]
-> **Lưu ý an toàn tài khoản:** Kora kết nối Zalo qua giao thức không chính thức. Zalo không hỗ trợ ứng dụng bên thứ ba và có thể hạn chế tài khoản sử dụng. Nên thử nghiệm trước bằng tài khoản phụ.
+> **Lưu ý an toàn tài khoản:** Noza kết nối Zalo qua giao thức không chính thức. Zalo không hỗ trợ ứng dụng bên thứ ba và có thể hạn chế tài khoản sử dụng. Nên thử nghiệm trước bằng tài khoản phụ.
 
-## Tại sao lại là Kora?
+## Tại sao lại là Noza?
 
-Phần lớn ứng dụng nhắn tin desktop hiện nay đều đóng gói cả một trình duyệt Chromium. Kora được viết bằng **C++20 và Qt 6 (QML AOT)**, dựng hình trực tiếp qua **Metal** trên macOS và **Direct3D 11** trên Windows — hoàn toàn không có Electron hay web view. Các tác vụ nặng như OCR và xem PDF được tách sang tiến trình phụ để cửa sổ chính luôn nhẹ và mượt.
+Phần lớn ứng dụng nhắn tin desktop hiện nay đều đóng gói cả một trình duyệt Chromium. Noza được viết bằng **C++20 và Qt 6 (QML AOT)**, dựng hình trực tiếp qua **Metal** trên macOS và **Direct3D 11** trên Windows — hoàn toàn không có Electron hay web view. Các tác vụ nặng như OCR và xem PDF được tách sang tiến trình phụ để cửa sổ chính luôn nhẹ và mượt.
 
 - **Tốn ít tài nguyên:** Gói cài đặt `.dmg` khép kín trên macOS khoảng ~80 MB; bài đo `ram_probe` (bản Debug trên Windows) giữ mức **101–105 MB** private working set khi chờ và cuộn 3.000 tin nhắn ([chi tiết phép đo](docs/measurements.md)).
-- **Local-first & tách biệt hoàn toàn:** Kora có định danh riêng (`dev.trantoan.kora`), cơ sở dữ liệu SQLite riêng, mục Keychain/Credential Manager và thư mục sao lưu riêng — không xung đột với Nola hay Zalos.
+- **Local-first & tách biệt hoàn toàn:** Noza có định danh riêng (`dev.trantoan.noza`), cơ sở dữ liệu SQLite riêng, mục Keychain/Credential Manager và thư mục sao lưu riêng — không xung đột với Nola hay Zalos.
 - **Sẵn sàng cho AI nhưng bạn vẫn nắm toàn quyền:** Tìm kiếm lai cục bộ và MCP Server tích hợp trên `127.0.0.1` giúp các trợ lý AI đọc, tìm và soạn nháp an toàn, còn mọi lệnh gửi tin đều bắt buộc bạn bấm duyệt trực tiếp trong ứng dụng.
 
 ## Tính năng
@@ -58,7 +58,7 @@ Mọi tính năng nâng cao đều gọn gàng trong Cài đặt — không làm
 
 #### Tối ưu bản địa macOS và Windows
 
-<img src="docs/media/kora-light.png" width="100%" alt="Giao diện Kora ở chế độ Coastal Warm Light">
+<img src="docs/media/noza-light.png" width="100%" alt="Giao diện Noza ở chế độ Coastal Warm Light">
 
 - **macOS (Apple Silicon):** Dựng hình Metal, lưu khóa bằng macOS Keychain, icon thanh menu `NSStatusItem` kèm số tin chưa đọc, hộp thoại tệp native `NSOpenPanel`/`NSSavePanel`, tự khởi động qua LaunchAgent và phím tắt chuẩn macOS (`Cmd+K`, `Cmd+,`).
 - **Windows (x86_64):** Dựng hình Direct3D 11, Windows Credential Manager, có cả bộ cài NSIS (`.exe`) và bản chạy ngay (`.zip`).
@@ -67,9 +67,9 @@ Mọi tính năng nâng cao đều gọn gàng trong Cài đặt — không làm
 
 #### Command Palette
 
-<img src="docs/media/kora-palette.png" width="100%" alt="Command Palette của Kora">
+<img src="docs/media/noza-palette.png" width="100%" alt="Command Palette của Noza">
 
-Nhấn **`Cmd+K`** (macOS) hoặc **`Ctrl+K`** (Windows) ở bất kỳ đâu trong Kora:
+Nhấn **`Cmd+K`** (macOS) hoặc **`Ctrl+K`** (Windows) ở bất kỳ đâu trong Noza:
 
 - **Chuyển nhanh** tới bất kỳ hội thoại nào bằng tìm kiếm mờ (fuzzy search).
 - Gõ tiền tố **`>`** để chạy nhanh lệnh (đổi Sáng/Tối, bật/tắt Pop-up nổi, Thử Pop-up, Giờ yên tĩnh, Chống nhìn trộm, Cài đặt, AI &amp; MCP).
@@ -85,7 +85,7 @@ Nhấn **`Cmd+K`** (macOS) hoặc **`Ctrl+K`** (Windows) ở bất kỳ đâu tr
 
 Kết nối trực tiếp **Claude Desktop**, **Cursor**, **Antigravity** hoặc bất kỳ MCP client nào vào lịch sử chat cục bộ của bạn:
 
-- **Hai kênh kết nối:** Streamable HTTP chỉ lắng nghe trên `127.0.0.1:<port>` (xác thực bằng Bearer Token lưu trong Keychain) **và** cầu nối CLI stdio (`kora --mcp`) chuyển tiếp tới tiến trình Kora đang chạy.
+- **Hai kênh kết nối:** Streamable HTTP chỉ lắng nghe trên `127.0.0.1:<port>` (xác thực bằng Bearer Token lưu trong Keychain) **và** cầu nối CLI stdio (`noza --mcp`) chuyển tiếp tới tiến trình Noza đang chạy.
 - **Human-in-the-Loop bắt buộc:** Các công cụ đọc, tìm và soạn nháp hoạt động ngay; riêng **`send_message` luôn mở hộp thoại xác nhận trong ứng dụng** hiển thị rõ ứng dụng gọi, người nhận và nội dung tin nhắn. Không bao giờ tự gửi khi chưa có cái bấm duyệt của bạn.
 
 | Công cụ MCP | Quyền | Hành vi |
@@ -110,7 +110,7 @@ Kết nối trực tiếp **Claude Desktop**, **Cursor**, **Antigravity** hoặc
 
 #### Xem PDF trong ứng dụng
 
-- Xem nhanh tệp PDF đính kèm ngay trong Kora bằng tiến trình PDFium riêng mà không cần mở phần mềm ngoài.
+- Xem nhanh tệp PDF đính kèm ngay trong Noza bằng tiến trình PDFium riêng mà không cần mở phần mềm ngoài.
 
 ### Phím tắt, riêng tư và an toàn
 
@@ -125,24 +125,24 @@ Kết nối trực tiếp **Claude Desktop**, **Cursor**, **Antigravity** hoặc
 
 #### Quyền riêng tư và bảo mật
 
-- **Không telemetry:** Kora không gửi dữ liệu phân tích, theo dõi hay báo cáo ngầm. Danh sách đầy đủ các kết nối mạng có trong [PRIVACY.md](PRIVACY.md).
+- **Không telemetry:** Noza không gửi dữ liệu phân tích, theo dõi hay báo cáo ngầm. Danh sách đầy đủ các kết nối mạng có trong [PRIVACY.md](PRIVACY.md).
 - **Lưu khóa bằng kho bảo mật hệ điều hành:** Khóa sao lưu và MCP Bearer Token được lưu trong macOS Keychain / Windows Credential Manager.
 - **MCP chỉ chạy nội bộ:** Không bao giờ mở ra `0.0.0.0` và không bao giờ bỏ qua bước bấm duyệt khi gọi `send_message`. Xem [SECURITY.md](SECURITY.md) để báo lỗi bảo mật.
 
 ### Về các hình ảnh này
 
-Toàn bộ ảnh chụp ở trên được dựng trực tiếp bởi chính bộ render Qt 6 Metal của Kora thông qua [`tools/capture_shots.cpp`](tools/capture_shots.cpp) với dữ liệu hội thoại mẫu — không phải mockup vẽ tay.
+Toàn bộ ảnh chụp ở trên được dựng trực tiếp bởi chính bộ render Qt 6 Metal của Noza thông qua [`tools/capture_shots.cpp`](tools/capture_shots.cpp) với dữ liệu hội thoại mẫu — không phải mockup vẽ tay.
 
 ## Cài đặt
 
-Tải bản mới nhất tại [Releases](https://github.com/tranmanhtoan/kora/releases) (hoặc bản build tự động trong mục [Actions](https://github.com/tranmanhtoan/kora/actions)):
+Tải bản mới nhất tại [Releases](https://github.com/tranmanhtoan/noza/releases) (hoặc bản build tự động trong mục [Actions](https://github.com/tranmanhtoan/noza/actions)):
 
-- **macOS (Apple Silicon):** Mở `Kora-*-macos-arm64.dmg` và kéo **Kora.app** vào thư mục **Applications**.
+- **macOS (Apple Silicon):** Mở `Noza-*-macos-arm64.dmg` và kéo **Noza.app** vào thư mục **Applications**.
   - Bản build dùng ad-hoc signing nên Gatekeeper có thể cảnh báo ở lần mở đầu tiên. Kiểm tra mã SHA-256 trước, sau đó gỡ cờ quarantine nếu cần:
     ```bash
-    xattr -dr com.apple.quarantine /Applications/Kora.app
+    xattr -dr com.apple.quarantine /Applications/Noza.app
     ```
-- **Windows (x86_64):** Chạy `*-setup.exe` (bộ cài NSIS), giải nén bản portable `*.zip`, hoặc cài qua Winget sau khi đã phát hành (`winget install Kora`; xem [packaging/winget/README.md](packaging/winget/README.md)).
+- **Windows (x86_64):** Chạy `*-setup.exe` (bộ cài NSIS), giải nén bản portable `*.zip`, hoặc cài qua Winget sau khi đã phát hành (`winget install Noza`; xem [packaging/winget/README.md](packaging/winget/README.md)).
   - Bộ cài chưa ký chứng chỉ số nên Windows SmartScreen có thể hiện cảnh báo nhà phát hành không xác định. Hãy đối chiếu SHA-256 trên trang release trước khi chạy.
 
 ## Tự biên dịch
@@ -152,17 +152,17 @@ Tải bản mới nhất tại [Releases](https://github.com/tranmanhtoan/kora/r
 Cài các thư viện qua Homebrew (`qt`, `openssl@3`, `ninja`, `cmake`, `pkg-config`, `zstd`, `libsodium`, `xz`, `jpeg-turbo`), sau đó chạy:
 
 ```bash
-git clone https://github.com/tranmanhtoan/kora.git
-cd kora
+git clone https://github.com/tranmanhtoan/noza.git
+cd noza
 bash scripts/build-mac.sh
-# Xuất ra: dist/Kora.app và dist/Kora-1.0.0-macos-arm64.dmg
+# Xuất ra: dist/Noza.app và dist/Noza-1.0.0-macos-arm64.dmg
 ```
 
 ### Windows (MSYS2 UCRT64)
 
 ```powershell
-git clone https://github.com/tranmanhtoan/kora.git
-cd kora
+git clone https://github.com/tranmanhtoan/noza.git
+cd noza
 powershell -ExecutionPolicy Bypass -File .\scripts\build-win.ps1
 # Hoặc với PowerShell 7: pwsh scripts/build-win.ps1
 # Xuất ra: dist-win/*-setup.exe và dist-win/*.zip
@@ -174,7 +174,7 @@ Các báo cáo lỗi từ nhiều cấu hình macOS và Windows khác nhau rất
 
 ### Lộ trình
 
-- **v1.0 (Hiện tại):** Định danh độc lập Kora, CI/CD tự động build `.dmg` & `.exe`/`.zip`, Pop-up nổi kiểm soát được, Command Palette (`Cmd/Ctrl+K`), Tìm kiếm lai ngữ nghĩa cục bộ, Local MCP Server (Human-in-the-Loop)
+- **v1.0 (Hiện tại):** Định danh độc lập Noza, CI/CD tự động build `.dmg` & `.exe`/`.zip`, Pop-up nổi kiểm soát được, Command Palette (`Cmd/Ctrl+K`), Tìm kiếm lai ngữ nghĩa cục bộ, Local MCP Server (Human-in-the-Loop)
 - **v1.1+:** Kiến trúc `IMessengerAdapter` tách rời, hỗ trợ Telegram bản địa (`TDLib`), Hộp thư hợp nhất (Unified Inbox)
 - **v2.0:** Tóm tắt tin chưa đọc bằng AI cục bộ, Mini-CRM cá nhân & gộp danh bạ, Workflow Hooks (xuất Notion / Sheets)
 
@@ -182,6 +182,6 @@ Xem [CHANGELOG.md](CHANGELOG.md) cho lịch sử thay đổi và [KORA_HANDOFF.m
 
 ## Giấy phép và ghi nguồn
 
-Kora phát hành theo [giấy phép MIT](LICENSE).
+Noza phát hành theo [giấy phép MIT](LICENSE).
 
-Kora kế thừa từ mã nguồn mở [Nola](https://github.com/chocodev11/nola) (`v1.9.0`) và [Zalos](https://github.com/cpfriend1721994/zalos) (`v1.7.1`). Chi tiết các thư viện đi kèm xem tại [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Tên thương hiệu thuộc sở hữu của các bên liên quan và không hàm ý liên kết hay chứng thực.
+Noza kế thừa từ mã nguồn mở [Nola](https://github.com/chocodev11/nola) (`v1.9.0`) và [Zalos](https://github.com/cpfriend1721994/zalos) (`v1.7.1`). Chi tiết các thư viện đi kèm xem tại [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Tên thương hiệu thuộc sở hữu của các bên liên quan và không hàm ý liên kết hay chứng thực.

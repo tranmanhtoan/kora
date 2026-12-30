@@ -1,4 +1,4 @@
-name: Kora CI
+name: Noza CI
 
 on:
   workflow_dispatch:
@@ -9,7 +9,7 @@ on:
     paths-ignore: ['docs/**', '**.md']
 
 concurrency:
-  group: kora-ci-${{ github.ref }}
+  group: noza-ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -27,13 +27,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install dependencies
         run: brew install qt openssl@3 ninja cmake pkg-config zstd libsodium xz jpeg-turbo
-      - name: Build Kora.app and DMG
+      - name: Build Noza.app and DMG
         run: bash scripts/build-mac.sh
       - name: Upload macOS artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: kora-macos-arm64
-          path: dist/Kora-*-macos-arm64.dmg
+          name: noza-macos-arm64
+          path: dist/Noza-*-macos-arm64.dmg
           retention-days: 14
 
   windows:
@@ -89,7 +89,7 @@ jobs:
       - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: kora-windows-x86_64
+          name: noza-windows-x86_64
           path: |
             dist-win/*-setup.exe
             dist-win/*.zip

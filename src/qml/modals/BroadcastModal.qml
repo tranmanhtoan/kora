@@ -213,8 +213,8 @@ Item {
         ZText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: I18n.t("Kora gửi lần lượt từng hội thoại. Zalo có thể khóa tài khoản gửi nhiều tin giống nhau, nên chỉ gửi cho người đang chờ tin của bạn.",
-                         "Kora sends to one chat at a time. Zalo may lock accounts that send many identical messages, so only send to people who expect it.")
+            text: I18n.t("Noza gửi lần lượt từng hội thoại. Zalo có thể khóa tài khoản gửi nhiều tin giống nhau, nên chỉ gửi cho người đang chờ tin của bạn.",
+                         "Noza sends to one chat at a time. Zalo may lock accounts that send many identical messages, so only send to people who expect it.")
         }
         onAccepted: root.send()
     }

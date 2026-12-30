@@ -42,6 +42,8 @@ class ThemeManager : public QObject {
     Q_PROPERTY(int scrollFeel READ scrollFeel WRITE setScrollFeel NOTIFY personalizationChanged FINAL)
     Q_PROPERTY(int scrollSpeed READ scrollSpeed WRITE setScrollSpeed NOTIFY personalizationChanged FINAL)
     Q_PROPERTY(bool reducedMotion READ reducedMotion WRITE setReducedMotion NOTIFY personalizationChanged FINAL)
+    Q_PROPERTY(bool glassEffects READ glassEffects WRITE setGlassEffects NOTIFY personalizationChanged FINAL)
+    Q_PROPERTY(bool effectiveGlassEffects READ effectiveGlassEffects NOTIFY personalizationChanged FINAL)
     Q_PROPERTY(QString accentPreset READ accentPreset WRITE setAccentPreset NOTIFY accentPresetChanged FINAL)
     Q_PROPERTY(QString customAccentHex READ customAccentHex NOTIFY accentPresetChanged FINAL)
     Q_PROPERTY(bool customAccentAdjusted READ customAccentAdjusted NOTIFY customAccentAdjustedChanged FINAL)
@@ -270,6 +272,9 @@ public:
     void setScrollSpeed(int speed) { personalize(m_scrollSpeed, speed, WheelScroll::Slow, WheelScroll::Fast, "appearance/scrollSpeed"); }
     bool reducedMotion() const { return m_reducedMotion != 0; }
     void setReducedMotion(bool on) { personalize(m_reducedMotion, on ? 1 : 0, 0, 1, "appearance/reducedMotion"); }
+    bool glassEffects() const { return m_glassEffects != 0; }
+    void setGlassEffects(bool on) { personalize(m_glassEffects, on ? 1 : 0, 0, 1, "appearance/glassEffects"); }
+    bool effectiveGlassEffects() const;
     Q_INVOKABLE void resetAppearance();
     QString accentPreset() const { return m_accentPreset; }
     Q_INVOKABLE void setAccentPreset(const QString& preset);
@@ -562,6 +567,7 @@ private:
     int m_scrollFeel{WheelScroll::Crisp};
     int m_scrollSpeed{WheelScroll::Medium};
     int m_reducedMotion{0};
+    int m_glassEffects{1};
     QString m_accentPreset{QStringLiteral("indigo")};
     QColor m_customAccent{QStringLiteral("#5B5CE6")};
     bool m_isDarkMode{false};

@@ -68,14 +68,14 @@ Rectangle {
         switch (card.backupState) {
         case CloudBackup.Detached: return I18n.t("Đăng nhập Zalo để dùng sao lưu.", "Sign in to Zalo to use backup.");
         case CloudBackup.Unsupported:
-            return I18n.t("Phần mềm mạng của máy quá cũ. Hãy cập nhật hệ điều hành rồi mở lại Kora.",
-                          "This computer's network software is too old. Update the system, then reopen Kora.");
+            return I18n.t("Phần mềm mạng của máy quá cũ. Hãy cập nhật hệ điều hành rồi mở lại Noza.",
+                          "This computer's network software is too old. Update the system, then reopen Noza.");
         case CloudBackup.NotConfigured:
             return I18n.t("Tin nhắn chưa được sao lưu. Bạn có thể lưu vào Google Drive, OneDrive, một thư mục hoặc kho S3.",
                           "Your messages are not backed up. You can store them in Google Drive, OneDrive, a folder or S3 storage.");
         case CloudBackup.DatabaseUnavailable:
-            return I18n.t("Không mở được tin nhắn trên máy trong lần chạy này. Hãy thoát hẳn Kora rồi mở lại.",
-                          "The messages on this computer could not be opened this time. Quit Kora completely and reopen it.");
+            return I18n.t("Không mở được tin nhắn trên máy trong lần chạy này. Hãy thoát hẳn Noza rồi mở lại.",
+                          "The messages on this computer could not be opened this time. Quit Noza completely and reopen it.");
         case CloudBackup.NeedsCredentials:
             if (card.signedIn)
                 return I18n.t("Lần đăng nhập %1 đã hết hạn hoặc bị gỡ. Hãy đăng nhập lại để sao lưu tiếp.",
@@ -83,8 +83,8 @@ Rectangle {
             return CloudBackup.keyringAvailable
                 ? I18n.t("Không đọc được khóa bí mật của kho đã lưu trên máy. Hãy nhập lại để sao lưu tiếp.",
                          "The saved secret key of your storage could not be read. Enter it again to continue.")
-                : I18n.t("Máy này không có nơi cất mật khẩu an toàn, nên mỗi lần mở Kora bạn cần nhập lại.",
-                         "This computer has no safe place for passwords, so you need to enter them each time Kora starts.");
+                : I18n.t("Máy này không có nơi cất mật khẩu an toàn, nên mỗi lần mở Noza bạn cần nhập lại.",
+                         "This computer has no safe place for passwords, so you need to enter them each time Noza starts.");
         case CloudBackup.NeedsPassphrase:
             return I18n.t("Đã kết nối được kho. Chưa có gì được sao lưu cho tới khi bạn tạo cụm mật khẩu.",
                           "The storage is connected. Nothing is backed up until you create a passphrase.");
@@ -92,8 +92,8 @@ Rectangle {
             return I18n.t("Nhập cụm mật khẩu hoặc khóa khôi phục để sao lưu tiếp.",
                           "Enter your passphrase or recovery key to continue backing up.");
         case CloudBackup.WaitingForChats:
-            return I18n.t("Đang chờ Zalo gửi danh sách trò chuyện ẩn, để không đưa nhầm chúng lên kho. Nếu chờ lâu, hãy thoát hẳn Kora rồi mở lại.",
-                          "Waiting for Zalo to send the list of hidden chats, so none is uploaded by mistake. If this takes long, quit Kora and reopen it.");
+            return I18n.t("Đang chờ Zalo gửi danh sách trò chuyện ẩn, để không đưa nhầm chúng lên kho. Nếu chờ lâu, hãy thoát hẳn Noza rồi mở lại.",
+                          "Waiting for Zalo to send the list of hidden chats, so none is uploaded by mistake. If this takes long, quit Noza and reopen it.");
         case CloudBackup.Offline:
             return I18n.t("Chưa kết nối được với Zalo. Sao lưu sẽ tự tiếp tục khi có kết nối.",
                           "Not connected to Zalo. Backup continues by itself once connected.");
@@ -109,8 +109,8 @@ Rectangle {
             return I18n.t("Tổ chức của bạn không cho sao lưu vào nơi này nữa. Hãy chuyển sang nơi khác; bản cũ vẫn khôi phục được.",
                           "Your organisation no longer allows backing up to this place. Move to another one; the old backup can still be restored.");
         }
-        if (card.failing) return I18n.t("Tin mới có thể chưa có trong bản sao lưu. Kora sẽ tự thử lại.",
-                                        "New messages may be missing from the backup. Kora will try again.");
+        if (card.failing) return I18n.t("Tin mới có thể chưa có trong bản sao lưu. Noza sẽ tự thử lại.",
+                                        "New messages may be missing from the backup. Noza will try again.");
         if (card.asking)
             return I18n.t("Bạn đã xóa %1 trò chuyện có trong bản sao lưu. Một phần tin mới chưa được sao lưu cho tới khi bạn trả lời.",
                           "You deleted %1 chats that are in the backup. Some new messages are not backed up until you answer.")
@@ -118,8 +118,8 @@ Rectangle {
         if (CloudBackup.lastSuccessTime <= 0)
             return I18n.t("Lần đầu sẽ tự chạy sau vài phút. Bạn cũng có thể sao lưu ngay.",
                           "The first run starts by itself in a few minutes. You can also start it now.");
-        return I18n.t("Tin mới được tự sao lưu sau vài phút khi Kora đang chạy.",
-                      "New messages are backed up after a few minutes while Kora is running.");
+        return I18n.t("Tin mới được tự sao lưu sau vài phút khi Noza đang chạy.",
+                      "New messages are backed up after a few minutes while Noza is running.");
     }
 
     function place(): string {
@@ -274,8 +274,8 @@ Rectangle {
         SettingsCloudBackupNotice {
             objectName: "cloudRecycles"
             visible: CloudBackup.recycles && card.configured
-            text: I18n.t("Với OneDrive cá nhân, tệp mà Kora xóa còn nằm trong Thùng rác của OneDrive một thời gian.",
-                         "With a personal OneDrive, files Kora deletes stay in the OneDrive recycle bin for a while.")
+            text: I18n.t("Với OneDrive cá nhân, tệp mà Noza xóa còn nằm trong Thùng rác của OneDrive một thời gian.",
+                         "With a personal OneDrive, files Noza deletes stay in the OneDrive recycle bin for a while.")
         }
 
         SettingsCloudBackupNotice {

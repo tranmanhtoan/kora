@@ -14,8 +14,8 @@ namespace {
 
 QStringList systemRoots() {
 #ifdef Q_OS_WIN
-    return {QStringLiteral("HKEY_LOCAL_MACHINE\\Software\\Policies\\Kora"),
-            QStringLiteral("HKEY_CURRENT_USER\\Software\\Policies\\Kora")};
+    return {QStringLiteral("HKEY_LOCAL_MACHINE\\Software\\Policies\\Noza"),
+            QStringLiteral("HKEY_CURRENT_USER\\Software\\Policies\\Noza")};
 #else
     return {QStringLiteral("/etc/nola/policy.json")};
 #endif

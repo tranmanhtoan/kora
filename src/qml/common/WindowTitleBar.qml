@@ -90,7 +90,7 @@ Rectangle {
            ? Math.max(0, root.width - width - Theme.dp(10))
            : (leftRepeater.count > 0 ? (leftButtonsRow.x + leftButtonsRow.width + Theme.dp(8)) : Theme.dp(10))
         anchors.verticalCenter: root.verticalCenter
-        source: "qrc:/Zalos/assets/icons/kora.svg"
+        source: "qrc:/Zalos/assets/icons/noza.svg"
         sourceSize.width: Math.ceil(Theme.dp(16) * Screen.devicePixelRatio)
         sourceSize.height: Math.ceil(Theme.dp(16) * Screen.devicePixelRatio)
         width: Theme.dp(16)

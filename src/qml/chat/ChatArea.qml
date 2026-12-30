@@ -2173,8 +2173,8 @@ Rectangle {
             ZText {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: I18n.t("Nội dung tin bạn chọn dịch sẽ được gửi tới Google. Kora không gửi tin nào khác. Bạn có thể tắt trong Cài đặt → Trò chuyện.",
-                             "The text of messages you choose to translate is sent to Google. Kora sends no other messages. You can turn this off in Settings → Chat.")
+                text: I18n.t("Nội dung tin bạn chọn dịch sẽ được gửi tới Google. Noza không gửi tin nào khác. Bạn có thể tắt trong Cài đặt → Trò chuyện.",
+                             "The text of messages you choose to translate is sent to Google. Noza sends no other messages. You can turn this off in Settings → Chat.")
             }
             onAccepted: {
                 ZaloClient.translator.acceptConsent();

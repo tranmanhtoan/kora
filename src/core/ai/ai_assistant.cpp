@@ -32,7 +32,7 @@ constexpr int kRequestTimeoutMs = 45000;
 constexpr int kScanTimeoutMs = 2200;
 
 QString secretNameForProvider(const QString& provider) {
-    return QStringLiteral("kora_ai_key_") + provider;
+    return QStringLiteral("noza_ai_key_") + provider;
 }
 
 QByteArray packSecretString(const QString& text) {
@@ -217,7 +217,7 @@ void AiAssistantController::loadApiKeyForProvider(const QString& provider) {
 }
 
 bool AiAssistantController::storeApiKeyForProvider(const QString& provider, const QString& key) {
-    const QString label = QStringLiteral("Kora AI Assistant API Key (") + provider + QLatin1Char(')');
+    const QString label = QStringLiteral("Noza AI Assistant API Key (") + provider + QLatin1Char(')');
     return Network::SecretStore::store(secretNameForProvider(provider), label, packSecretString(key), true)
            == Network::SecretStore::Status::Ok;
 }
@@ -427,7 +427,7 @@ void AiAssistantController::scanAvailableModels() {
         ++m_pendingProbes;
         QNetworkRequest req{QUrl(urlStr)};
         req.setTransferTimeout(kScanTimeoutMs);
-        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Kora/1.0"));
+        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Noza/1.0"));
         if (!authHeader.isEmpty()) {
             req.setRawHeader("Authorization", authHeader.toUtf8());
         }
@@ -689,7 +689,7 @@ void AiAssistantController::suggestReplies(const QString& conversationId,
     }
 
     QString sys = QStringLiteral(
-        "Bạn là trợ lý soạn tin nhắn thông minh trong ứng dụng chat Kora. "
+        "Bạn là trợ lý soạn tin nhắn thông minh trong ứng dụng chat Noza. "
         "Hãy đề xuất đúng 3 câu trả lời khác nhau phù hợp nhất để người dùng ('Tôi') gửi tiếp theo. "
         "Giọng điệu: %1. Dùng cùng ngôn ngữ với cuộc trò chuyện (mặc định tiếng Việt). "
         "CHỈ trả về một mảng JSON gồm đúng 3 chuỗi, không thêm giải thích hay markdown. Ví dụ: [\"Câu 1\", \"Câu 2\", \"Câu 3\"]")
@@ -726,7 +726,7 @@ void AiAssistantController::rewriteDraft(const QString& draftText, const QString
     }
 
     QString sys = QStringLiteral(
-        "Bạn là trợ lý biên tập tin nhắn trong Kora. %1. "
+        "Bạn là trợ lý biên tập tin nhắn trong Noza. %1. "
         "Chỉ trả về đúng nội dung tin nhắn đã chỉnh sửa, không thêm lời dẫn hay dấu ngoặc kép bao ngoài.")
                       .arg(taskDesc);
     if (!m_systemPrompt.isEmpty()) {
@@ -745,7 +745,7 @@ void AiAssistantController::summarizeConversation(const QString& conversationId,
     }
 
     const QString sys = QStringLiteral(
-        "Bạn là trợ lý tóm tắt hội thoại trong Kora. "
+        "Bạn là trợ lý tóm tắt hội thoại trong Noza. "
         "Hãy tóm tắt ngắn gọn bằng tiếng Việt (hoặc ngôn ngữ chính của hội thoại) gồm:\n"
         "• Ý chính đã trao đổi (2–4 gạch đầu dòng)\n"
         "• Việc cần làm / câu hỏi đang chờ phản hồi (nếu có)\n"
@@ -786,7 +786,7 @@ void AiAssistantController::runCompletion(const QString& taskName,
     QNetworkRequest req;
     req.setTransferTimeout(kRequestTimeoutMs);
     req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Kora/1.0"));
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Noza/1.0"));
 
     QByteArray payload;
     const QString endpoint = m_endpointUrl.isEmpty() ? defaultEndpointForProvider(m_provider) : m_endpointUrl;

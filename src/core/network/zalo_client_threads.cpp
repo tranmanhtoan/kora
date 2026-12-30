@@ -563,7 +563,7 @@ bool ZaloClient::scheduleMessage(const QString& text, qint64 sendAtMs) {
         if (error == QLatin1String("past")) emit notice(L("Hãy chọn thời điểm ở tương lai.", "Pick a time in the future."));
         return false;
     }
-    emit notice(L("Đã hẹn giờ gửi lúc %1. Kora cần đang mở để gửi.", "Scheduled for %1. Kora must be running to send it.")
+    emit notice(L("Đã hẹn giờ gửi lúc %1. Noza cần đang mở để gửi.", "Scheduled for %1. Noza must be running to send it.")
                     .arg(QDateTime::fromMSecsSinceEpoch(sendAtMs).toString("HH:mm dd/MM")));
     return true;
 }

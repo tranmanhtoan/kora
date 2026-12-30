@@ -125,7 +125,7 @@ Item {
             return I18n.t("Bấm vào ảnh để nhập chữ, Enter để xong", "Click the image to type, Enter to finish");
         }
         if (ZaloClient.screenshot.captureMode === "window_region" && !ZaloClient.screenshot.hasCrop) {
-            return I18n.t("Kéo chuột trên ảnh để chọn vùng cửa sổ Kora cần chụp", "Drag across the image to select a region of the Kora window");
+            return I18n.t("Kéo chuột trên ảnh để chọn vùng cửa sổ Noza cần chụp", "Drag across the image to select a region of the Noza window");
         }
         return I18n.t("Kéo chuột trên ảnh để cắt vùng mong muốn", "Drag across the image to crop the selected region");
     }

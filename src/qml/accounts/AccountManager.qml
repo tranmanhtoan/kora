@@ -123,7 +123,7 @@ Item {
         ZCheckBox {
             objectName: "managerAskAtStart"
             Layout.fillWidth: true
-            text: I18n.t("Hỏi mỗi khi mở Kora", "Ask every time Kora opens")
+            text: I18n.t("Hỏi mỗi khi mở Noza", "Ask every time Noza opens")
             checked: Accounts.pickAtStart
             onToggled: function(v: bool) { Accounts.pickAtStart = v; }
         }
@@ -239,8 +239,8 @@ Item {
         ZText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: I18n.t("Sẽ bị xóa: tin nhắn, ảnh, tệp và cài đặt mà Kora lưu trên máy này cho tài khoản đó.",
-                         "Deleted: the messages, pictures, files and settings that Kora keeps on this computer for that account.")
+            text: I18n.t("Sẽ bị xóa: tin nhắn, ảnh, tệp và cài đặt mà Noza lưu trên máy này cho tài khoản đó.",
+                         "Deleted: the messages, pictures, files and settings that Noza keeps on this computer for that account.")
         }
         ZText {
             Layout.fillWidth: true

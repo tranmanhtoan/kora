@@ -162,8 +162,8 @@ void VoicePlayback::toggleVoice(const QString& msgId, const QString& url) {
         return;
     }
     if (!m_player && !Platform::MultimediaSupport::available()) {
-        emit notice(localized("Máy này thiếu thành phần phát âm thanh nên chưa phát được tin nhắn thoại. Hãy cập nhật hoặc cài lại Kora.",
-                              "This computer is missing the playback component, so voice messages can't play. Update or reinstall Kora."));
+        emit notice(localized("Máy này thiếu thành phần phát âm thanh nên chưa phát được tin nhắn thoại. Hãy cập nhật hoặc cài lại Noza.",
+                              "This computer is missing the playback component, so voice messages can't play. Update or reinstall Noza."));
         return;
     }
     ensurePlayer();

@@ -64,8 +64,8 @@ ZDialog {
         visible: !reactionPopup.view.known
         Layout.fillWidth: true
         wrapMode: Text.Wrap
-        text: I18n.t("Chưa có danh sách người thả cảm xúc cho tin nhắn này (chỉ có với cảm xúc nhận được khi Kora đang chạy).",
-                     "Who reacted is not known for this message (only reactions received while Kora is running).")
+        text: I18n.t("Chưa có danh sách người thả cảm xúc cho tin nhắn này (chỉ có với cảm xúc nhận được khi Noza đang chạy).",
+                     "Who reacted is not known for this message (only reactions received while Noza is running).")
         font.pixelSize: Theme.fontSmall
         color: ThemeManager.secondaryTextColor
     }

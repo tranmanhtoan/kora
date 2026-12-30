@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="noza-sea" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#17323C"/>
+      <stop offset="100%" stop-color="#0F2128"/>
+    </linearGradient>
+    <linearGradient id="noza-sheen" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F7EEE7" stop-opacity="0.10"/>
+      <stop offset="45%" stop-color="#F7EEE7" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+  <rect x="20" y="20" width="472" height="472" rx="112" fill="url(#noza-sea)"/>
+  <rect x="20" y="20" width="472" height="472" rx="112" fill="url(#noza-sheen)"/>
+  <rect x="23" y="23" width="466" height="466" rx="109" fill="none" stroke="#F7EEE7" stroke-opacity="0.14" stroke-width="3"/>
+  <!-- Warm terracotta diagonal bridge -->
+  <path fill="#F4B79C" d="M188 122l164 218c6 8 4 20-4 26l-24 18c-8 6-20 4-26-4L134 162c-6-8-4-20 4-26l24-18c8-6 20-4 26 4z"/>
+  <!-- Warm parchment geometric N pillars -->
+  <rect x="132" y="114" width="66" height="284" rx="18" fill="#F7EEE7"/>
+  <rect x="314" y="114" width="66" height="284" rx="18" fill="#F7EEE7"/>
+</svg>

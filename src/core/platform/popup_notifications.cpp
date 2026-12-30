@@ -221,7 +221,7 @@ void PopupNotifications::sendTestPopup() {
     ++m_testSeq;
     Item item;
     item.key = m_coalesceBursts ? QStringLiteral("test:demo") : QStringLiteral("test:demo:%1").arg(m_testSeq);
-    item.title = QStringLiteral("Kora Pop-up");
+    item.title = QStringLiteral("Noza Pop-up");
     item.body = QStringLiteral("Tin nhắn thử #%1 — bấm trả lời nhanh hoặc rê chuột để tạm dừng đếm ngược.").arg(m_testSeq);
     item.canReply = true;
     item.replyPlaceholder = QStringLiteral("Nhập trả lời nhanh…");

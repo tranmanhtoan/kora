@@ -5,6 +5,8 @@
 
 #include <QSet>
 #include <QGuiApplication>
+#include <QQuickWindow>
+#include <QSGRendererInterface>
 #include <QFont>
 #include <QPalette>
 #include <QProcessEnvironment>
@@ -40,6 +42,7 @@ ThemeManager::ThemeManager(QObject* parent)
     restore(m_scrollFeel, WheelScroll::Instant, WheelScroll::Soft, "appearance/scrollFeel");
     restore(m_scrollSpeed, WheelScroll::Slow, WheelScroll::Fast, "appearance/scrollSpeed");
     restore(m_reducedMotion, 0, 1, "appearance/reducedMotion");
+    restore(m_glassEffects, 0, 1, "appearance/glassEffects");
     m_accentPreset = normalizeAccentPreset(settings.value("appearance/accentPreset", QStringLiteral("orange")).toString());
     const QColor storedCustom(settings.value("appearance/customAccent", QStringLiteral("#F45C25")).toString());
     if (storedCustom.isValid()) m_customAccent = QColor(storedCustom.rgb());
@@ -139,6 +142,11 @@ void ThemeManager::personalize(int& field, int value, int lowest, int highest, c
     emit personalizationChanged();
 }
 
+bool ThemeManager::effectiveGlassEffects() const {
+    if (m_glassEffects == 0 || m_reducedMotion != 0) return false;
+    return QQuickWindow::graphicsApi() != QSGRendererInterface::Software;
+}
+
 void ThemeManager::resetAppearance() {
     setCornerStyle(CornersRound);
     setAvatarShape(AvatarCircle);
@@ -149,6 +157,7 @@ void ThemeManager::resetAppearance() {
     setScrollFeel(WheelScroll::Crisp);
     setScrollSpeed(WheelScroll::Medium);
     setReducedMotion(false);
+    setGlassEffects(true);
     setFontChoice({});
     setLightVariant(LightStandard);
     setDarkVariant(DarkStandard);

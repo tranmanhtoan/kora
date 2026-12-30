@@ -130,6 +130,98 @@ Rectangle {
         }
     }
 
+    component PlatformButton: Rectangle {
+        id: pbtn
+        property string platformId: ""
+        property string icon: ""
+        property color brandColor: Theme.zaloBlue
+        property string tip: ""
+        property bool active: false
+        property bool connected: false
+        property int badge: 0
+        signal clicked()
+
+        Layout.alignment: Qt.AlignHCenter
+        Layout.preferredWidth: root.compact ? Theme.dp(36) : Theme.dp(40)
+        Layout.preferredHeight: root.compact ? Theme.dp(36) : Theme.dp(40)
+        radius: Theme.radiusMedium
+        color: pbtn.active ? pbtn.brandColor
+               : (pbtnMouse.containsMouse ? ThemeManager.railButtonHoverColor : ThemeManager.railSurfaceTint)
+        Behavior on color { ColorAnimation { duration: Theme.animFast } }
+
+        Rectangle {
+            anchors.left: parent.left
+            anchors.leftMargin: -Theme.dp(7)
+            anchors.verticalCenter: parent.verticalCenter
+            width: Theme.dp(3)
+            height: pbtn.active ? Theme.dp(18) : 0
+            radius: width / 2
+            color: pbtn.brandColor
+            opacity: pbtn.active ? 1.0 : 0.0
+            Behavior on height { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
+        }
+
+        ZIcon {
+            anchors.centerIn: parent
+            name: pbtn.icon
+            size: root.compact ? 18 : 20
+            color: pbtn.active ? "#FFFFFF" : ThemeManager.railForegroundColor
+            opacity: pbtn.active || pbtnMouse.containsMouse ? 1.0 : 0.78
+        }
+
+        Rectangle {
+            visible: pbtn.connected && !pbtn.active
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.margins: Theme.dp(2)
+            width: Theme.dp(8)
+            height: Theme.dp(8)
+            radius: width / 2
+            color: "#22C55E"
+            border.color: root.color
+            border.width: 1.5
+        }
+
+        Rectangle {
+            visible: pbtn.badge > 0
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.topMargin: -Theme.dp(3)
+            anchors.rightMargin: -Theme.dp(4)
+            height: Theme.dp(17)
+            width: Math.max(Theme.dp(17), pBadgeText.implicitWidth + Theme.dp(8))
+            radius: height / 2
+            color: Theme.badgeRed
+            border.color: root.color
+            border.width: 1.5
+
+            ZText {
+                id: pBadgeText
+                anchors.centerIn: parent
+                mono: true
+                text: pbtn.badge > 99 ? "99+" : "" + pbtn.badge
+                color: "#FFFFFF"
+                font.pixelSize: Theme.fontMicro
+                font.weight: Font.DemiBold
+            }
+        }
+
+        MouseArea {
+            id: pbtnMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: pbtn.clicked()
+        }
+
+        ZTip {
+            shown: pbtnMouse.containsMouse && pbtn.tip !== ""
+            openDelay: 350
+            text: pbtn.tip
+        }
+    }
+
     component LabelFolder: Item {
         id: folder
         objectName: "labelFolderItem"
@@ -339,14 +431,94 @@ Rectangle {
             }
         }
 
+        // Platform Switcher (Zalo / Telegram / WhatsApp / LINE)
+        PlatformButton {
+            visible: PlatformManager.showPlatformIcons && PlatformManager.showZaloIcon && PlatformManager.hasAnyExternalIconVisible
+            platformId: "zalo"
+            icon: "zalo_platform"
+            brandColor: "#0068FF"
+            tip: "Zalo"
+            active: PlatformManager.isZaloActive
+            connected: ZaloClient.isConnected
+            badge: PlatformManager.isZaloActive ? 0 : ZaloClient.conversationModel.totalUnreadCount
+            onClicked: PlatformManager.setActivePlatform("zalo")
+        }
+
+        PlatformButton {
+            visible: PlatformManager.showPlatformIcons && PlatformManager.showTelegramIcon && PlatformManager.telegram.enabled
+            platformId: "telegram"
+            icon: "telegram"
+            brandColor: PlatformManager.telegram.accentColor
+            tip: "Telegram"
+            active: PlatformManager.activePlatform === "telegram"
+            connected: PlatformManager.telegram.connected
+            badge: PlatformManager.telegram.unreadCount
+            onClicked: PlatformManager.setActivePlatform("telegram")
+        }
+
+        PlatformButton {
+            visible: PlatformManager.showPlatformIcons && PlatformManager.showWhatsAppIcon && PlatformManager.whatsapp.enabled
+            platformId: "whatsapp"
+            icon: "whatsapp"
+            brandColor: PlatformManager.whatsapp.accentColor
+            tip: "WhatsApp"
+            active: PlatformManager.activePlatform === "whatsapp"
+            connected: PlatformManager.whatsapp.connected
+            badge: PlatformManager.whatsapp.unreadCount
+            onClicked: PlatformManager.setActivePlatform("whatsapp")
+        }
+
+        PlatformButton {
+            visible: PlatformManager.showPlatformIcons && PlatformManager.showLineIcon && PlatformManager.line.enabled
+            platformId: "line"
+            icon: "line"
+            brandColor: PlatformManager.line.accentColor
+            tip: "LINE"
+            active: PlatformManager.activePlatform === "line"
+            connected: PlatformManager.line.connected
+            badge: PlatformManager.line.unreadCount
+            onClicked: PlatformManager.setActivePlatform("line")
+        }
+
+        PlatformButton {
+            visible: PlatformManager.showPlatformIcons && PlatformManager.showTeamsIcon && PlatformManager.teams.enabled
+            platformId: "teams"
+            icon: "teams"
+            brandColor: PlatformManager.teams.accentColor
+            tip: "MS Teams"
+            active: PlatformManager.activePlatform === "teams"
+            connected: PlatformManager.teams.connected
+            badge: PlatformManager.teams.unreadCount
+            onClicked: PlatformManager.setActivePlatform("teams")
+        }
+
+        RailButton {
+            visible: PlatformManager.showConnectionsButton
+            icon: "plug"
+            outline: true
+            tip: I18n.t("Kết nối Telegram · WhatsApp · LINE · MS Teams", "Connect Telegram · WhatsApp · LINE · MS Teams")
+            active: false
+            onClicked: ZaloClient.openSettings("connections")
+        }
+
+        ZMenuDivider {
+            visible: PlatformManager.hasAnyExternalIconVisible || PlatformManager.showConnectionsButton
+            color: ThemeManager.railDividerColor
+            Layout.leftMargin: Theme.dp(10)
+            Layout.rightMargin: Theme.dp(10)
+            Layout.topMargin: Theme.dp(2)
+            Layout.bottomMargin: Theme.dp(2)
+        }
+
         RailButton {
             icon: "rail_chat"
             activeIcon: "rail_chat_on"
             tip: I18n.t("Tin nhắn", "Messages")
-            active: root.currentTab === "messages" && (!root.foldersShown || ZaloClient.conversationModel.labelFilters.length === 0)
+            active: PlatformManager.isZaloActive && root.currentTab === "messages" && (!root.foldersShown || ZaloClient.conversationModel.labelFilters.length === 0)
                     && !(ZaloClient.currentConversationId !== "" && ZaloClient.currentConversationId === ZaloClient.myCloudId)
-            badge: ZaloClient.conversationModel.totalUnreadCount
+            badge: PlatformManager.isZaloActive ? ZaloClient.conversationModel.totalUnreadCount : 0
             onClicked: {
+                PlatformManager.setActivePlatform("zalo");
                 ZaloClient.openMessagesTab();
                 if (root.foldersShown) ZaloClient.conversationModel.setLabelFilter(0);
             }
@@ -356,9 +528,10 @@ Rectangle {
             objectName: "contactsRailButton"
             icon: "rail_contacts"
             tip: I18n.t("Danh bạ", "Contacts")
-            active: root.currentTab === "contacts"
+            active: PlatformManager.isZaloActive && root.currentTab === "contacts"
             badge: ZaloClient.unreadFriendRequestCount
             onClicked: {
+                PlatformManager.setActivePlatform("zalo");
                 ZaloClient.setCurrentNavigationTab("contacts");
                 if (ZaloClient.contactModel.activeCategory === "") {
                     ZaloClient.contactModel.setCategoryFilter("friends");
@@ -395,14 +568,17 @@ Rectangle {
                         id: labelFolderItem
                         required property LabelView modelData
                         row: modelData
-                        active: ZaloClient.currentNavigationTab === "messages" && ZaloClient.conversationModel.labelFilters.includes(modelData.id)
+                        active: PlatformManager.isZaloActive && ZaloClient.currentNavigationTab === "messages" && ZaloClient.conversationModel.labelFilters.includes(modelData.id)
                         onContextRequested: function(source: Item) { root.openLabelMenu(source, labelFolderItem.row); }
                         onClicked: {
-                            const alone = labelFolderItem.active && ZaloClient.conversationModel.labelFilters.length === 1;
+                            const alone = PlatformManager.isZaloActive && labelFolderItem.active
+                                          && ZaloClient.conversationModel.labelFilters.length === 1;
+                            PlatformManager.setActivePlatform("zalo");
                             ZaloClient.setCurrentNavigationTab("messages");
                             ZaloClient.conversationModel.setLabelFilter(alone ? 0 : modelData.id);
                         }
                         onAddRequested: {
+                            PlatformManager.setActivePlatform("zalo");
                             ZaloClient.setCurrentNavigationTab("messages");
                             ZaloClient.conversationModel.toggleLabelFilter(modelData.id);
                         }
@@ -416,10 +592,11 @@ Rectangle {
         RailButton {
             visible: ZaloClient.showKikiButton
             icon: "rail_kiki"
-            tip: I18n.t("Kora AI", "Kora AI")
-            active: root.currentTab === "kiki"
+            tip: I18n.t("Noza AI", "Noza AI")
+            active: PlatformManager.isZaloActive && root.currentTab === "kiki"
             badge: McpServer.hasPendingApproval ? 1 : 0
             onClicked: {
+                PlatformManager.setActivePlatform("zalo");
                 ZaloClient.setCurrentNavigationTab("kiki");
             }
         }
@@ -427,8 +604,9 @@ Rectangle {
         RailButton {
             icon: "rail_docs"
             tip: I18n.t("Tài liệu của tôi", "My Documents")
-            active: root.currentTab === "cloud" || (root.currentTab === "messages" && ZaloClient.currentConversationId !== "" && ZaloClient.currentConversationId === ZaloClient.myCloudId)
+            active: PlatformManager.isZaloActive && (root.currentTab === "cloud" || (root.currentTab === "messages" && ZaloClient.currentConversationId !== "" && ZaloClient.currentConversationId === ZaloClient.myCloudId))
             onClicked: {
+                PlatformManager.setActivePlatform("zalo");
                 ZaloClient.openMyCloud();
             }
         }
@@ -751,7 +929,7 @@ Rectangle {
 
                 ZMenuRow {
                     icon: "screenshot"
-                    label: I18n.t("Chụp cửa sổ Kora", "Capture Kora window")
+                    label: I18n.t("Chụp cửa sổ Noza", "Capture Noza window")
                     shortcut: ZaloClient.shortcuts.primaryText("app.screenshotWindow")
                     onTriggered: {
                         snipMenu.close();
@@ -771,7 +949,7 @@ Rectangle {
 
                 ZMenuRow {
                     icon: "crop"
-                    label: I18n.t("Chụp màn hình kèm Kora", "Capture screen with Kora")
+                    label: I18n.t("Chụp màn hình kèm Noza", "Capture screen with Noza")
                     onTriggered: {
                         snipMenu.close();
                         ZaloClient.screenshot.captureRegion(false);
@@ -780,7 +958,7 @@ Rectangle {
 
                 ZMenuRow {
                     icon: "crop"
-                    label: I18n.t("Chụp màn hình ẩn Kora", "Capture screen hiding Kora")
+                    label: I18n.t("Chụp màn hình ẩn Noza", "Capture screen hiding Noza")
                     onTriggered: {
                         snipMenu.close();
                         ZaloClient.screenshot.captureRegion(true);

@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 44" width="160" height="44">
   <defs>
-    <linearGradient id="kora-wm-sea" x1="0%" y1="0%" x2="100%" y2="100%">
+    <linearGradient id="noza-wm-sea" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#17323C"/>
       <stop offset="100%" stop-color="#0F2128"/>
     </linearGradient>
   </defs>
   <g transform="translate(2, 4) scale(0.0703125)">
-    <rect x="20" y="20" width="472" height="472" rx="112" fill="url(#kora-wm-sea)"/>
+    <rect x="20" y="20" width="472" height="472" rx="112" fill="url(#noza-wm-sea)"/>
     <rect x="23" y="23" width="466" height="466" rx="109" fill="none" stroke="#F7EEE7" stroke-opacity="0.16" stroke-width="8"/>
-    <path fill="#F7EEE7" d="M150 132c0-10 8-18 18-18h36c10 0 18 8 18 18v248c0 10-8 18-18 18h-36c-10 0-18-8-18-18V132z"/>
-    <path fill="#F7EEE7" d="M234 256l102-134c7-9 19-11 28-6l24 13c9 5 12 17 5 25L294 282l-60-26z"/>
-    <path fill="#F4B79C" d="M262 246l134 120c8 7 8 20 0 28l-19 17c-8 7-20 7-28 0L224 294l38-48z"/>
+    <path fill="#F4B79C" d="M188 122l164 218c6 8 4 20-4 26l-24 18c-8 6-20 4-26-4L134 162c-6-8-4-20 4-26l24-18c8-6 20-4 26 4z"/>
+    <rect x="132" y="114" width="66" height="284" rx="18" fill="#F7EEE7"/>
+    <rect x="314" y="114" width="66" height="284" rx="18" fill="#F7EEE7"/>
   </g>
-  <text x="48" y="31" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="25" font-weight="700" letter-spacing="-0.4" fill="#141210">Kora</text>
+  <text x="48" y="31" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="25" font-weight="700" letter-spacing="-0.4" fill="#141210">Noza</text>
 </svg>

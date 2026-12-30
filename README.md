@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="assets/icons/kora.svg" width="96" alt="Kora logo">
+<img src="assets/icons/noza.svg" width="96" alt="Noza logo">
 
-# Kora
+# Noza
 
 **A fast, local-first native desktop messenger for macOS and Windows.<br>Zero Electron. Built for everyday chat, with AI &amp; MCP power tools when you need them.**
 
-[![Build](https://github.com/tranmanhtoan/kora/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tranmanhtoan/kora/actions/workflows/ci.yml)
+[![Build](https://github.com/tranmanhtoan/noza/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tranmanhtoan/noza/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-e09a78)](LICENSE)
 ![Platforms](https://img.shields.io/badge/macOS%20%7C%20Windows-native-17323c)
 ![Stack](https://img.shields.io/badge/C%2B%2B20-Qt%206-17323c)
@@ -16,19 +16,19 @@
 
 </div>
 
-<img src="docs/media/kora-dark.png" width="100%" alt="Kora native desktop messenger in Coastal Warm Dark theme">
+<img src="docs/media/noza-dark.png" width="100%" alt="Noza native desktop messenger in Coastal Warm Dark theme">
 
-<div align="center"><sub>Captured directly from Kora's native Qt 6 Metal renderer — see <a href="#command-palette">Command Palette</a> and <a href="#native-macos-and-windows-polish">Light Mode</a> below.</sub></div>
+<div align="center"><sub>Captured directly from Noza's native Qt 6 Metal renderer — see <a href="#command-palette">Command Palette</a> and <a href="#native-macos-and-windows-polish">Light Mode</a> below.</sub></div>
 
 > [!WARNING]
-> **Account safety notice:** Kora connects to Zalo using an unofficial protocol. Zalo does not endorse third-party clients and may restrict accounts that use them. Test with a secondary account first.
+> **Account safety notice:** Noza connects to Zalo using an unofficial protocol. Zalo does not endorse third-party clients and may restrict accounts that use them. Test with a secondary account first.
 
 ## Why
 
-Most desktop messengers ship an entire Chromium browser per app. Kora is native **C++20 and Qt 6 (QML AOT)**, rendering directly through **Metal** on macOS and **Direct3D 11** on Windows — no Electron and no web view. Heavy work like OCR and PDF rendering runs in isolated helper processes so the main window stays responsive.
+Most desktop messengers ship an entire Chromium browser per app. Noza is native **C++20 and Qt 6 (QML AOT)**, rendering directly through **Metal** on macOS and **Direct3D 11** on Windows — no Electron and no web view. Heavy work like OCR and PDF rendering runs in isolated helper processes so the main window stays responsive.
 
 - **Lightweight footprint:** A self-contained macOS `.dmg` is ~80 MB; measured Windows Debug `ram_probe` sits around **101–105 MB** private working set while idle and scrolling 3,000 messages ([methodology](docs/measurements.md)).
-- **Local-first & isolated:** Kora keeps its own app identity (`dev.trantoan.kora`), local SQLite database, Keychain/Credential Manager entries, and backup folders — completely separate from Nola or Zalos.
+- **Local-first & isolated:** Noza keeps its own app identity (`dev.trantoan.noza`), local SQLite database, Keychain/Credential Manager entries, and backup folders — completely separate from Nola or Zalos.
 - **AI-ready without giving up control:** Local hybrid search and a built-in `127.0.0.1` MCP server let your AI tools read, search, and draft safely, while every outgoing message requires your explicit click inside the app.
 
 ## Features
@@ -58,7 +58,7 @@ Everything extra stays out of your way until you turn it on in Settings.
 
 #### Native macOS and Windows polish
 
-<img src="docs/media/kora-light.png" width="100%" alt="Kora in Coastal Warm Light mode">
+<img src="docs/media/noza-light.png" width="100%" alt="Noza in Coastal Warm Light mode">
 
 - **macOS (Apple Silicon):** Native Metal rendering, macOS Keychain secret storage, Menu Bar `NSStatusItem` with unread badge, native `NSOpenPanel`/`NSSavePanel`, LaunchAgent login item, and standard macOS shortcuts (`Cmd+K`, `Cmd+,`).
 - **Windows (x86_64):** Direct3D 11 rendering, Windows Credential Manager, NSIS installer and portable `.zip` builds.
@@ -67,9 +67,9 @@ Everything extra stays out of your way until you turn it on in Settings.
 
 #### Command Palette
 
-<img src="docs/media/kora-palette.png" width="100%" alt="Kora Command Palette overlay">
+<img src="docs/media/noza-palette.png" width="100%" alt="Noza Command Palette overlay">
 
-Press **`Cmd+K`** (macOS) or **`Ctrl+K`** (Windows) from anywhere in Kora:
+Press **`Cmd+K`** (macOS) or **`Ctrl+K`** (Windows) from anywhere in Noza:
 
 - **Fuzzy jump** to any conversation in milliseconds.
 - Prefix with **`>`** to run quick actions (toggle Dark/Light mode, Floating Pop-ups, Test Pop-up, Quiet Hours, Anti-peeking, Settings, AI &amp; MCP).
@@ -85,14 +85,14 @@ Press **`Cmd+K`** (macOS) or **`Ctrl+K`** (Windows) from anywhere in Kora:
 
 Connect **Claude Desktop**, **Cursor**, **Antigravity**, or any MCP client directly to your local chat workspace:
 
-- **Dual transport:** Streamable HTTP bound strictly to `127.0.0.1:<port>` (authenticated with a Keychain-stored Bearer Token) **plus** a CLI stdio bridge (`kora --mcp`) that forwards to the running Kora instance.
+- **Dual transport:** Streamable HTTP bound strictly to `127.0.0.1:<port>` (authenticated with a Keychain-stored Bearer Token) **plus** a CLI stdio bridge (`noza --mcp`) that forwards to the running Noza instance.
 - **Human-in-the-Loop by design:** Read, search, and draft tools work immediately; **`send_message` always opens an in-app approval dialog** showing the caller, recipient, and exact message text. Nothing is ever sent without your click.
 
 | MCP Tool | Access | Behavior |
 |---|---|---|
 | `list_conversations` | Read | Lists recent conversations and unread state |
 | `get_messages` | Read | Reads messages from a specific conversation |
-| `search_messages` | Read | Queries Kora's local Hybrid Search (`FTS5` + Vector) |
+| `search_messages` | Read | Queries Noza's local Hybrid Search (`FTS5` + Vector) |
 | `create_draft` | Write (local) | Prepares a reply draft in the composer without sending |
 | `send_message` | **Approval required** | Opens in-app confirmation modal; returns `denied` on reject/timeout |
 
@@ -110,7 +110,7 @@ Connect **Claude Desktop**, **Cursor**, **Antigravity**, or any MCP client direc
 
 #### In-app PDF viewer
 
-- Inspect PDF attachments directly inside Kora via an isolated PDFium helper process without launching an external reader.
+- Inspect PDF attachments directly inside Noza via an isolated PDFium helper process without launching an external reader.
 
 ### Shortcuts, privacy and safety
 
@@ -125,24 +125,24 @@ Connect **Claude Desktop**, **Cursor**, **Antigravity**, or any MCP client direc
 
 #### Privacy and security
 
-- **Zero telemetry:** Kora sends no analytics, crash pings, or tracking beacons. Full connection breakdown in [PRIVACY.md](PRIVACY.md).
+- **Zero telemetry:** Noza sends no analytics, crash pings, or tracking beacons. Full connection breakdown in [PRIVACY.md](PRIVACY.md).
 - **OS-native secret storage:** Backup keys and MCP Bearer Tokens are stored in macOS Keychain / Windows Credential Manager.
 - **Local-only MCP:** The MCP server never binds to `0.0.0.0` and never bypasses in-app approval for `send_message`. See [SECURITY.md](SECURITY.md) for reporting vulnerabilities.
 
 ### About these images
 
-Every screenshot above is rendered directly by Kora's own Qt 6 Metal renderer using [`tools/capture_shots.cpp`](tools/capture_shots.cpp) with sample conversations — no mockups or external graphic editors.
+Every screenshot above is rendered directly by Noza's own Qt 6 Metal renderer using [`tools/capture_shots.cpp`](tools/capture_shots.cpp) with sample conversations — no mockups or external graphic editors.
 
 ## Install
 
-Download the latest build from [Releases](https://github.com/tranmanhtoan/kora/releases) (or CI artifacts on [Actions](https://github.com/tranmanhtoan/kora/actions)):
+Download the latest build from [Releases](https://github.com/tranmanhtoan/noza/releases) (or CI artifacts on [Actions](https://github.com/tranmanhtoan/noza/actions)):
 
-- **macOS (Apple Silicon):** Open `Kora-*-macos-arm64.dmg` and drag **Kora.app** to **Applications**.
+- **macOS (Apple Silicon):** Open `Noza-*-macos-arm64.dmg` and drag **Noza.app** to **Applications**.
   - Builds are ad-hoc signed, so macOS Gatekeeper may warn on first launch. Compare the SHA-256 checksum first, then remove the quarantine flag if needed:
     ```bash
-    xattr -dr com.apple.quarantine /Applications/Kora.app
+    xattr -dr com.apple.quarantine /Applications/Noza.app
     ```
-- **Windows (x86_64):** Run `*-setup.exe` (NSIS installer) or extract the portable `*.zip` — or install via Winget once published (`winget install Kora`; see [packaging/winget/README.md](packaging/winget/README.md)).
+- **Windows (x86_64):** Run `*-setup.exe` (NSIS installer) or extract the portable `*.zip` — or install via Winget once published (`winget install Noza`; see [packaging/winget/README.md](packaging/winget/README.md)).
   - The installer is not code-signed yet, so Windows SmartScreen may show an unknown publisher prompt. Verify the SHA-256 checksum on the release page before running.
 
 ## Build from source
@@ -152,17 +152,17 @@ Download the latest build from [Releases](https://github.com/tranmanhtoan/kora/r
 Install dependencies via Homebrew (`qt`, `openssl@3`, `ninja`, `cmake`, `pkg-config`, `zstd`, `libsodium`, `xz`, `jpeg-turbo`), then:
 
 ```bash
-git clone https://github.com/tranmanhtoan/kora.git
-cd kora
+git clone https://github.com/tranmanhtoan/noza.git
+cd noza
 bash scripts/build-mac.sh
-# Outputs: dist/Kora.app and dist/Kora-1.0.0-macos-arm64.dmg
+# Outputs: dist/Noza.app and dist/Noza-1.0.0-macos-arm64.dmg
 ```
 
 ### Windows (MSYS2 UCRT64)
 
 ```powershell
-git clone https://github.com/tranmanhtoan/kora.git
-cd kora
+git clone https://github.com/tranmanhtoan/noza.git
+cd noza
 powershell -ExecutionPolicy Bypass -File .\scripts\build-win.ps1
 # Or with PowerShell 7: pwsh scripts/build-win.ps1
 # Outputs: dist-win/*-setup.exe and dist-win/*.zip
@@ -174,7 +174,7 @@ Bug reports from different macOS and Windows setups are especially helpful. Read
 
 ### Roadmap
 
-- **v1.0 (Current):** Independent Kora identity, macOS `.dmg` & Windows `.exe`/`.zip` CI/CD, Controllable Floating Pop-ups, Command Palette (`Cmd/Ctrl+K`), Local Hybrid Semantic Search, Built-in Local MCP Server (Human-in-the-Loop)
+- **v1.0 (Current):** Independent Noza identity, macOS `.dmg` & Windows `.exe`/`.zip` CI/CD, Controllable Floating Pop-ups, Command Palette (`Cmd/Ctrl+K`), Local Hybrid Semantic Search, Built-in Local MCP Server (Human-in-the-Loop)
 - **v1.1+:** Decoupled `IMessengerAdapter` interface, native Telegram (`TDLib`) support, Unified Inbox & Split Triage
 - **v2.0:** Local AI Catch-up Summary, Personal Mini-CRM & Contact Merge, Workflow Hooks (Notion / Sheets export)
 
@@ -182,6 +182,6 @@ See [CHANGELOG.md](CHANGELOG.md) for detailed release history and [KORA_HANDOFF.
 
 ## License and credits
 
-Kora is released under the [MIT License](LICENSE).
+Noza is released under the [MIT License](LICENSE).
 
-Kora builds upon the open-source work of [Nola](https://github.com/chocodev11/nola) (`v1.9.0`) and [Zalos](https://github.com/cpfriend1721994/zalos) (`v1.7.1`). Bundled libraries and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Product names belong to their respective owners and imply no affiliation or endorsement.
+Noza builds upon the open-source work of [Nola](https://github.com/chocodev11/nola) (`v1.9.0`) and [Zalos](https://github.com/cpfriend1721994/zalos) (`v1.7.1`). Bundled libraries and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Product names belong to their respective owners and imply no affiliation or endorsement.

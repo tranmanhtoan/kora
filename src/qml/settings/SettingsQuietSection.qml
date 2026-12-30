@@ -24,7 +24,7 @@ ColumnLayout {
             objectName: "quietEnabledToggle"
             grouped: true
             title: I18n.t("Bật giờ yên lặng", "Turn on quiet hours")
-            subtitle: I18n.t("Trong khung giờ này Kora không hiện thông báo và không kêu, tin chưa đọc vẫn được đếm",
+            subtitle: I18n.t("Trong khung giờ này Noza không hiện thông báo và không kêu, tin chưa đọc vẫn được đếm",
                              "No notifications or sounds in these hours; unread counts keep working")
             checked: NotificationRules.enabled
             onToggled: function(value: bool): void { NotificationRules.enabled = value; }

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(kora VERSION 1.0.2 LANGUAGES C CXX)
+project(noza VERSION 1.1.0 LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJCXX)
 endif()
@@ -39,10 +39,10 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
-set(APP_NAME "Kora")
-set(APP_ASCII_NAME "Kora")
-set(APP_SLUG "kora")
-set(APP_ID "dev.trantoan.kora")
+set(APP_NAME "Noza")
+set(APP_ASCII_NAME "Noza")
+set(APP_SLUG "noza")
+set(APP_ID "dev.trantoan.noza")
 configure_file(src/core/app_identity.h.in generated/app_identity.h @ONLY)
 include_directories(${CMAKE_CURRENT_BINARY_DIR}/generated)
 
@@ -299,6 +299,18 @@ set(ZALOS_COMMON_SOURCES
     src/core/mcp/mcp_server.cpp
     src/core/mcp/mcp_stdio_bridge.h
     src/core/mcp/mcp_stdio_bridge.cpp
+    src/core/platforms/messenger_adapter.h
+    src/core/platforms/messenger_adapter.cpp
+    src/core/platforms/sidecar_protocol.h
+    src/core/platforms/sidecar_protocol.cpp
+    src/core/platforms/telegram_adapter.h
+    src/core/platforms/telegram_adapter.cpp
+    src/core/platforms/sidecar_adapter.h
+    src/core/platforms/sidecar_adapter.cpp
+    src/core/platforms/teams_adapter.h
+    src/core/platforms/teams_adapter.cpp
+    src/core/platforms/platform_manager.h
+    src/core/platforms/platform_manager.cpp
     src/core/models/list_diff.h
     src/core/models/conversation_model.h
     src/core/models/conversation_model.cpp
@@ -381,6 +393,7 @@ if(ZALOS_LINUX)
     )
     set(ZALOS_PLATFORM_APP_SOURCES
         src/core/platform/theme_system.cpp
+        src/core/platform/native_webview_stub.cpp
     )
 elseif(WIN32)
     list(APPEND ZALOS_COMMON_SOURCES
@@ -410,6 +423,7 @@ elseif(WIN32)
     set(ZALOS_PLATFORM_APP_SOURCES
         src/core/platform/win/theme_system.cpp
         src/core/platform/win/file_picker.cpp
+        src/core/platform/native_webview_stub.cpp
         src/core/platform/win/region_selector.h
         src/core/platform/win/region_selector.cpp
         src/core/platform/win/record_desktop.h
@@ -430,10 +444,12 @@ elseif(APPLE)
     set(ZALOS_PLATFORM_APP_SOURCES
         src/core/platform/mac/theme_system.cpp
         src/core/platform/mac/file_picker.mm
+        src/core/platform/mac/native_webview_mac.mm
     )
     set_source_files_properties(
         src/core/platform/mac/system_tray.mm
         src/core/platform/mac/file_picker.mm
+        src/core/platform/mac/native_webview_mac.mm
         PROPERTIES
             COMPILE_OPTIONS "-fobjc-arc"
             SKIP_PRECOMPILE_HEADERS ON
@@ -556,6 +572,7 @@ elseif(APPLE)
         "-framework CoreFoundation"
         "-framework Security"
         "-framework UniformTypeIdentifiers"
+        "-framework WebKit"
     )
 elseif(WIN32)
     target_link_libraries(zalos_core_common PUBLIC advapi32 crypt32 user32 shell32 ole32 uuid dwmapi gdi32 comdlg32 winspool mfuuid d3d11 dxgi runtimeobject strmiids)
@@ -676,6 +693,8 @@ set(ZALOS_APP_SOURCES
     src/core/platform/dependency_report.cpp
     src/core/platform/file_picker.h
     src/core/platform/file_picker.cpp
+    src/core/platform/native_webview.h
+    src/core/platform/native_webview.cpp
     src/core/platform/busy_arc_item.h
     src/core/platform/busy_arc_item.cpp
     src/core/platform/annotation_canvas_item.h
@@ -970,9 +989,12 @@ qt_add_qml_module(zalos_app
         src/qml/modals/CommandPalette.qml
         src/qml/modals/McpApprovalDialog.qml
         src/qml/settings/SettingsAiMcpTab.qml
+        src/qml/settings/SettingsConnectionsTab.qml
+        src/qml/platforms/PlatformWorkspace.qml
+        src/qml/platforms/TeamsWebWorkspace.qml
     RESOURCES
-        assets/icons/kora.svg
-        assets/icons/kora-symbolic.svg
+        assets/icons/noza.svg
+        assets/icons/noza-symbolic.svg
         assets/brand/cat-asleep.svg
         assets/brand/cat-hello.svg
         assets/brand/wordmark-dark.svg
@@ -1064,8 +1086,8 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 target_link_libraries(zalos PRIVATE zalos_app zalos_appplugin)
 
-qt_add_executable(kora_shots EXCLUDE_FROM_ALL tools/capture_shots.cpp)
-target_link_libraries(kora_shots PRIVATE zalos_app zalos_appplugin)
+qt_add_executable(noza_shots EXCLUDE_FROM_ALL tools/capture_shots.cpp)
+target_link_libraries(noza_shots PRIVATE zalos_app zalos_appplugin)
 if(WIN32)
     enable_language(RC)
     configure_file(cmake/win_version.rc.in generated/win_version.rc @ONLY)

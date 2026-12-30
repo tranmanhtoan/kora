@@ -58,22 +58,82 @@ Window {
                 required property var modelData
                 readonly property string itemKey: modelData.key ?? ""
                 readonly property bool replying: popupHost.activeReplyKey === itemKey
+                readonly property string platformTag: {
+                    if (itemKey.startsWith("platform:telegram:")) return "Telegram";
+                    if (itemKey.startsWith("platform:whatsapp:")) return "WhatsApp";
+                    if (itemKey.startsWith("platform:line:")) return "LINE";
+                    if (itemKey.startsWith("platform:teams:")) return "MS Teams";
+                    return "";
+                }
+                readonly property color platformAccent: {
+                    if (itemKey.startsWith("platform:telegram:")) return "#2AABEE";
+                    if (itemKey.startsWith("platform:whatsapp:")) return "#25D366";
+                    if (itemKey.startsWith("platform:line:")) return "#06C755";
+                    if (itemKey.startsWith("platform:teams:")) return "#6264A7";
+                    return ThemeManager.primaryColor;
+                }
 
                 width: stackColumn.width
                 height: cardLayout.implicitHeight + Theme.dp(20)
-                radius: Theme.radiusMedium
+                radius: Theme.glassEnabled ? Theme.radiusLarge : Theme.radiusMedium
                 clip: true
-                color: ThemeManager.elevatedSurfaceColor
+                color: Theme.glassSurface
                 border.width: 1
-                border.color: ThemeManager.popupBorderColor
-                property real enterOffset: Theme.reducedMotion ? 0 : (popupHost.isRight ? Theme.dp(24) : -Theme.dp(24))
+                border.color: cardHover.containsMouse
+                              ? Qt.rgba(card.platformAccent.r, card.platformAccent.g, card.platformAccent.b,
+                                        ThemeManager.isDarkMode ? 0.55 : 0.45)
+                              : Theme.glassBorder
+                Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
+                Behavior on height {
+                    enabled: !Theme.reducedMotion
+                    SpringAnimation { spring: 5.2; damping: 0.42; epsilon: 0.5 }
+                }
+
+                property real enterOffset: Theme.reducedMotion ? 0 : (popupHost.isRight ? Theme.dp(28) : -Theme.dp(28))
+                property real enterScale: Theme.reducedMotion ? 1.0 : 0.94
                 opacity: Theme.reducedMotion ? 1.0 : 0.0
+                scale: enterScale
                 transform: Translate { x: card.enterOffset }
-                Behavior on enterOffset { NumberAnimation { duration: Theme.animSlow; easing.type: Easing.OutCubic } }
-                Behavior on opacity { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
+                Behavior on enterOffset {
+                    enabled: !Theme.reducedMotion
+                    SpringAnimation { spring: 4.6; damping: 0.36; epsilon: 0.25 }
+                }
+                Behavior on enterScale {
+                    enabled: !Theme.reducedMotion
+                    SpringAnimation { spring: 4.8; damping: 0.38; epsilon: 0.002 }
+                }
+                Behavior on opacity { NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic } }
                 Component.onCompleted: {
                     card.enterOffset = 0;
+                    card.enterScale = 1.0;
                     card.opacity = 1.0;
+                }
+
+                // Subtle top specular highlight for glass pill depth
+                Rectangle {
+                    visible: Theme.glassEnabled
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.leftMargin: Theme.dp(14)
+                    anchors.rightMargin: Theme.dp(14)
+                    height: 1
+                    color: Theme.glassTopHighlight
+                }
+
+                // Subtle ambient platform tint along top edge
+                Rectangle {
+                    visible: Theme.glassEnabled
+                    anchors.fill: parent
+                    radius: parent.radius
+                    gradient: Gradient {
+                        GradientStop {
+                            position: 0.0
+                            color: Qt.rgba(card.platformAccent.r, card.platformAccent.g, card.platformAccent.b,
+                                           ThemeManager.isDarkMode ? 0.12 : 0.07)
+                        }
+                        GradientStop { position: 0.35; color: "transparent" }
+                    }
                 }
 
                 MouseArea {
@@ -102,7 +162,7 @@ Window {
                             Layout.preferredWidth: Theme.dp(36)
                             Layout.preferredHeight: Theme.dp(36)
                             radius: Theme.dp(18)
-                            color: ThemeManager.primaryColor
+                            color: card.platformAccent
                             clip: true
 
                             Image {
@@ -114,7 +174,7 @@ Window {
                             ZText {
                                 anchors.centerIn: parent
                                 visible: (card.modelData.imageUrl ?? "") === ""
-                                text: ((card.modelData.title ?? "N").charAt(0)).toUpperCase()
+                                text: ((card.modelData.title ?? "K").charAt(0)).toUpperCase()
                                 color: "#ffffff"
                                 font.bold: true
                                 font.pixelSize: Theme.dp(14)
@@ -129,6 +189,25 @@ Window {
                                 Layout.fillWidth: true
                                 spacing: Theme.dp(6)
 
+                                Rectangle {
+                                    visible: card.platformTag !== ""
+                                    radius: Theme.dp(6)
+                                    color: Qt.rgba(card.platformAccent.r, card.platformAccent.g, card.platformAccent.b,
+                                                   ThemeManager.isDarkMode ? 0.22 : 0.14)
+                                    implicitWidth: platTagTxt.implicitWidth + Theme.dp(10)
+                                    implicitHeight: Theme.dp(17)
+
+                                    ZText {
+                                        id: platTagTxt
+                                        anchors.centerIn: parent
+                                        mono: true
+                                        text: card.platformTag
+                                        color: card.platformAccent
+                                        font.pixelSize: Theme.fontMicro
+                                        font.weight: Font.DemiBold
+                                    }
+                                }
+
                                 ZText {
                                     Layout.fillWidth: true
                                     text: card.modelData.title ?? ""
@@ -140,7 +219,7 @@ Window {
 
                                 Rectangle {
                                     visible: (card.modelData.repeatCount ?? 1) > 1
-                                    color: ThemeManager.primaryColor
+                                    color: card.platformAccent
                                     radius: Theme.dp(9)
                                     implicitWidth: badgeText.implicitWidth + Theme.dp(10)
                                     implicitHeight: Theme.dp(18)
@@ -258,7 +337,7 @@ Window {
                     anchors.bottom: parent.bottom
                     height: Theme.dp(2)
                     width: parent.width * (card.modelData.progress ?? 1.0)
-                    color: ThemeManager.primaryColor
+                    color: card.platformAccent
                     Behavior on width {
                         enabled: !Theme.reducedMotion
                         NumberAnimation { duration: 120; easing.type: Easing.Linear }

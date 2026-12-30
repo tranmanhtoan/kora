@@ -1,0 +1,11 @@
+{
+  "name": "noza-line-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Noza Desktop JSON-RPC 2.0 sidecar bridge for LINE personal accounts",
+  "main": "bridge.mjs",
+  "dependencies": {
+    "@evex-dev/linejs": "3.6.14"
+  }
+}

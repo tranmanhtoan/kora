@@ -53,12 +53,12 @@ Item {
         case "app.zoomIn": return I18n.t("Phóng to giao diện", "Zoom in interface");
         case "app.zoomOut": return I18n.t("Thu nhỏ giao diện", "Zoom out interface");
         case "app.zoomReset": return I18n.t("Đặt lại tỉ lệ giao diện (100%)", "Reset interface scale (100%)");
-        case "app.lock": return I18n.t("Khóa Kora", "Lock Kora");
+        case "app.lock": return I18n.t("Khóa Noza", "Lock Noza");
         case "app.screenshot": return I18n.t("Chụp màn hình", "Take a screenshot");
-        case "app.screenshotWindow": return I18n.t("Chụp cửa sổ Kora", "Capture Kora window");
+        case "app.screenshotWindow": return I18n.t("Chụp cửa sổ Noza", "Capture Noza window");
         case "image.readText": return I18n.t("Chép chữ trong ảnh", "Copy text from a picture");
         case "app.hide": return I18n.t("Ẩn cửa sổ", "Hide window");
-        case "app.quit": return I18n.t("Thoát Kora", "Quit Kora");
+        case "app.quit": return I18n.t("Thoát Noza", "Quit Noza");
         case "app.shortcuts": return I18n.t("Xem phím tắt", "Show keyboard shortcuts");
         case "edit.undo": return I18n.t("Hoàn tác", "Undo");
         case "edit.redo": return I18n.t("Làm lại", "Redo");
@@ -211,8 +211,8 @@ Item {
             id: noteText
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: I18n.t("Có thể đổi phím tắt trong tệp shortcuts-custom.json ở thư mục cấu hình Kora",
-                         "Shortcuts can be changed in shortcuts-custom.json in the Kora config folder")
+            text: I18n.t("Có thể đổi phím tắt trong tệp shortcuts-custom.json ở thư mục cấu hình Noza",
+                         "Shortcuts can be changed in shortcuts-custom.json in the Noza config folder")
             font.pixelSize: Theme.fontSmall
             color: ThemeManager.secondaryTextColor
         }

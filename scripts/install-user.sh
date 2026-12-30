@@ -7,10 +7,10 @@ ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 SOURCE_INPUT="${1:-}"
 
 if [ -z "${SOURCE_INPUT}" ]; then
-    if [ -f "${ROOT_DIR}/build/kora" ]; then
-        SOURCE_INPUT="${ROOT_DIR}/build/kora"
+    if [ -f "${ROOT_DIR}/build/noza" ]; then
+        SOURCE_INPUT="${ROOT_DIR}/build/noza"
     else
-        SOURCE_INPUT="$(ls -1v "${ROOT_DIR}"/dist/Kora-*-x86_64.AppImage 2>/dev/null | tail -n 1 || true)"
+        SOURCE_INPUT="$(ls -1v "${ROOT_DIR}"/dist/Noza-*-x86_64.AppImage 2>/dev/null | tail -n 1 || true)"
     fi
 fi
 
@@ -26,34 +26,34 @@ ICON_DIR="${HOME}/.local/share/icons/hicolor/scalable/apps"
 
 mkdir -p "${BIN_DIR}" "${APP_DIR}" "${ICON_DIR}"
 
-echo "==> Installing Kora executable from ${SOURCE_INPUT} to ${BIN_DIR}/kora..."
-cp -f "${SOURCE_INPUT}" "${BIN_DIR}/kora"
-chmod +x "${BIN_DIR}/kora"
+echo "==> Installing Noza executable from ${SOURCE_INPUT} to ${BIN_DIR}/noza..."
+cp -f "${SOURCE_INPUT}" "${BIN_DIR}/noza"
+chmod +x "${BIN_DIR}/noza"
 
-echo "==> Installing icon to ${ICON_DIR}/kora.svg..."
-if [ -f "${ROOT_DIR}/assets/icons/kora.svg" ]; then
-    cp -f "${ROOT_DIR}/assets/icons/kora.svg" "${ICON_DIR}/kora.svg"
+echo "==> Installing icon to ${ICON_DIR}/noza.svg..."
+if [ -f "${ROOT_DIR}/assets/icons/noza.svg" ]; then
+    cp -f "${ROOT_DIR}/assets/icons/noza.svg" "${ICON_DIR}/noza.svg"
 fi
-if [ -f "${ROOT_DIR}/assets/icons/kora-symbolic.svg" ]; then
-    cp -f "${ROOT_DIR}/assets/icons/kora-symbolic.svg" "${ICON_DIR}/kora-symbolic.svg"
+if [ -f "${ROOT_DIR}/assets/icons/noza-symbolic.svg" ]; then
+    cp -f "${ROOT_DIR}/assets/icons/noza-symbolic.svg" "${ICON_DIR}/noza-symbolic.svg"
 fi
 
-echo "==> Creating desktop entry at ${APP_DIR}/kora.desktop..."
-EXEC_FIELD=$(printf '%s' "${BIN_DIR}/kora" | sed -e 's/[\\"`$]/\\&/g' -e 's/%/%%/g')
-cat << EOF > "${APP_DIR}/kora.desktop"
+echo "==> Creating desktop entry at ${APP_DIR}/noza.desktop..."
+EXEC_FIELD=$(printf '%s' "${BIN_DIR}/noza" | sed -e 's/[\\"`$]/\\&/g' -e 's/%/%%/g')
+cat << EOF > "${APP_DIR}/noza.desktop"
 [Desktop Entry]
-Name=Kora
+Name=Noza
 Comment=Native Qt6 (C++/QML) messaging client for Zalo
 Exec="${EXEC_FIELD}" %u
-Icon=kora
+Icon=noza
 Terminal=false
 Type=Application
 Categories=Network;InstantMessaging;Chat;Qt;
 MimeType=x-scheme-handler/zalo;
-StartupWMClass=kora
-Keywords=kora;zalo;chat;im;messaging;
+StartupWMClass=noza
+Keywords=noza;zalo;chat;im;messaging;
 EOF
-chmod +x "${APP_DIR}/kora.desktop"
+chmod +x "${APP_DIR}/noza.desktop"
 
 if command -v update-desktop-database &>/dev/null; then
     update-desktop-database "${APP_DIR}" 2>/dev/null || true

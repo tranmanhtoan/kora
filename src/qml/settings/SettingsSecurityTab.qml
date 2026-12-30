@@ -403,7 +403,7 @@ ColumnLayout {
 
                         ZText {
                             Layout.fillWidth: true
-                            text: "Kora"
+                            text: "Noza"
                             font.weight: Font.DemiBold
                         }
 

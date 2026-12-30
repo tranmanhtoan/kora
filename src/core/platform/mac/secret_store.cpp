@@ -46,7 +46,7 @@ QByteArray machineIdentifier() {
 
 QByteArray keyFor(const QString& name) {
     QCryptographicHash hash(QCryptographicHash::Sha256);
-    hash.addData(QByteArrayView("kora-mac-secret-v1\n"));
+    hash.addData(QByteArrayView("noza-mac-secret-v1\n"));
     hash.addData(machineIdentifier());
     hash.addData(QByteArrayView("\n"));
     hash.addData(QByteArray::number(static_cast<qulonglong>(::getuid())));

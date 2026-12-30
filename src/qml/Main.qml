@@ -12,12 +12,13 @@ T.ApplicationWindow {
     height: 720
     minimumWidth: Theme.dp(360)
     minimumHeight: Theme.dp(420)
-    title: Accounts.title !== "" ? Accounts.title + " - Kora" : "Kora"
+    title: Accounts.title !== "" ? Accounts.title + " - Noza" : "Noza"
     color: ThemeManager.backgroundColor
     font.family: Theme.fontFamily
 
     readonly property bool isCompactMode: width < Theme.dp(720)
-    readonly property bool isChatFocused: isCompactMode && ZaloClient.currentNavigationTab === "messages"
+    readonly property bool isChatFocused: isCompactMode && PlatformManager.isZaloActive
+                                          && ZaloClient.currentNavigationTab === "messages"
                                           && ZaloClient.currentConversationId !== ""
     property bool shortcutsHelpOpen: false
     property bool accountManagerOpen: false
@@ -44,6 +45,19 @@ T.ApplicationWindow {
                                       || PdfOpener.open
                                       || ScreenRecorder.chooserOpen
                                       || ScreenRecorder.reviewOpen
+    readonly property bool teamsWebSelected: PlatformManager.activePlatform === "teams"
+                                             && PlatformManager.teams.webMode
+    readonly property bool webViewOccluded: mainWindow.anyModalOpen
+                                            || commandPalette.open
+                                            || ImageViewerState.open
+                                            || PdfOpener.open
+                                            || ZaloClient.appLock.locked
+                                            || mcpApprovalDialog.visible
+    onTeamsWebSelectedChanged: {
+        if (mainWindow.teamsWebSelected && !PlatformManager.teams.webActive) {
+            PlatformManager.teams.setWebActive(true);
+        }
+    }
     onAnyModalOpenChanged: if (mainWindow.anyModalOpen) UiWindow.dismissMenusRequested()
     Connections {
         target: ImageViewerState
@@ -332,7 +346,7 @@ T.ApplicationWindow {
 
             Image {
                 Layout.alignment: Qt.AlignHCenter
-                source: "qrc:/Zalos/assets/icons/kora.svg"
+                source: "qrc:/Zalos/assets/icons/noza.svg"
                 sourceSize.width: Math.ceil(80 * Screen.devicePixelRatio)
                 sourceSize.height: Math.ceil(80 * Screen.devicePixelRatio)
                 width: 80
@@ -454,7 +468,7 @@ T.ApplicationWindow {
         }
 
         RowLayout {
-            visible: ZaloClient.currentNavigationTab === "messages"
+            visible: PlatformManager.isZaloActive && ZaloClient.currentNavigationTab === "messages"
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: 0
@@ -498,7 +512,7 @@ T.ApplicationWindow {
         }
 
         Loader {
-            active: ZaloClient.currentNavigationTab === "contacts"
+            active: PlatformManager.isZaloActive && ZaloClient.currentNavigationTab === "contacts"
             visible: active
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -506,16 +520,43 @@ T.ApplicationWindow {
         }
 
         Loader {
-            active: ZaloClient.currentNavigationTab === "kiki"
+            active: PlatformManager.isZaloActive && ZaloClient.currentNavigationTab === "kiki"
             visible: active
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.minimumWidth: 0
             source: active ? Qt.resolvedUrl("modals/KikiView.qml") : ""
         }
+
+        Loader {
+            active: !PlatformManager.isZaloActive && !mainWindow.teamsWebSelected
+            visible: active
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.minimumWidth: 0
+            source: active ? Qt.resolvedUrl("platforms/PlatformWorkspace.qml") : ""
+        }
+
+        Loader {
+            id: teamsWebLoader
+            active: PlatformManager.teams.enabled && PlatformManager.teams.webMode
+                    && (PlatformManager.teams.webActive || mainWindow.teamsWebSelected)
+            visible: active && mainWindow.teamsWebSelected
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.minimumWidth: 0
+            source: active ? Qt.resolvedUrl("platforms/TeamsWebWorkspace.qml") : ""
+        }
+        Binding {
+            target: teamsWebLoader.item
+            property: "occluded"
+            value: mainWindow.webViewOccluded
+            when: teamsWebLoader.item !== null
+        }
     }
 
-    readonly property bool shortcutsLive: (ZaloClient.isLoggedIn || ZaloClient.isOfflineMode)
+    readonly property bool shortcutsLive: PlatformManager.isZaloActive
+                                       && (ZaloClient.isLoggedIn || ZaloClient.isOfflineMode)
                                        && !ZaloClient.appLock.locked
                                        && !mainWindow.anyModalOpen
 
@@ -1013,13 +1054,13 @@ T.ApplicationWindow {
         objectName: "logoutConfirmDialog"
         maxWidth: 380
         danger: true
-        title: I18n.t("Đăng xuất khỏi Kora?", "Sign out of Kora?")
+        title: I18n.t("Đăng xuất khỏi Noza?", "Sign out of Noza?")
         okText: I18n.t("Đăng xuất", "Log out")
         ZText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: I18n.t("Kora sẽ xóa lịch sử tin nhắn tạm trên máy. Bạn có thể giữ lại các ảnh, video và tệp đã tự lưu để không bị mất khi đăng nhập lại.",
-                         "Kora will clear temporary message history on this device. You can keep auto-saved photos, videos and files so nothing is lost when you sign back in.")
+            text: I18n.t("Noza sẽ xóa lịch sử tin nhắn tạm trên máy. Bạn có thể giữ lại các ảnh, video và tệp đã tự lưu để không bị mất khi đăng nhập lại.",
+                         "Noza will clear temporary message history on this device. You can keep auto-saved photos, videos and files so nothing is lost when you sign back in.")
         }
         ZCheckBox {
             id: clearMediaOnLogoutCheck

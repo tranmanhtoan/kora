@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Winget v1.9.0 manifests for Kora from a Windows NSIS installer."""
+"""Generate Winget v1.9.0 manifests for Noza from a Windows NSIS installer."""
 from __future__ import annotations
 
 import argparse
@@ -9,8 +9,8 @@ import re
 import zipfile
 from pathlib import Path
 
-PACKAGE_ID = "TranManhToan.Kora"
-REPO_URL = "https://github.com/tranmanhtoan/kora"
+PACKAGE_ID = "TranManhToan.Noza"
+REPO_URL = "https://github.com/tranmanhtoan/noza"
 SCHEMA_VERSION = "1.9.0"
 
 
@@ -50,8 +50,8 @@ InstallModes:
 UpgradeBehavior: install
 ReleaseDate: {release_date}
 AppsAndFeaturesEntries:
-  - DisplayName: Kora
-    Publisher: Kora
+  - DisplayName: Noza
+    Publisher: Noza
     DisplayVersion: {version}
     InstallerType: nullsoft
 Installers:
@@ -71,17 +71,17 @@ PublisherUrl: https://github.com/tranmanhtoan
 PublisherSupportUrl: {REPO_URL}/issues
 PrivacyUrl: {REPO_URL}/blob/main/PRIVACY.md
 Author: Tran Manh Toan
-PackageName: Kora
+PackageName: Noza
 PackageUrl: {REPO_URL}
 License: MIT
 LicenseUrl: {REPO_URL}/blob/main/LICENSE
 ShortDescription: Fast, local-first native desktop messenger with AI search and built-in MCP server.
 Description: >-
-  Kora is a native C++20 and Qt 6 desktop messenger with zero Electron overhead.
+  Noza is a native C++20 and Qt 6 desktop messenger with zero Electron overhead.
   It includes controllable floating pop-ups, a Command Palette (Ctrl+K), local
   hybrid semantic search (SQLite FTS5 + vector), and a built-in localhost MCP
   server with Human-in-the-Loop send approval.
-Moniker: kora
+Moniker: noza
 Tags:
   - ai
   - chat
@@ -105,7 +105,7 @@ PublisherUrl: https://github.com/tranmanhtoan
 PublisherSupportUrl: {REPO_URL}/issues
 PrivacyUrl: {REPO_URL}/blob/main/PRIVACY.md
 Author: Tran Manh Toan
-PackageName: Kora
+PackageName: Noza
 PackageUrl: {REPO_URL}
 License: MIT
 LicenseUrl: {REPO_URL}/blob/main/LICENSE
@@ -138,7 +138,7 @@ def main() -> None:
         "--out",
         type=Path,
         default=Path("dist-winget"),
-        help="Output root directory (creates manifests/t/TranManhToan/Kora/<version>/)",
+        help="Output root directory (creates manifests/t/TranManhToan/Noza/<version>/)",
     )
     parser.add_argument("--zip-out", type=Path, help="Optional path to write a zip archive of the manifests")
     args = parser.parse_args()
@@ -149,7 +149,7 @@ def main() -> None:
         installer_name = args.installer_file.name
     elif args.sha256:
         sha256 = args.sha256
-        installer_name = f"Kora-{version}-windows-x86_64-setup.exe"
+        installer_name = f"Noza-{version}-windows-x86_64-setup.exe"
     else:
         parser.error("Either --installer-file or --sha256 is required")
 
@@ -157,7 +157,7 @@ def main() -> None:
     sha256 = sha256.strip().upper()
     manifests = render_manifests(version, installer_url, sha256, args.release_date)
 
-    rel_dir = Path("manifests") / PACKAGE_ID[0].lower() / "TranManhToan" / "Kora" / version
+    rel_dir = Path("manifests") / PACKAGE_ID[0].lower() / "TranManhToan" / "Noza" / version
     target_dir = args.out / rel_dir
     target_dir.mkdir(parents=True, exist_ok=True)
     for filename, content in manifests.items():

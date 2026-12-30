@@ -152,7 +152,7 @@ void SemanticSearchEngine::ensureEmbeddingTable() const {
     auto db = Db::Database::open(m_dbPath, Db::OpenMode::ReadWrite, 3000);
     if (!db.isOpen()) return;
     db.exec(QStringLiteral(
-        "CREATE TABLE IF NOT EXISTS kora_embeddings ("
+        "CREATE TABLE IF NOT EXISTS noza_embeddings ("
         "msg_id TEXT PRIMARY KEY, "
         "conv_id TEXT, "
         "text_hash TEXT, "
@@ -161,7 +161,7 @@ void SemanticSearchEngine::ensureEmbeddingTable() const {
         "vec BLOB, "
         "updated_at INTEGER"
         ");"));
-    db.exec(QStringLiteral("CREATE INDEX IF NOT EXISTS idx_kora_embeddings_conv ON kora_embeddings(conv_id);"));
+    db.exec(QStringLiteral("CREATE INDEX IF NOT EXISTS idx_noza_embeddings_conv ON noza_embeddings(conv_id);"));
 }
 
 void SemanticSearchEngine::refreshCounts() {
@@ -178,7 +178,7 @@ void SemanticSearchEngine::refreshCounts() {
     }
     {
         Db::Query q(db);
-        if (q.exec(QStringLiteral("SELECT COUNT(*) FROM kora_embeddings;")) && q.next()) {
+        if (q.exec(QStringLiteral("SELECT COUNT(*) FROM noza_embeddings;")) && q.next()) {
             indexed = static_cast<int>(q.int64At(0));
         }
     }
@@ -414,7 +414,7 @@ QVariantList SemanticSearchEngine::searchVector(const QVector<float>& queryVec, 
     Db::Query q(db);
     if (!q.prepare(QStringLiteral(
             "SELECT e.msg_id, e.vec, m.conv_id, COALESCE(c.name, m.conv_id), m.sender_name, m.text, m.ts "
-            "FROM kora_embeddings e "
+            "FROM noza_embeddings e "
             "JOIN messages m ON m.id = e.msg_id "
             "LEFT JOIN conversations c ON c.id = m.conv_id "
             "WHERE e.dim = :dim AND m.is_recalled = 0;"))) {
@@ -573,7 +573,7 @@ void SemanticSearchEngine::reindexNow() {
             Db::Query q(db);
             if (q.prepare(QStringLiteral(
                     "SELECT m.id, m.conv_id, m.text FROM messages m "
-                    "LEFT JOIN kora_embeddings e ON e.msg_id = m.id AND e.model_id = :model "
+                    "LEFT JOIN noza_embeddings e ON e.msg_id = m.id AND e.model_id = :model "
                     "WHERE m.text IS NOT NULL AND length(m.text) >= 4 AND m.is_recalled = 0 AND e.msg_id IS NULL "
                     "ORDER BY m.ts DESC LIMIT 500;"))) {
                 q.bindValue(QStringLiteral(":model"), modelName);
@@ -597,7 +597,7 @@ void SemanticSearchEngine::reindexNow() {
             }
             Db::Query ins(db);
             if (ins.prepare(QStringLiteral(
-                    "INSERT OR REPLACE INTO kora_embeddings(msg_id, conv_id, text_hash, model_id, dim, vec, updated_at) "
+                    "INSERT OR REPLACE INTO noza_embeddings(msg_id, conv_id, text_hash, model_id, dim, vec, updated_at) "
                     "VALUES(:id, :cid, :h, :m, :d, :v, strftime('%s','now'));"))) {
                 ins.bindValue(QStringLiteral(":id"), item.id);
                 ins.bindValue(QStringLiteral(":cid"), item.convId);

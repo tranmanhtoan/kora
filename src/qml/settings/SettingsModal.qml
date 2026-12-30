@@ -13,7 +13,7 @@ Item {
     z: 998
 
     readonly property var systemSounds: ZaloClient.cachedSystemSounds
-    readonly property list<string> tabKeys: ["general", "appearance", "navigation", "conversations", "chat", "notifications", "privacy", "security", "data", "cache", "ai_mcp", "about"]
+    readonly property list<string> tabKeys: ["general", "appearance", "navigation", "conversations", "chat", "notifications", "privacy", "security", "data", "cache", "connections", "ai_mcp", "about"]
     property string currentTab: normalizeTab(ZaloClient.ui.settingsInitialTab)
 
     readonly property bool compact: dialogCard.width < Math.max(Theme.dp(500), navRail.naturalWidth + Theme.dp(260))
@@ -32,6 +32,7 @@ Item {
         ListElement { key: "security"; iconName: "shield"; vi: "Bảo mật"; en: "Security" }
         ListElement { key: "data"; iconName: "archive"; vi: "Dữ liệu"; en: "Data" }
         ListElement { key: "cache"; iconName: "trash"; vi: "Bộ nhớ tạm"; en: "Temporary cache" }
+        ListElement { key: "connections"; iconName: "plug"; vi: "Kết nối"; en: "Connections" }
         ListElement { key: "ai_mcp"; iconName: "sparkles"; vi: "AI & MCP"; en: "AI & MCP" }
         ListElement { key: "about"; iconName: "info"; vi: "Về ứng dụng"; en: "About" }
     }
@@ -370,6 +371,7 @@ Item {
                             case "security": return securityTabLoader.implicitHeight;
                             case "data": return dataTabLoader.implicitHeight;
                             case "cache": return cacheTabLoader.implicitHeight;
+                            case "connections": return connectionsTabLoader.implicitHeight;
                             case "ai_mcp": return aiMcpTabLoader.implicitHeight;
                             case "about": return aboutTabLoader.implicitHeight;
                             default: return generalTabLoader.implicitHeight;
@@ -465,6 +467,15 @@ Item {
                             y: contentContainer.contentPadding
                             width: contentContainer.width - 2 * contentContainer.contentPadding
                             source: active ? Qt.resolvedUrl("SettingsCacheTab.qml") : ""
+                        }
+
+                        Loader {
+                            id: connectionsTabLoader
+                            active: root.currentTab === "connections"
+                            x: contentContainer.contentPadding
+                            y: contentContainer.contentPadding
+                            width: contentContainer.width - 2 * contentContainer.contentPadding
+                            source: active ? Qt.resolvedUrl("SettingsConnectionsTab.qml") : ""
                         }
 
                         Loader {

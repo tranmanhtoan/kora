@@ -90,7 +90,7 @@ ColumnLayout {
         SettingsToggleRow {
             objectName: "notifyWhileOpenToggle"
             grouped: true
-            title: I18n.t("Báo tin nhắn cả khi đang mở Kora", "Notify about messages while Kora is open")
+            title: I18n.t("Báo tin nhắn cả khi đang mở Noza", "Notify about messages while Noza is open")
             checked: ZaloClient.notifyWhileOpen
             onToggled: function(value: bool): void { ZaloClient.notifyWhileOpen = value; }
         }
@@ -110,7 +110,7 @@ ColumnLayout {
 
     SettingsSectionTitle {
         Layout.topMargin: Theme.dp(8)
-        text: I18n.t("Pop-up nổi (Kora)", "Floating Pop-ups (Kora)")
+        text: I18n.t("Pop-up nổi (Noza)", "Floating Pop-ups (Noza)")
     }
 
     SettingsGroupCard {

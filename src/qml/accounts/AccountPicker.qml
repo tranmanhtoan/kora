@@ -13,7 +13,7 @@ T.ApplicationWindow {
     height: Theme.dp(520)
     minimumWidth: Theme.dp(360)
     minimumHeight: Theme.dp(360)
-    title: "Kora"
+    title: "Noza"
     color: ThemeManager.backgroundColor
     font.family: Theme.fontFamily
 
@@ -86,7 +86,7 @@ T.ApplicationWindow {
         ZCheckBox {
             objectName: "pickerAskAtStart"
             Layout.alignment: Qt.AlignHCenter
-            text: I18n.t("Hỏi mỗi khi mở Kora", "Ask every time Kora opens")
+            text: I18n.t("Hỏi mỗi khi mở Noza", "Ask every time Noza opens")
             checked: Accounts.pickAtStart
             onToggled: function(v: bool) { Accounts.pickAtStart = v; }
         }

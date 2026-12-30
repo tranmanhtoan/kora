@@ -82,6 +82,7 @@
 #include "core/search/semantic_search.h"
 #include "core/mcp/mcp_server.h"
 #include "core/mcp/mcp_stdio_bridge.h"
+#include "core/platforms/platform_manager.h"
 
 Q_IMPORT_QML_PLUGIN(ZalosPlugin)
 
@@ -675,8 +676,8 @@ void wireAccounts(Zalos::Core::Platform::AccountProfiles* accounts, Zalos::Core:
     QObject::connect(zaloClient, &ZaloClient::userProfileChanged, accounts, refresh);
     QObject::connect(accounts, &AccountProfiles::alreadySignedIn, zaloClient, [zaloClient](const QString& name) {
         zaloClient->showNotice((zaloClient->appLanguage() == QLatin1String("en")
-                                    ? QStringLiteral("%1 is already open in another Kora window. Sign out of one of them.")
-                                    : QStringLiteral("%1 đang mở ở một cửa sổ Kora khác. Hãy đăng xuất ở một trong hai cửa sổ."))
+                                    ? QStringLiteral("%1 is already open in another Noza window. Sign out of one of them.")
+                                    : QStringLiteral("%1 đang mở ở một cửa sổ Noza khác. Hãy đăng xuất ở một trong hai cửa sổ."))
                                    .arg(name));
     });
     follow();
@@ -1106,7 +1107,7 @@ int main(int argc, char* argv[]) {
     Zalos::Core::Platform::WheelZoom wheelZoom;
 
     QCommandLineParser parser;
-    parser.setApplicationDescription("Kora - Native Qt6 (C++/QML) messaging client for Zalo on Linux and Windows");
+    parser.setApplicationDescription("Noza - Native Qt6 (C++/QML) messaging client for Zalo on Linux and Windows");
     parser.addHelpOption();
     parser.addVersionOption();
     QCommandLineOption testGuiOption("test-gui", "Run headless GUI sanity check and exit automatically.");
@@ -1147,7 +1148,7 @@ int main(int argc, char* argv[]) {
     const bool diagnosticRun = parser.isSet(testGuiOption) || parser.isSet(screenshotOption);
     if (!diagnosticRun && qEnvironmentVariable("ZALOS_ALLOW_MULTIPLE") != QLatin1String("1")
         && !singleInstance.start(launchUrls)) {
-        std::cout << "Kora đang chạy: đã chuyển tới cửa sổ hiện có." << std::endl;
+        std::cout << "Noza đang chạy: đã chuyển tới cửa sổ hiện có." << std::endl;
         return 0;
     }
 
@@ -1176,6 +1177,7 @@ int main(int argc, char* argv[]) {
     QObject::connect(zaloClient->offlineStore(), &Zalos::Core::Offline::ZaloOfflineStore::offlineStateChanged,
                      semanticSearch, syncSearchDb);
     auto* mcpServer = Zalos::Core::Mcp::McpServerController::instance();
+    const auto platformManagerOwner = std::make_unique<Zalos::Core::Platforms::PlatformManager>();
     mcpServer->setDraftHandler([zaloClient](const QString& convId, const QString& text) {
         if (convId.isEmpty()) return false;
         zaloClient->setDraft(convId, text);

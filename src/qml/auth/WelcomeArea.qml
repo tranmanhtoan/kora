@@ -70,7 +70,7 @@ Rectangle {
         case 3: return slot === 0 ? I18n.t("Cài đặt trò chuyện", "Chat settings") : "";
         case 4: return slot === 0 ? (ZaloClient.antiPeeking ? I18n.t("Tắt chống nhìn trộm", "Turn off anti-peeking")
                                                            : I18n.t("Bật chống nhìn trộm", "Turn on anti-peeking"))
-                     : (slot === 1 ? I18n.t("Khóa Kora", "Lock Kora") : (slot === 2 ? I18n.t("Quyền riêng tư", "Privacy settings") : ""));
+                     : (slot === 1 ? I18n.t("Khóa Noza", "Lock Noza") : (slot === 2 ? I18n.t("Quyền riêng tư", "Privacy settings") : ""));
         case 5: return slot === 0 ? I18n.t("Xem phím tắt", "Keyboard shortcuts") : "";
         default: return "";
         }
@@ -144,7 +144,7 @@ Rectangle {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
-                    text: I18n.t("Chào mừng bạn đến với Kora", "Welcome to Kora")
+                    text: I18n.t("Chào mừng bạn đến với Noza", "Welcome to Noza")
                     font.pixelSize: Theme.fontHero
                     font.weight: Font.DemiBold
                 }
@@ -1001,7 +1001,7 @@ Rectangle {
                         case 6: return I18n.t("Tìm đúng tin nhắn trong vài giây", "Find the right message in seconds");
                         case 7: return I18n.t("Trả lời tin nhắn chỉ bằng phím", "Reply to messages with keys only");
                         case 8: return I18n.t("Hẹn giờ gửi tin nhắn", "Schedule a message");
-                        case 9: return I18n.t("Chụp màn hình ngay trong Kora", "Capture the screen right in Kora");
+                        case 9: return I18n.t("Chụp màn hình ngay trong Noza", "Capture the screen right in Noza");
                         case 10: return I18n.t("Mở nhanh hội thoại đã ghim", "Open pinned chats instantly");
                         case 11: return I18n.t("Nhắc việc ngay trong hội thoại", "Set reminders inside a chat");
                         case 12: return I18n.t("Tin nhắn tự biến mất", "Messages that disappear on their own");
@@ -1030,8 +1030,8 @@ Rectangle {
                                               "Share files and documents up to 1 GB — drag them into the chat to attach quickly");
                         case 3: return I18n.t("Lưu các tin nhắn thường dùng, rồi gõ / trong ô nhập để gửi lại chỉ trong một chạm",
                                               "Save the messages you send often, then type / in the composer to send one in a tap");
-                        case 4: return I18n.t("Bấm %1 để chống nhìn trộm, đặt mã khóa cho Kora và ẩn trò chuyện bằng mã PIN",
-                                              "Press %1 for anti-peeking, lock Kora with a passcode and hide chats behind a PIN")
+                        case 4: return I18n.t("Bấm %1 để chống nhìn trộm, đặt mã khóa cho Noza và ẩn trò chuyện bằng mã PIN",
+                                              "Press %1 for anti-peeking, lock Noza with a passcode and hide chats behind a PIN")
                                        .arg(root.keyText("privacy.antiPeeking"));
                         case 5: return I18n.t("%1 để tìm kiếm, %2 để sang hội thoại tiếp theo, %3 để xem mọi phím tắt",
                                               "%1 to search, %2 for the next chat, %3 for every shortcut")
@@ -1044,8 +1044,8 @@ Rectangle {
                                        .arg(root.keyText("composer.replyPrevious")).arg(root.keyText("composer.replyNext"));
                         case 8: return I18n.t("Mở menu soạn tin, chọn Hẹn giờ gửi tin nhắn để tin được gửi đúng giờ đã đặt. Xem và hủy tin đã hẹn ngay trong hội thoại",
                                               "Open the composer menu and choose Schedule message to send it at the time you set. See and cancel scheduled messages right in the chat");
-                        case 9: return I18n.t("%1 chụp vùng màn hình, %2 chụp cửa sổ Kora. Làm mờ hoặc cắt ảnh trước khi lưu hoặc gửi",
-                                              "%1 captures a region of the screen, %2 captures the Kora window. Blur or crop the picture before you save or send it")
+                        case 9: return I18n.t("%1 chụp vùng màn hình, %2 chụp cửa sổ Noza. Làm mờ hoặc cắt ảnh trước khi lưu hoặc gửi",
+                                              "%1 captures a region of the screen, %2 captures the Noza window. Blur or crop the picture before you save or send it")
                                        .arg(root.keyText("app.screenshot")).arg(root.keyText("app.screenshotWindow"));
                         case 10: return I18n.t("%1 đến %2 mở ngay hội thoại ghim thứ 1 đến thứ 5 mà không cần tìm trong danh sách",
                                               "%1 to %2 open pinned chats 1 to 5 straight away, without searching the list")

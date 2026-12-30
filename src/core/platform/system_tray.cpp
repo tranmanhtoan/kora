@@ -517,7 +517,7 @@ QString SystemTrayController::installSymbolicIcon(const QString& baseDir) {
     QFile source(QStringLiteral(":/Zalos/assets/icons/" ZALOS_APP_SLUG "-symbolic.svg"));
     if (!source.open(QIODevice::ReadOnly)) return {};
     const QByteArray svg = source.readAll();
-    const QByteArray indexTheme = "[Icon Theme]\nName=Kora Tray\nComment=Kora symbolic tray icon\n"
+    const QByteArray indexTheme = "[Icon Theme]\nName=Noza Tray\nComment=Noza symbolic tray icon\n"
                                   "Directories=scalable/apps\n\n[scalable/apps]\nSize=16\nMinSize=8\nMaxSize=512\n"
                                   "Type=Scalable\nContext=Applications\n";
     const QString themeDir = baseDir + QStringLiteral("/" ZALOS_APP_SLUG "-tray");
@@ -728,8 +728,8 @@ void SystemTrayController::retranslate() {
         m_stopRecordingAction->setText(L(QStringLiteral("Dừng quay màn hình"), QStringLiteral("Stop screen recording")));
     }
     if (m_openAction) {
-        m_openAction->setText(m_windowVisible ? L(QStringLiteral("Ẩn Kora"), QStringLiteral("Hide Kora"))
-                                              : L(QStringLiteral("Mở Kora"), QStringLiteral("Open Kora")));
+        m_openAction->setText(m_windowVisible ? L(QStringLiteral("Ẩn Noza"), QStringLiteral("Hide Noza"))
+                                              : L(QStringLiteral("Mở Noza"), QStringLiteral("Open Noza")));
     }
     if (m_markAllReadAction) {
         syncMarkAllReadAction();
@@ -762,8 +762,8 @@ void SystemTrayController::setWindowVisible(bool visible) {
     if (m_windowVisible == visible) return;
     m_windowVisible = visible;
     if (m_openAction) {
-        m_openAction->setText(visible ? L(QStringLiteral("Ẩn Kora"), QStringLiteral("Hide Kora"))
-                                      : L(QStringLiteral("Mở Kora"), QStringLiteral("Open Kora")));
+        m_openAction->setText(visible ? L(QStringLiteral("Ẩn Noza"), QStringLiteral("Hide Noza"))
+                                      : L(QStringLiteral("Mở Noza"), QStringLiteral("Open Noza")));
     }
     notifyMenuChanged();
 }
@@ -950,8 +950,8 @@ void SystemTrayController::refreshIconAndTooltip() {
 #endif
     }
     QString tip = m_accountName.isEmpty() ? QString() : m_accountName + QLatin1Char('\n');
-    if (m_offline) tip += L(QStringLiteral("Đang mất kết nối, Kora sẽ tự kết nối lại\n"),
-                            QStringLiteral("Offline, Kora will reconnect automatically\n"));
+    if (m_offline) tip += L(QStringLiteral("Đang mất kết nối, Noza sẽ tự kết nối lại\n"),
+                            QStringLiteral("Offline, Noza will reconnect automatically\n"));
     if (!m_callPhase.isEmpty() && m_callPhase != QLatin1String("ended")) {
         const QString peer = callPeerLabel();
         if (m_callPhase == QLatin1String("incoming")) {
@@ -964,8 +964,8 @@ void SystemTrayController::refreshIconAndTooltip() {
         }
     }
     tip += m_unreadCount > 0
-        ? L(QStringLiteral("Kora - Có %1 tin nhắn chưa đọc"), QStringLiteral("Kora - %1 unread messages")).arg(m_unreadCount)
-        : L(QStringLiteral("Kora - Ứng dụng chat bảo mật cho %1"), QStringLiteral("Kora - private chat for %1"))
+        ? L(QStringLiteral("Noza - Có %1 tin nhắn chưa đọc"), QStringLiteral("Noza - %1 unread messages")).arg(m_unreadCount)
+        : L(QStringLiteral("Noza - Ứng dụng chat bảo mật cho %1"), QStringLiteral("Noza - private chat for %1"))
 #ifdef Q_OS_WIN
               .arg(QLatin1String("Windows"));
 #elif defined(Q_OS_MACOS)

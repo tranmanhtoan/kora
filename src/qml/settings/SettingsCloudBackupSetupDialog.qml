@@ -286,8 +286,8 @@ SettingsCloudBackupDialog {
         }
         Label {
             text: root.moving
-                ? I18n.t("Bản sao lưu được chép sang nơi mới rồi Kora dùng nơi đó. Dữ liệu ở nơi cũ vẫn giữ nguyên.",
-                         "The backup is copied to the new place and Kora uses it from then on. The old place is left as it is.")
+                ? I18n.t("Bản sao lưu được chép sang nơi mới rồi Noza dùng nơi đó. Dữ liệu ở nơi cũ vẫn giữ nguyên.",
+                         "The backup is copied to the new place and Noza uses it from then on. The old place is left as it is.")
                 : I18n.t("Tin nhắn được khóa trên máy trước khi gửi đi, nơi lưu không đọc được.",
                          "Messages are locked on this computer before they leave it, so the storage cannot read them.")
         }
@@ -341,15 +341,15 @@ SettingsCloudBackupDialog {
 
         Label {
             visible: root.signInReady
-            text: I18n.t("Trình duyệt sẽ mở để bạn đăng nhập. Kora chỉ dùng được những tệp do chính Kora tạo ra trong %1.",
-                         "Your browser opens so you can sign in. Kora can only use the files it creates itself in %1.")
+            text: I18n.t("Trình duyệt sẽ mở để bạn đăng nhập. Noza chỉ dùng được những tệp do chính Noza tạo ra trong %1.",
+                         "Your browser opens so you can sign in. Noza can only use the files it creates itself in %1.")
                 .arg(root.serviceName)
         }
         Label {
             objectName: "cloudNoSignIn"
             visible: !root.signInReady
-            text: I18n.t("Bản Kora này chưa đăng nhập thẳng vào %1 được. Bạn vẫn sao lưu được qua thư mục %1 trên máy, khi máy đã cài %1.",
-                         "This copy of Kora cannot sign in to %1 directly. You can still back up through the %1 folder on this computer, once %1 is installed.")
+            text: I18n.t("Bản Noza này chưa đăng nhập thẳng vào %1 được. Bạn vẫn sao lưu được qua thư mục %1 trên máy, khi máy đã cài %1.",
+                         "This copy of Noza cannot sign in to %1 directly. You can still back up through the %1 folder on this computer, once %1 is installed.")
                 .arg(root.serviceName)
         }
         ZButton {
@@ -372,8 +372,8 @@ SettingsCloudBackupDialog {
         spacing: Theme.dp(8)
 
         Label {
-            text: I18n.t("Kora ghi các tệp đã khóa vào thư mục này. Nếu đó là thư mục của OneDrive hoặc Google Drive, chúng tự được đưa lên mạng.",
-                         "Kora writes the locked files into this folder. If it is a OneDrive or Google Drive folder, they are uploaded from there.")
+            text: I18n.t("Noza ghi các tệp đã khóa vào thư mục này. Nếu đó là thư mục của OneDrive hoặc Google Drive, chúng tự được đưa lên mạng.",
+                         "Noza writes the locked files into this folder. If it is a OneDrive or Google Drive folder, they are uploaded from there.")
         }
         Repeater {
             model: CloudBackup.syncFolders
@@ -414,8 +414,8 @@ SettingsCloudBackupDialog {
     Label {
         objectName: "cloudMovedText"
         visible: root.step === "moved"
-        text: I18n.t("Từ giờ Kora sao lưu vào nơi mới. Dữ liệu ở nơi cũ vẫn còn, bạn tự xóa khi không cần nữa.",
-                     "Kora backs up to the new place from now on. The data in the old place is still there; delete it yourself when you no longer need it.")
+        text: I18n.t("Từ giờ Noza sao lưu vào nơi mới. Dữ liệu ở nơi cũ vẫn còn, bạn tự xóa khi không cần nữa.",
+                     "Noza backs up to the new place from now on. The data in the old place is still there; delete it yourself when you no longer need it.")
     }
 
     ColumnLayout {
@@ -511,8 +511,8 @@ SettingsCloudBackupDialog {
             text: CloudBackup.keyringAvailable
                 ? I18n.t("Không đọc được khóa bí mật đã lưu. Sao lưu đang tạm dừng cho tới khi bạn nhập lại.",
                          "The saved secret key could not be read. Backup is paused until you enter it again.")
-                : I18n.t("Máy này không có nơi cất mật khẩu an toàn, nên mỗi lần mở Kora bạn cần nhập lại khóa bí mật, rồi cụm mật khẩu. Sao lưu đang tạm dừng.",
-                         "This computer has no safe place for passwords, so each time Kora starts you enter the secret key, then your passphrase. Backup is paused.")
+                : I18n.t("Máy này không có nơi cất mật khẩu an toàn, nên mỗi lần mở Noza bạn cần nhập lại khóa bí mật, rồi cụm mật khẩu. Sao lưu đang tạm dừng.",
+                         "This computer has no safe place for passwords, so each time Noza starts you enter the secret key, then your passphrase. Backup is paused.")
         }
         Label {
             text: I18n.t("Kho: %1 · bucket %2", "Storage: %1 · bucket %2").arg(CloudBackup.endpoint).arg(CloudBackup.bucket)

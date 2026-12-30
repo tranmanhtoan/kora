@@ -463,7 +463,7 @@ Rectangle {
                     objectName: "loginVersion"
                     Layout.alignment: Qt.AlignHCenter
                     Layout.topMargin: 4
-                    text: "Kora v" + ZaloClient.appVersion
+                    text: "Noza v" + ZaloClient.appVersion
                     font.pixelSize: Theme.fontCaption
                     color: ThemeManager.secondaryTextColor
                 }

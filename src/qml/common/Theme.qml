@@ -116,6 +116,23 @@ QtObject {
 
     readonly property int glassBlur: dp(2)
     readonly property color glassTint: ThemeManager.glassTintColor
+    readonly property bool glassEnabled: ThemeManager.effectiveGlassEffects
+    readonly property color glassSurface: root.glassEnabled
+        ? (ThemeManager.isDarkMode ? Qt.rgba(22 / 255, 24 / 255, 32 / 255, 0.86)
+                                   : Qt.rgba(252 / 255, 252 / 255, 255 / 255, 0.88))
+        : ThemeManager.elevatedSurfaceColor
+    readonly property color glassSurfaceFooter: root.glassEnabled
+        ? (ThemeManager.isDarkMode ? Qt.rgba(16 / 255, 18 / 255, 24 / 255, 0.72)
+                                   : Qt.rgba(244 / 255, 246 / 255, 252 / 255, 0.82))
+        : ThemeManager.surfaceColor
+    readonly property color glassBorder: root.glassEnabled
+        ? (ThemeManager.isDarkMode ? Qt.rgba(1.0, 1.0, 1.0, 0.14)
+                                   : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.11))
+        : ThemeManager.popupBorderColor
+    readonly property color glassTopHighlight: root.glassEnabled
+        ? (ThemeManager.isDarkMode ? Qt.rgba(1.0, 1.0, 1.0, 0.14)
+                                   : Qt.rgba(1.0, 1.0, 1.0, 0.75))
+        : "transparent"
 
     function nameColor(name: string): color {
         const dark = ThemeManager.isDarkMode;

@@ -20,14 +20,14 @@ Rectangle {
 
     function titleText(): string {
         if (root.showWhatsNew)
-            return I18n.t("Kora đã được cập nhật lên %1", "Kora was updated to %1").arg(ZaloClient.updates.whatsNewVersion);
+            return I18n.t("Noza đã được cập nhật lên %1", "Noza was updated to %1").arg(ZaloClient.updates.whatsNewVersion);
         if (root.restart)
-            return I18n.t("Đã cài xong Kora %1", "Kora %1 is installed").arg(ZaloClient.updates.latestVersion);
+            return I18n.t("Đã cài xong Noza %1", "Noza %1 is installed").arg(ZaloClient.updates.latestVersion);
         if (root.ready)
-            return I18n.t("Đã tải xong Kora %1", "Kora %1 is ready").arg(ZaloClient.updates.latestVersion);
+            return I18n.t("Đã tải xong Noza %1", "Noza %1 is ready").arg(ZaloClient.updates.latestVersion);
         if (root.busy || root.failed)
             return ZaloClient.updates.updateStatus;
-        return I18n.t("Đã có Kora %1", "Kora %1 is available").arg(ZaloClient.updates.latestVersion);
+        return I18n.t("Đã có Noza %1", "Noza %1 is available").arg(ZaloClient.updates.latestVersion);
     }
 
     function subtitleText(): string {
@@ -40,9 +40,9 @@ Rectangle {
             return I18n.t("Bản đang dùng không còn được hỗ trợ. Hãy cập nhật để tiếp tục dùng ổn định.",
                           "This version is no longer supported. Update to keep things working.");
         return ZaloClient.updates.canInAppUpdate
-               ? I18n.t("Kora sẽ tải, kiểm tra tệp rồi cài đặt. Bạn vẫn nhắn tin được trong lúc chờ.",
-                        "Kora downloads, verifies and installs it. You can keep chatting meanwhile.")
-               : I18n.t("Tải bản mới từ trang phát hành của Kora.", "Download it from the Kora release page.");
+               ? I18n.t("Noza sẽ tải, kiểm tra tệp rồi cài đặt. Bạn vẫn nhắn tin được trong lúc chờ.",
+                        "Noza downloads, verifies and installs it. You can keep chatting meanwhile.")
+               : I18n.t("Tải bản mới từ trang phát hành của Noza.", "Download it from the Noza release page.");
     }
 
     ColumnLayout {
@@ -183,7 +183,7 @@ Rectangle {
 
                 ZText {
                     Layout.fillWidth: true
-                    text: I18n.t("Có gì mới trong Kora %1", "What's new in Kora %1").arg(ZaloClient.updates.latestVersion)
+                    text: I18n.t("Có gì mới trong Noza %1", "What's new in Noza %1").arg(ZaloClient.updates.latestVersion)
                     elide: Text.ElideRight
                     font.pixelSize: Theme.fontSubtitle
                     font.weight: Font.DemiBold

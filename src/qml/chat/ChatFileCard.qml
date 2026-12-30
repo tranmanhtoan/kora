@@ -215,8 +215,8 @@ Item {
                         text: fileCard.fileState.downloading
                             ? I18n.t("Hủy", "Cancel")
                             : fileCardBox.isVideoFile
-                                ? I18n.t("Tải video về (lưu trong Tải xuống/Kora)", "Download video (saved in Downloads/Kora)")
-                                : I18n.t("Tải tệp về (lưu trong Tải xuống/Kora)", "Download file (saved in Downloads/Kora)")
+                                ? I18n.t("Tải video về (lưu trong Tải xuống/Noza)", "Download video (saved in Downloads/Noza)")
+                                : I18n.t("Tải tệp về (lưu trong Tải xuống/Noza)", "Download file (saved in Downloads/Noza)")
                     }
                 }
             }
