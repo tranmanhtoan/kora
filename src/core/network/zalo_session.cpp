@@ -106,6 +106,14 @@ ZaloSession::ZaloSession(QNetworkAccessManager* nam, SessionCookieJar* jar, QObj
     m_wsReconnectTimer.setSingleShot(true);
     connect(&m_wsReconnectTimer, &QTimer::timeout, this, &ZaloSession::connectRealtime);
 
+    // Messages sent from another linked PC session (e.g. official Zalo on macOS)
+    // are not always pushed to the Zalo Web realtime socket. Re-pull the live
+    // message queues periodically so no one-way sync gaps remain.
+    m_catchUpTimer.setInterval(60000);
+    connect(&m_catchUpTimer, &QTimer::timeout, this, [this]() {
+        if (m_realtimeReady) pullServerQueues(true);
+    });
+
     m_queueCursorSaveTimer.setSingleShot(true);
     m_queueCursorSaveTimer.setInterval(15000);
     connect(&m_queueCursorSaveTimer, &QTimer::timeout, this, &ZaloSession::saveQueueCursors);

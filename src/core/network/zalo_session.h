@@ -428,7 +428,7 @@ private:
     QString serviceUrl(const QString& service) const;
     void sendApi(const QString& service, const QString& path, bool post, const QJsonObject& params, Callback cb,
                  const QHash<QString, QString>& extraQuery, int hostIndex);
-    void pullServerQueues();
+    void pullServerQueues(bool fresh = false);
     void handleControls(const QJsonArray& controls, bool replayed = false);
     void handleGroupEvents(const QJsonArray& events, bool replayed);
     void emitReactionArrays(const QJsonObject& data, bool users, bool groups, bool live);
@@ -522,6 +522,7 @@ private:
     QTimer m_pingTimer;
     QTimer m_pongWatchdog;
     QTimer m_wsReconnectTimer;
+    QTimer m_catchUpTimer;
     QString m_cipherKey;
     bool m_realtimeReady{false};
     bool m_replacedByOtherClient{false};
