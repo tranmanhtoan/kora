@@ -21,8 +21,8 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 60
     env:
-      ZALOS_UPDATE_PUBLIC_KEY: ${{ vars.ZALOS_UPDATE_PUBLIC_KEY }}
-      ZALOS_UPDATE_MANIFEST_URL: ${{ vars.ZALOS_UPDATE_MANIFEST_URL }}
+      NOZA_UPDATE_PUBLIC_KEY: ${{ vars.NOZA_UPDATE_PUBLIC_KEY }}
+      NOZA_UPDATE_MANIFEST_URL: ${{ vars.NOZA_UPDATE_MANIFEST_URL }}
     steps:
       - uses: actions/checkout@v4
       - name: Install dependencies
@@ -41,8 +41,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     env:
-      ZALOS_UPDATE_PUBLIC_KEY: ${{ vars.ZALOS_UPDATE_PUBLIC_KEY }}
-      ZALOS_UPDATE_MANIFEST_URL: ${{ vars.ZALOS_UPDATE_MANIFEST_URL }}
+      NOZA_UPDATE_PUBLIC_KEY: ${{ vars.NOZA_UPDATE_PUBLIC_KEY }}
+      NOZA_UPDATE_MANIFEST_URL: ${{ vars.NOZA_UPDATE_MANIFEST_URL }}
     defaults:
       run:
         shell: msys2 {0}

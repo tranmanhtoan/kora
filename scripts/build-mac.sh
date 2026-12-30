@@ -9,15 +9,16 @@ APP_VERSION="$(sed -n 's/^project(noza VERSION \([0-9.]*\).*/\1/p' "${ROOT}/CMak
 APP_VERSION="${APP_VERSION:-1.0.1}"
 APP_BUNDLE="${DIST_DIR}/${APP_NAME}.app"
 DMG_PATH="${DIST_DIR}/${APP_NAME}-${APP_VERSION}-macos-arm64.dmg"
+ZIP_PATH="${DIST_DIR}/${APP_NAME}-${APP_VERSION}-macos-arm64.zip"
 
 QT_PREFIX="${QT_PREFIX:-$(brew --prefix qt)}"
 OPENSSL_PREFIX="${OPENSSL_PREFIX:-$(brew --prefix openssl@3)}"
 
 CMAKE_EXTRA_ARGS=()
-if [[ -n "${ZALOS_UPDATE_PUBLIC_KEY:-}" || -n "${ZALOS_UPDATE_MANIFEST_URL:-}" ]]; then
+if [[ -n "${NOZA_UPDATE_PUBLIC_KEY:-}" || -n "${NOZA_UPDATE_MANIFEST_URL:-}" ]]; then
   CMAKE_EXTRA_ARGS+=(
-    "-DZALOS_UPDATE_PUBLIC_KEY=${ZALOS_UPDATE_PUBLIC_KEY:-}"
-    "-DZALOS_UPDATE_MANIFEST_URL=${ZALOS_UPDATE_MANIFEST_URL:-}"
+    "-DNOZA_UPDATE_PUBLIC_KEY=${NOZA_UPDATE_PUBLIC_KEY:-}"
+    "-DNOZA_UPDATE_MANIFEST_URL=${NOZA_UPDATE_MANIFEST_URL:-}"
   )
 fi
 
@@ -31,7 +32,7 @@ cmake -S "${ROOT}" -B "${BUILD_DIR}" -G Ninja \
 
 cmake --build "${BUILD_DIR}" -j"$(sysctl -n hw.ncpu)"
 
-rm -rf "${APP_BUNDLE}" "${DMG_PATH}"
+rm -rf "${APP_BUNDLE}" "${DMG_PATH}" "${ZIP_PATH}"
 mkdir -p "${APP_BUNDLE}/Contents/MacOS" \
          "${APP_BUNDLE}/Contents/Frameworks" \
          "${APP_BUNDLE}/Contents/Helpers" \
@@ -120,7 +121,7 @@ EOF
 if [[ "${NOZA_SKIP_MACDEPLOYQT:-0}" != "1" ]] && command -v "${QT_PREFIX}/bin/macdeployqt" >/dev/null 2>&1; then
   "${QT_PREFIX}/bin/macdeployqt" "${APP_BUNDLE}" -always-overwrite || true
   # Copy QML-only Qt frameworks not directly linked by the executable (preserve framework symlinks with cp -R)
-  for extra_fw in QtQuickLayouts.framework QtQuickShapes.framework QtQuickEffects.framework; do
+  for extra_fw in QtQuickLayouts.framework QtQuickShapes.framework QtQuickEffects.framework QtMultimediaQuick.framework; do
     if [[ -d "${QT_PREFIX}/lib/${extra_fw}" && ! -d "${APP_BUNDLE}/Contents/Frameworks/${extra_fw}" ]]; then
       cp -R "$(readlink -f "${QT_PREFIX}/lib/${extra_fw}" 2>/dev/null || echo "${QT_PREFIX}/lib/${extra_fw}")" "${APP_BUNDLE}/Contents/Frameworks/${extra_fw}"
     fi
@@ -212,6 +213,51 @@ for sub in ("Contents/MacOS", "Contents/PlugIns", "Contents/Frameworks", "Conten
                             os.chmod(p, 0o755)
                             subprocess.run(["install_name_tool", "-delete_rpath", rpath, p], check=False, stderr=subprocess.DEVNULL)
 PY
+  # Verify required QML runtime plugins and their transitive bundled frameworks have zero unresolved deps
+  python3 - "${APP_BUNDLE}" <<'PY'
+import glob, os, subprocess, sys
+app = sys.argv[1]
+fw_dir = os.path.join(app, "Contents/Frameworks")
+required_globs = [
+    "Contents/Resources/qml/QtMultimedia/*.dylib",
+    "Contents/Resources/qml/QtQuick/Templates/*.dylib",
+    "Contents/Resources/qml/QtQuick/Layouts/*.dylib",
+    "Contents/Resources/qml/QtQuick/Shapes/*.dylib",
+    "Contents/Resources/qml/QtQuick/Effects/*.dylib",
+    "Contents/Resources/qml/QtQuick/Window/*.dylib",
+]
+errors = []
+queue = []
+seen = set()
+for pattern in required_globs:
+    matches = glob.glob(os.path.join(app, pattern))
+    if not matches:
+        errors.append(f"Missing required QML plugin matching {pattern}")
+        continue
+    queue.extend(matches)
+
+while queue:
+    binary = os.path.realpath(queue.pop(0))
+    if binary in seen:
+        continue
+    seen.add(binary)
+    out = subprocess.check_output(["otool", "-L", binary], text=True)
+    for line in out.splitlines()[1:]:
+        dep = line.strip().split(" ", 1)[0]
+        if dep.startswith("/System/") or dep.startswith("/usr/lib/"):
+            continue
+        if dep.startswith("@executable_path/../Frameworks/"):
+            rel = dep[len("@executable_path/../Frameworks/"):]
+            target = os.path.join(fw_dir, rel)
+            if not os.path.exists(target):
+                errors.append(f"{os.path.relpath(binary, app)} -> missing {dep}")
+            else:
+                queue.append(target)
+        elif dep.startswith("@rpath/") or "/opt/homebrew/" in dep or "/usr/local/" in dep:
+            errors.append(f"{os.path.relpath(binary, app)} -> unresolved {dep}")
+if errors:
+    sys.exit("Bundled QML dependency verification failed:\n" + "\n".join(errors))
+PY
   cat > "${APP_BUNDLE}/Contents/Resources/qt.conf" <<'QTC'
 [Paths]
 Plugins = ../PlugIns
@@ -229,6 +275,11 @@ if [[ -x "${APP_BUNDLE}/Contents/Helpers/noza-whatsapp-bridge" ]]; then
 fi
 codesign --force --deep --sign "${SIGN_IDENTITY}" "${APP_BUNDLE}"
 
+# Create macOS .zip archive for in-app auto-updates unless skipped
+if [[ "${NOZA_SKIP_ZIP:-0}" != "1" ]] && command -v ditto >/dev/null 2>&1; then
+  ditto -c -k --sequesterRsrc --keepParent "${APP_BUNDLE}" "${ZIP_PATH}"
+fi
+
 # Create drag-and-drop .dmg installer unless skipped
 if [[ "${NOZA_SKIP_DMG:-0}" != "1" ]] && command -v hdiutil >/dev/null 2>&1; then
   DMG_STAGE="$(mktemp -d /tmp/noza-dmg.XXXXXX)"
@@ -243,6 +294,10 @@ fi
 
 echo "Built: ${APP_BUNDLE}"
 du -sh "${APP_BUNDLE}"
+if [[ -f "${ZIP_PATH}" ]]; then
+  echo "Packaged ZIP: ${ZIP_PATH}"
+  du -sh "${ZIP_PATH}"
+fi
 if [[ -f "${DMG_PATH}" ]]; then
   echo "Packaged DMG: ${DMG_PATH}"
   du -sh "${DMG_PATH}"

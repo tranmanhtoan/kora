@@ -504,7 +504,7 @@ private slots:
         QVERIFY(QFile::remove(saved));
     }
 
-#ifndef _WIN32
+#ifdef Q_OS_LINUX
     void rootInstallChecksItsOwnCopy() {
         QTemporaryDir dir;
         const QString source = dir.filePath(QStringLiteral("download.deb"));
@@ -522,7 +522,9 @@ private slots:
         QCOMPARE(QProcess::execute(QStringLiteral("/bin/sh"), args), Platform::kInstallHashMismatch);
         QVERIFY(!QFile::exists(target + QStringLiteral("/update.deb")));
     }
+#endif
 
+#ifndef _WIN32
     void reportsWhatThePackageInstallerDid() {
         Fixture fixture;
         QJsonObject manifest = fixture.manifest();
@@ -826,6 +828,108 @@ private slots:
         QCOMPARE(parsed.disabledEndpoints, QStringList{QStringLiteral("/api/message/sms")});
         QCOMPARE(parsed.notesVi, QStringLiteral("Sửa lỗi"));
     }
+
+    void findsTheMacAppBundle() {
+        QCOMPARE(Platform::macAppBundlePath(QStringLiteral("/Applications/Noza.app/Contents/MacOS/Noza")),
+                 QStringLiteral("/Applications/Noza.app"));
+        QCOMPARE(Platform::macAppBundlePath(QStringLiteral("/Users/test/Applications/Noza.app/Contents/MacOS/Noza")),
+                 QStringLiteral("/Users/test/Applications/Noza.app"));
+        QCOMPARE(Platform::macAppBundlePath(QStringLiteral("/usr/local/bin/noza")), QString());
+        QCOMPARE(Platform::macAppBundlePath(
+                     QStringLiteral("/private/var/folders/xx/AppTranslocation/ABC/d/Noza.app/Contents/MacOS/Noza")),
+                 QString());
+    }
+
+    void startsTheMacInstallerOnlyWhenAsked() {
+        Fixture fixture;
+        QJsonObject manifest = fixture.manifest();
+        manifest["files"] = QJsonArray{fixture.entry(QStringLiteral("macos"))};
+        fixture.publish(manifest);
+        QString launchedProgram;
+        QStringList launchedArgs;
+        UpdateConfig config = fixture.config();
+        config.packageKind = Platform::PackageKind::MacAppBundle;
+        config.macBundlePath = fixture.dir.filePath(QStringLiteral("Noza.app"));
+        config.launch = [&](const QString& program, const QStringList& arguments) {
+            launchedProgram = program;
+            launchedArgs = arguments;
+            return true;
+        };
+        UpdateController controller({}, config);
+        QSignalSpy quit(&controller, &UpdateController::installerStarted);
+        check(controller);
+        QVERIFY(controller.inAppUpdateSupported());
+        QVERIFY(controller.canInAppUpdate());
+        install(controller);
+        QVERIFY(controller.updateReadyToInstall());
+        QVERIFY(launchedProgram.isEmpty());
+
+        controller.installAndRestart();
+        QCOMPARE(launchedProgram, QStringLiteral("/bin/sh"));
+        QCOMPARE(launchedArgs, Platform::macInstallArguments(fixture.downloaded(), hashOf(fixture.package),
+                                                             config.macBundlePath,
+                                                             QCoreApplication::applicationPid()));
+        QCOMPARE(quit.count(), 1);
+    }
+
+    void neverStartsAChangedMacZip() {
+        Fixture fixture;
+        QJsonObject manifest = fixture.manifest();
+        manifest["files"] = QJsonArray{fixture.entry(QStringLiteral("macos"))};
+        fixture.publish(manifest);
+        int starts = 0;
+        UpdateConfig config = fixture.config();
+        config.packageKind = Platform::PackageKind::MacAppBundle;
+        config.macBundlePath = fixture.dir.filePath(QStringLiteral("Noza.app"));
+        config.launch = [&](const QString&, const QStringList&) { return ++starts > 0; };
+        UpdateController controller({}, config);
+        check(controller);
+        install(controller);
+        QVERIFY(write(fixture.downloaded(), QByteArray(fixture.package.size(), 'x')));
+        controller.installAndRestart();
+        QCOMPARE(starts, 0);
+        QCOMPARE(controller.lastError(), UpdateError::Hash);
+        QVERIFY(!QFile::exists(fixture.downloaded()));
+    }
+
+#ifdef Q_OS_MACOS
+    void macInstallerReplacesBundleAtomically() {
+        QTemporaryDir dir;
+        const QString targetApp = dir.filePath(QStringLiteral("Noza.app"));
+        QVERIFY(QDir().mkpath(targetApp + QStringLiteral("/Contents/MacOS")));
+        QVERIFY(write(targetApp + QStringLiteral("/Contents/Info.plist"), "v1-plist"));
+        QVERIFY(write(targetApp + QStringLiteral("/Contents/MacOS/Noza"), "v1-bin"));
+
+        const QString buildRoot = dir.filePath(QStringLiteral("build"));
+        const QString srcApp = buildRoot + QStringLiteral("/Noza.app");
+        QVERIFY(QDir().mkpath(srcApp + QStringLiteral("/Contents/MacOS")));
+        QVERIFY(write(srcApp + QStringLiteral("/Contents/Info.plist"), "v2-plist"));
+        QVERIFY(write(srcApp + QStringLiteral("/Contents/MacOS/Noza"), "v2-bin"));
+
+        const QString zipPath = dir.filePath(QStringLiteral("Noza-2.0.0-macos-arm64.zip"));
+        QCOMPARE(QProcess::execute(QStringLiteral("/usr/bin/ditto"),
+                                   {QStringLiteral("-c"), QStringLiteral("-k"), QStringLiteral("--sequesterRsrc"),
+                                    QStringLiteral("--keepParent"), srcApp, zipPath}),
+                 0);
+        const QString zipSha = hashOf(read(zipPath));
+
+        // Bad hash must abort without modifying targetApp
+        const QString badZip = dir.filePath(QStringLiteral("bad.zip"));
+        QVERIFY(QFile::copy(zipPath, badZip));
+        const QStringList badArgs = Platform::macInstallArguments(
+            badZip, QString(64, QLatin1Char('0')), targetApp, 0, false);
+        QCOMPARE(QProcess::execute(QStringLiteral("/bin/sh"), badArgs), Platform::kInstallHashMismatch);
+        QCOMPARE(read(targetApp + QStringLiteral("/Contents/MacOS/Noza")), QByteArray("v1-bin"));
+        QVERIFY(!QFile::exists(badZip));
+
+        // Valid hash must replace targetApp atomically and remove zip
+        const QStringList okArgs = Platform::macInstallArguments(zipPath, zipSha, targetApp, 0, false);
+        QCOMPARE(QProcess::execute(QStringLiteral("/bin/sh"), okArgs), 0);
+        QCOMPARE(read(targetApp + QStringLiteral("/Contents/Info.plist")), QByteArray("v2-plist"));
+        QCOMPARE(read(targetApp + QStringLiteral("/Contents/MacOS/Noza")), QByteArray("v2-bin"));
+        QVERIFY(!QFile::exists(zipPath));
+    }
+#endif
 };
 
 int main(int argc, char** argv) {

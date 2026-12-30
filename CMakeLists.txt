@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(noza VERSION 1.1.2 LANGUAGES C CXX)
+project(noza VERSION 1.1.3 LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJCXX)
 endif()
@@ -1043,21 +1043,21 @@ target_include_directories(zalos_app PUBLIC
 )
 target_compile_definitions(zalos_app PUBLIC ZALOS_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
     ZALOS_APP_VERSION="${PROJECT_VERSION}")
-set(ZALOS_UPDATE_PUBLIC_KEY "$ENV{ZALOS_UPDATE_PUBLIC_KEY}" CACHE STRING
+set(NOZA_UPDATE_PUBLIC_KEY "$ENV{NOZA_UPDATE_PUBLIC_KEY}" CACHE STRING
     "Base64 Ed25519 public key that update manifests are signed with (empty: no update checks)")
-set(ZALOS_UPDATE_MANIFEST_URL "$ENV{ZALOS_UPDATE_MANIFEST_URL}" CACHE STRING
+set(NOZA_UPDATE_MANIFEST_URL "$ENV{NOZA_UPDATE_MANIFEST_URL}" CACHE STRING
     "https address of the signed update manifest (empty: no update checks)")
-if(NOT "${ZALOS_UPDATE_PUBLIC_KEY}${ZALOS_UPDATE_MANIFEST_URL}" STREQUAL "")
-    if("${ZALOS_UPDATE_PUBLIC_KEY}" STREQUAL "" OR "${ZALOS_UPDATE_MANIFEST_URL}" STREQUAL "")
-        message(FATAL_ERROR "Set both ZALOS_UPDATE_PUBLIC_KEY and ZALOS_UPDATE_MANIFEST_URL, or neither")
+if(NOT "${NOZA_UPDATE_PUBLIC_KEY}${NOZA_UPDATE_MANIFEST_URL}" STREQUAL "")
+    if("${NOZA_UPDATE_PUBLIC_KEY}" STREQUAL "" OR "${NOZA_UPDATE_MANIFEST_URL}" STREQUAL "")
+        message(FATAL_ERROR "Set both NOZA_UPDATE_PUBLIC_KEY and NOZA_UPDATE_MANIFEST_URL, or neither")
     endif()
-    string(LENGTH "${ZALOS_UPDATE_PUBLIC_KEY}" zalos_update_key_length)
-    if(NOT zalos_update_key_length EQUAL 44 OR NOT "${ZALOS_UPDATE_PUBLIC_KEY}" MATCHES "^[A-Za-z0-9+/]+=$")
-        message(FATAL_ERROR "ZALOS_UPDATE_PUBLIC_KEY must be 32 bytes in base64, as scripts/update_manifest.py prints it")
+    string(LENGTH "${NOZA_UPDATE_PUBLIC_KEY}" noza_update_key_length)
+    if(NOT noza_update_key_length EQUAL 44 OR NOT "${NOZA_UPDATE_PUBLIC_KEY}" MATCHES "^[A-Za-z0-9+/]+=$")
+        message(FATAL_ERROR "NOZA_UPDATE_PUBLIC_KEY must be 32 bytes in base64, as scripts/update_manifest.py prints it")
     endif()
 endif()
-target_compile_definitions(zalos_app PRIVATE ZALOS_UPDATE_PUBLIC_KEY="${ZALOS_UPDATE_PUBLIC_KEY}"
-    ZALOS_UPDATE_MANIFEST_URL="${ZALOS_UPDATE_MANIFEST_URL}")
+target_compile_definitions(zalos_app PRIVATE NOZA_UPDATE_PUBLIC_KEY="${NOZA_UPDATE_PUBLIC_KEY}"
+    NOZA_UPDATE_MANIFEST_URL="${NOZA_UPDATE_MANIFEST_URL}")
 set(ZALOS_GOOGLE_CLIENT_ID "$ENV{ZALOS_GOOGLE_CLIENT_ID}" CACHE STRING
     "Google desktop client id for signing in to Drive backups (empty: Drive through its synced folder only)")
 set(ZALOS_GOOGLE_CLIENT_SECRET "$ENV{ZALOS_GOOGLE_CLIENT_SECRET}" CACHE STRING
@@ -1234,9 +1234,7 @@ if(BUILD_TESTING)
     if(WIN32)
         zalos_add_unit_test(test_screen_recorder LIBS zalos_app mfplat mfreadwrite)
     endif()
-    if(NOT APPLE)
-        zalos_add_unit_test(test_update APP_DEFINES INCLUDE_DIRS tests LIBS zalos_app)
-    endif()
+    zalos_add_unit_test(test_update APP_DEFINES INCLUDE_DIRS tests LIBS zalos_app)
     zalos_add_unit_test(test_wire APP_DEFINES INCLUDE_DIRS tests LIBS zalos_app)
     zalos_add_unit_test(test_message_translator NO_PCH INCLUDE_DIRS tests LIBS Qt6::Network Qt6::Qml)
     zalos_add_unit_test(test_sync_v2 APP_DEFINES LIBS OpenSSL::Crypto PkgConfig::ZSTD)

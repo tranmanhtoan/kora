@@ -16,11 +16,13 @@ fi
 #       --sequence 1 \
 #       --version 1.0.1 \
 #       --min-version 1.0.0 \
-#       --page https://github.com/tranmanhtoan/noza-releases/releases/tag/v1.0.1 \
-#       --notes-vi "Cập nhật giao diện Coastal Warm và sửa lỗi" \
-#       --notes-en "Coastal Warm UI update and bug fixes" \
-#       --win-exe dist-win/Noza-1.0.1-setup.exe \
-#       --win-url https://github.com/tranmanhtoan/noza-releases/releases/download/v1.0.1/Noza-1.0.1-setup.exe
+#       --page https://github.com/tranmanhtoan/noza/releases/tag/v1.0.1 \
+#       --notes-vi "Cập nhật giao diện và sửa lỗi" \
+#       --notes-en "UI update and bug fixes" \
+#       --win-exe dist-win/Noza-1.0.1-windows-x86_64-setup.exe \
+#       --win-url https://github.com/tranmanhtoan/noza/releases/download/v1.0.1/Noza-1.0.1-windows-x86_64-setup.exe \
+#       --mac-zip dist/Noza-1.0.1-macos-arm64.zip \
+#       --mac-url https://github.com/tranmanhtoan/noza/releases/download/v1.0.1/Noza-1.0.1-macos-arm64.zip
 #
 #   Force update (blocks older versions until updated):
 #     Set --min-version equal to --version (e.g., --version 1.0.1 --min-version 1.0.1)
@@ -35,6 +37,9 @@ NOTES_VI=""
 NOTES_EN=""
 WIN_EXE=""
 WIN_URL=""
+MAC_ZIP=""
+MAC_URL=""
+MAC_ARCH="aarch64"
 DAYS="90"
 OUT_DIR="${ROOT}/dist-manifest"
 
@@ -49,6 +54,9 @@ while [[ $# -gt 0 ]]; do
     --notes-en) NOTES_EN="$2"; shift 2 ;;
     --win-exe) WIN_EXE="$2"; shift 2 ;;
     --win-url) WIN_URL="$2"; shift 2 ;;
+    --mac-zip) MAC_ZIP="$2"; shift 2 ;;
+    --mac-url) MAC_URL="$2"; shift 2 ;;
+    --mac-arch) MAC_ARCH="$2"; shift 2 ;;
     --days) DAYS="$2"; shift 2 ;;
     --out-dir) OUT_DIR="$2"; shift 2 ;;
     *) echo "Unknown arg: $1" >&2; exit 1 ;;
@@ -74,14 +82,25 @@ CMD=(
 [[ -n "$PAGE" ]] && CMD+=(--page "$PAGE")
 [[ -n "$NOTES_VI" ]] && CMD+=(--notes-vi "$NOTES_VI")
 [[ -n "$NOTES_EN" ]] && CMD+=(--notes-en "$NOTES_EN")
+if [[ -n "$WIN_EXE" && -z "$WIN_URL" ]] || [[ -z "$WIN_EXE" && -n "$WIN_URL" ]]; then
+  echo "Error: --win-exe and --win-url must be provided together" >&2
+  exit 1
+fi
+if [[ -n "$MAC_ZIP" && -z "$MAC_URL" ]] || [[ -z "$MAC_ZIP" && -n "$MAC_URL" ]]; then
+  echo "Error: --mac-zip and --mac-url must be provided together" >&2
+  exit 1
+fi
 if [[ -n "$WIN_EXE" && -n "$WIN_URL" ]]; then
   CMD+=(--file "windows:x86_64:${WIN_EXE}:${WIN_URL}")
+fi
+if [[ -n "$MAC_ZIP" && -n "$MAC_URL" ]]; then
+  CMD+=(--file "macos:${MAC_ARCH}:${MAC_ZIP}:${MAC_URL}")
 fi
 
 "${CMD[@]}"
 python3 "${ROOT}/scripts/update_manifest.py" sign --key "$KEY" --manifest "$MANIFEST"
 
 echo ""
-echo "Ready to upload to your ZALOS_UPDATE_MANIFEST_URL host:"
+echo "Ready to upload to your NOZA_UPDATE_MANIFEST_URL host:"
 echo "  - ${MANIFEST}"
 echo "  - ${MANIFEST}.sig"

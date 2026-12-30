@@ -57,10 +57,11 @@ Rectangle {
         pdf.unlock(passwordField.text);
     }
 
-    Keys.onEscapePressed: {
+    function handleEscape(): void {
         if (root.searchOpen) root.closeSearch();
         else PdfOpener.close();
     }
+    Keys.onEscapePressed: root.handleEscape()
     Keys.onPressed: function(event: KeyEvent): void {
         const control = (event.modifiers & Qt.ControlModifier) !== 0;
         if (control && event.key === Qt.Key_F) root.openSearch();

@@ -13,7 +13,8 @@ enum class PackageKind {
     Deb,
     Rpm,
     Nix,
-    WindowsSetup
+    WindowsSetup,
+    MacAppBundle
 };
 
 PackageKind detectPackageKind(const QString& appImageEnv,
@@ -23,6 +24,7 @@ PackageKind detectPackageKind(const QString& appImageEnv,
 std::optional<PackageKind> fastRuntimePackageKind();
 PackageKind probeRuntimePackageKind();
 PackageKind windowsPackageKind(const QString& programDir);
+QString macAppBundlePath(const QString& exePath);
 QString packageKindKey(PackageKind kind);
 
 enum class AppImageReplaceResult {
@@ -39,5 +41,7 @@ QString updateFilePath(const QString& dir, const QString& assetName);
 inline constexpr int kInstallHashMismatch = 90;
 QStringList verifiedInstallArguments(const QString& path, const QString& sha256, const QString& suffix,
                                      const QStringList& installer);
+QStringList macInstallArguments(const QString& zipPath, const QString& sha256, const QString& targetAppPath,
+                                qint64 waitPid, bool relaunch = true);
 
 }

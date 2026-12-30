@@ -7,7 +7,7 @@ to stop calling a Zalo endpoint that broke. Both are off in a build that has no 
 
 ### Create the key
 
-    python3 scripts/update_manifest.py keygen --encrypt --out ~/keys/nola-update.pem
+    python3 scripts/update_manifest.py keygen --encrypt --out ~/keys/noza-update.pem
 
 The command prints the public key. It needs Python 3.9 or newer and OpenSSL 3 on the path.
 
@@ -21,8 +21,9 @@ Set both, or neither:
 
 | Variable | Value |
 | :--- | :--- |
-| `ZALOS_UPDATE_PUBLIC_KEY` | The line that `keygen` or `public --key <file>` printed |
-| `ZALOS_UPDATE_MANIFEST_URL` | An https address that stays the same for every release |
+| `NOZA_UPDATE_PUBLIC_KEY` | The line that `keygen` or `public --key <file>` printed |
+| `NOZA_UPDATE_MANIFEST_URL` | An https address that stays the same for every release |
+| `NOZA_UPDATE_MIN_VERSION` | Optional minimum supported version (set equal to new version to force update) |
 
 For releases built by GitHub Actions, add them as repository **variables** (not secrets). A local build takes them from
 the environment or from `-D` options. A GitHub address that stays the same is
@@ -35,7 +36,7 @@ off without an error.
    and `SHA256SUMS`.
 2. Download the packages and check them with `sha256sum -c SHA256SUMS`.
 3. Create the manifest. Give one `--file` for each package, as `kind:arch:local-path:download-address`, where kind is
-   `appimage`, `deb`, `rpm` or `windows` (the `-setup.exe`, never the zip) and arch is `x86_64` or `aarch64`:
+   `appimage`, `deb`, `rpm`, `windows` (the `-setup.exe`, never the zip) or `macos` (the `.app` zip) and arch is `x86_64` or `aarch64`:
 
        python3 scripts/update_manifest.py create --out manifest.json --sequence 12 --days 90 \
            --version 1.8.0 --minimum-version 1.7.1 \
@@ -43,7 +44,7 @@ off without an error.
            --notes-vi "Sửa lỗi gửi ảnh" --notes-en "Fixes sending pictures" \
            --file appimage:x86_64:./NAME.AppImage:https://github.com/<owner>/<repo>/releases/download/v1.8.0/NAME.AppImage
 
-4. Sign it: `python3 scripts/update_manifest.py sign --key ~/keys/nola-update.pem --manifest manifest.json`
+4. Sign it: `python3 scripts/update_manifest.py sign --key ~/keys/noza-update.pem --manifest manifest.json`
 5. Attach `manifest.json` and `manifest.json.sig` to the draft, then publish it.
 
 `--sequence` must be higher than in every manifest you published before. Keep the last one so you know the number.

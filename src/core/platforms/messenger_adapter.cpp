@@ -14,6 +14,14 @@
 
 namespace Zalos::Core::Platforms {
 
+namespace {
+
+QString singleLinePreview(const QString& text) {
+    return text.simplified();
+}
+
+} // namespace
+
 // ─── MessengerConversationModel ───────────────────────────────────────────────
 
 MessengerConversationModel::MessengerConversationModel(QObject* parent)
@@ -29,9 +37,9 @@ QVariant MessengerConversationModel::data(const QModelIndex& index, int role) co
     const auto& item = m_allItems[m_visibleIndices[index.row()]];
     switch (role) {
     case IdRole: return item.id;
-    case TitleRole: return item.title;
-    case SubtitleRole: return item.subtitle;
-    case LastMessageRole: return item.lastMessage;
+    case TitleRole: return singleLinePreview(item.title);
+    case SubtitleRole: return singleLinePreview(item.subtitle);
+    case LastMessageRole: return singleLinePreview(item.lastMessage);
     case TimestampRole: return item.timestampStr;
     case AvatarUrlRole: return item.avatarUrl;
     case LastTsRole: return item.lastTs;

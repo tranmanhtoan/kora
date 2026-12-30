@@ -53,13 +53,16 @@ QDateTime serverDate(const QByteArray& header) {
 
 UpdateConfig UpdateConfig::fromBuild() {
     UpdateConfig config;
-    config.publicKey = QByteArray::fromBase64(QByteArrayLiteral(ZALOS_UPDATE_PUBLIC_KEY));
-    config.manifestUrl = QUrl(QStringLiteral(ZALOS_UPDATE_MANIFEST_URL));
+    config.publicKey = QByteArray::fromBase64(QByteArrayLiteral(NOZA_UPDATE_PUBLIC_KEY));
+    config.manifestUrl = QUrl(QStringLiteral(NOZA_UPDATE_MANIFEST_URL));
     config.currentVersion = QStringLiteral(ZALOS_APP_VERSION);
     if (config.publicKey.isEmpty() || config.manifestUrl.isEmpty()) return config;
     config.directory = Platform::prepareUpdateDirectory(
         QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation));
     config.appImagePath = Fs::FileUtils::trustedAppImagePath();
+#ifdef Q_OS_MACOS
+    config.macBundlePath = Platform::macAppBundlePath(QCoreApplication::applicationFilePath());
+#endif
     config.elevator = QStandardPaths::findExecutable(QStringLiteral("pkexec"));
     return config;
 }
@@ -179,7 +182,8 @@ bool UpdateController::inAppUpdateSupported() const {
     return updatesEnabled() && !updateManagedByStore()
            && (m_packageKind == Platform::PackageKind::AppImage || m_packageKind == Platform::PackageKind::Deb
                || m_packageKind == Platform::PackageKind::Rpm
-               || m_packageKind == Platform::PackageKind::WindowsSetup);
+               || m_packageKind == Platform::PackageKind::WindowsSetup
+               || m_packageKind == Platform::PackageKind::MacAppBundle);
 }
 
 const UpdateFile* UpdateController::packageFile() const {
@@ -194,7 +198,8 @@ const UpdateFile* UpdateController::packageFile() const {
 
 bool UpdateController::canInAppUpdate() const {
     return m_updateAvailable && inAppUpdateSupported() && packageFile()
-           && (m_packageKind != Platform::PackageKind::AppImage || !m_config.appImagePath.isEmpty());
+           && (m_packageKind != Platform::PackageKind::AppImage || !m_config.appImagePath.isEmpty())
+           && (m_packageKind != Platform::PackageKind::MacAppBundle || !m_config.macBundlePath.isEmpty());
 }
 
 bool UpdateController::updateRequired() const {
@@ -601,7 +606,8 @@ void UpdateController::installPackage(const QString& path, const UpdateFile& fil
     m_state = State::Installing;
     emit updateCheckChanged();
 
-    if (m_packageKind == Platform::PackageKind::WindowsSetup) {
+    if (m_packageKind == Platform::PackageKind::WindowsSetup
+        || m_packageKind == Platform::PackageKind::MacAppBundle) {
         finishInstall(State::ReadyToInstall, UpdateError::None, path);
         return;
     }
@@ -672,15 +678,34 @@ void UpdateController::installPackage(const QString& path, const UpdateFile& fil
 
 void UpdateController::installAndRestart() {
     if (!updateReadyToInstall()) return;
+    const UpdateFile* file = packageFile();
+    if (!file) {
+        finishInstall(State::InstallFailed, UpdateError::Install, m_savedPath);
+        return;
+    }
     const QString path = m_savedPath;
-    if (!Platform::verifyFileSha256(path, packageFile()->sha256)) {
+    if (!Platform::verifyFileSha256(path, file->sha256)) {
         QFile::remove(path);
         finishInstall(State::VerifyFailed, UpdateError::Hash);
         return;
     }
-    const QStringList arguments{QStringLiteral("/UPDATE"),
+    QString program;
+    QStringList arguments;
+    if (m_packageKind == Platform::PackageKind::MacAppBundle) {
+        if (m_config.macBundlePath.isEmpty()) {
+            const QString saved = saveToDownloads(path);
+            finishInstall(State::InstallFailed, UpdateError::Install, saved);
+            return;
+        }
+        program = QStringLiteral("/bin/sh");
+        arguments = Platform::macInstallArguments(path, file->sha256, m_config.macBundlePath,
+                                                  QCoreApplication::applicationPid());
+    } else {
+        program = path;
+        arguments = QStringList{QStringLiteral("/UPDATE"),
                                 QStringLiteral("/WAITPID=%1").arg(QCoreApplication::applicationPid())};
-    if (!(m_config.launch ? m_config.launch(path, arguments) : QProcess::startDetached(path, arguments))) {
+    }
+    if (!(m_config.launch ? m_config.launch(program, arguments) : QProcess::startDetached(program, arguments))) {
         const QString saved = saveToDownloads(path);
         finishInstall(State::InstallFailed, UpdateError::Install, saved);
         return;

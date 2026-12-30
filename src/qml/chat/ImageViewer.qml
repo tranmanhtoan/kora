@@ -274,7 +274,11 @@ Rectangle {
         if (root.isVideo && root.currentUrl) loadVideo(root.currentUrl);
     }
     Component.onDestruction: releaseVideo()
-    Keys.onEscapePressed: {
+    function handleEscape(): void {
+        if (root.backgroundPopupOpen) {
+            root.backgroundPopupOpen = false;
+            return;
+        }
         if (root.readingText) {
             ImageViewerState.readingText = false;
             return;
@@ -282,6 +286,7 @@ Rectangle {
         root.stopVideo();
         ImageViewerState.close();
     }
+    Keys.onEscapePressed: root.handleEscape()
     Keys.onLeftPressed: go(-1)
     Keys.onRightPressed: go(1)
     Keys.onPressed: function(event: KeyEvent): void {

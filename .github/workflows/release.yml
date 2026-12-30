@@ -14,8 +14,8 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 60
     env:
-      ZALOS_UPDATE_PUBLIC_KEY: ${{ vars.ZALOS_UPDATE_PUBLIC_KEY }}
-      ZALOS_UPDATE_MANIFEST_URL: ${{ vars.ZALOS_UPDATE_MANIFEST_URL }}
+      NOZA_UPDATE_PUBLIC_KEY: ${{ vars.NOZA_UPDATE_PUBLIC_KEY }}
+      NOZA_UPDATE_MANIFEST_URL: ${{ vars.NOZA_UPDATE_MANIFEST_URL }}
     steps:
       - uses: actions/checkout@v4
       - name: Install dependencies
@@ -27,15 +27,17 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: release-macos
-          path: dist/Noza-*-macos-arm64.dmg
+          path: |
+            dist/Noza-*-macos-arm64.dmg
+            dist/Noza-*-macos-arm64.zip
 
   windows:
     name: Release Windows (x86_64)
     runs-on: windows-latest
     timeout-minutes: 120
     env:
-      ZALOS_UPDATE_PUBLIC_KEY: ${{ vars.ZALOS_UPDATE_PUBLIC_KEY }}
-      ZALOS_UPDATE_MANIFEST_URL: ${{ vars.ZALOS_UPDATE_MANIFEST_URL }}
+      NOZA_UPDATE_PUBLIC_KEY: ${{ vars.NOZA_UPDATE_PUBLIC_KEY }}
+      NOZA_UPDATE_MANIFEST_URL: ${{ vars.NOZA_UPDATE_MANIFEST_URL }}
     defaults:
       run:
         shell: msys2 {0}
@@ -249,6 +251,65 @@ jobs:
             --installer-file "$SETUP_EXE" \
             --out dist-winget \
             --zip-out "release-assets/Noza-${VERSION}-winget-manifests.zip"
+      - name: Generate signed in-app update manifest (Windows + macOS)
+        env:
+          NOZA_UPDATE_SIGNING_KEY: ${{ secrets.NOZA_UPDATE_SIGNING_KEY }}
+          NOZA_UPDATE_KEY_PASSPHRASE: ${{ secrets.NOZA_UPDATE_KEY_PASSPHRASE }}
+          NOZA_UPDATE_PUBLIC_KEY: ${{ vars.NOZA_UPDATE_PUBLIC_KEY }}
+          NOZA_UPDATE_MIN_VERSION: ${{ vars.NOZA_UPDATE_MIN_VERSION }}
+        run: |
+          if [[ -z "${NOZA_UPDATE_SIGNING_KEY:-}" ]]; then
+            if [[ -n "${NOZA_UPDATE_PUBLIC_KEY:-}" ]]; then
+              echo "ERROR: vars.NOZA_UPDATE_PUBLIC_KEY is set, so secrets.NOZA_UPDATE_SIGNING_KEY is required to publish signed updates." >&2
+              exit 1
+            fi
+            echo "Neither NOZA_UPDATE_SIGNING_KEY nor NOZA_UPDATE_PUBLIC_KEY is configured; skipping manifest.json generation."
+            exit 0
+          fi
+          if [[ -z "${NOZA_UPDATE_PUBLIC_KEY:-}" ]]; then
+            echo "ERROR: secrets.NOZA_UPDATE_SIGNING_KEY is set, so vars.NOZA_UPDATE_PUBLIC_KEY must also be configured." >&2
+            exit 1
+          fi
+          KEY_FILE="$(mktemp)"
+          trap 'rm -f "$KEY_FILE"' EXIT
+          chmod 600 "$KEY_FILE"
+          printf '%s\n' "$NOZA_UPDATE_SIGNING_KEY" > "$KEY_FILE"
+
+          DERIVED_PUB="$(python3 scripts/update_manifest.py public --key "$KEY_FILE")"
+          if [[ "$DERIVED_PUB" != "$NOZA_UPDATE_PUBLIC_KEY" ]]; then
+            echo "ERROR: NOZA_UPDATE_SIGNING_KEY public key does not match vars.NOZA_UPDATE_PUBLIC_KEY" >&2
+            exit 1
+          fi
+
+          VERSION="${GITHUB_REF_NAME#v}"
+          MIN_VER="${NOZA_UPDATE_MIN_VERSION:-1.0.0}"
+          SEQ="$(date -u +%s)"
+          BASE_DL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}"
+          PAGE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/tag/${GITHUB_REF_NAME}"
+
+          SETUP_EXE="release-assets/Noza-${VERSION}-windows-x86_64-setup.exe"
+          MAC_ZIP="release-assets/Noza-${VERSION}-macos-arm64.zip"
+          if [[ ! -f "$SETUP_EXE" ]]; then
+            echo "ERROR: Expected Windows installer missing: ${SETUP_EXE}" >&2
+            exit 1
+          fi
+          if [[ ! -f "$MAC_ZIP" ]]; then
+            echo "ERROR: Expected macOS update archive missing: ${MAC_ZIP}" >&2
+            exit 1
+          fi
+
+          python3 scripts/update_manifest.py create \
+            --out release-assets/manifest.json \
+            --sequence "$SEQ" \
+            --days 180 \
+            --version "$VERSION" \
+            --minimum-version "$MIN_VER" \
+            --page "$PAGE_URL" \
+            --notes-vi "Bản cập nhật Noza ${VERSION}. Xem chi tiết thay đổi tại trang phát hành." \
+            --notes-en "Noza ${VERSION} update. See the release page for full release notes." \
+            --file "windows:x86_64:${SETUP_EXE}:${BASE_DL}/$(basename "$SETUP_EXE")" \
+            --file "macos:aarch64:${MAC_ZIP}:${BASE_DL}/$(basename "$MAC_ZIP")"
+          python3 scripts/update_manifest.py sign --key "$KEY_FILE" --manifest release-assets/manifest.json
       - name: Generate SHA256SUMS
         run: |
           cd release-assets

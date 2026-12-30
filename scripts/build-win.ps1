@@ -18,9 +18,9 @@ $cmakeArgs = @(
   "-DZALOS_USE_MIMALLOC=OFF",
   "-DCMAKE_EXE_LINKER_FLAGS=-s -fuse-ld=lld"
 )
-if ($env:ZALOS_UPDATE_PUBLIC_KEY -or $env:ZALOS_UPDATE_MANIFEST_URL) {
-  $cmakeArgs += "-DZALOS_UPDATE_PUBLIC_KEY=$($env:ZALOS_UPDATE_PUBLIC_KEY)"
-  $cmakeArgs += "-DZALOS_UPDATE_MANIFEST_URL=$($env:ZALOS_UPDATE_MANIFEST_URL)"
+if ($env:NOZA_UPDATE_PUBLIC_KEY -or $env:NOZA_UPDATE_MANIFEST_URL) {
+  $cmakeArgs += "-DNOZA_UPDATE_PUBLIC_KEY=$($env:NOZA_UPDATE_PUBLIC_KEY)"
+  $cmakeArgs += "-DNOZA_UPDATE_MANIFEST_URL=$($env:NOZA_UPDATE_MANIFEST_URL)"
 }
 
 foreach ($tool in @("go", "npm.cmd", "python", "cmake", "g++", "makensis")) {

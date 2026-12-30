@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import unicodedata
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -23,7 +24,7 @@ def openssl(*args):
 
 
 def passphrase_args():
-    name = "UPDATE_KEY_PASSPHRASE"
+    name = "NOZA_UPDATE_KEY_PASSPHRASE"
     return ["-passin", f"env:{name}"] if os.environ.get(name) else []
 
 
@@ -71,7 +72,10 @@ def create(args):
         "version": args.version,
         "minimumVersion": args.minimum_version,
         "page": args.page,
-        "notes": {"vi": args.notes_vi, "en": args.notes_en},
+        "notes": {
+            "vi": unicodedata.normalize("NFC", args.notes_vi),
+            "en": unicodedata.normalize("NFC", args.notes_en),
+        },
         "files": [package(spec) for spec in args.file],
         "disabledEndpoints": args.disable,
     }
@@ -95,10 +99,10 @@ def sign(args):
 def main():
     parser = argparse.ArgumentParser(
         description="Create and sign update manifests. Publish the manifest and its .sig file side by side. "
-                    "Set UPDATE_KEY_PASSPHRASE to unlock an encrypted key without a prompt.")
+                    "Set NOZA_UPDATE_KEY_PASSPHRASE to unlock an encrypted key without a prompt.")
     commands = parser.add_subparsers(required=True)
 
-    command = commands.add_parser("keygen", help="new private key; prints the public key for ZALOS_UPDATE_PUBLIC_KEY")
+    command = commands.add_parser("keygen", help="new private key; prints the public key for NOZA_UPDATE_PUBLIC_KEY")
     command.add_argument("--out", type=Path, required=True)
     command.add_argument("--encrypt", action="store_true", help="protect the key with a passphrase")
     command.set_defaults(run=keygen)
@@ -117,7 +121,7 @@ def main():
     command.add_argument("--notes-vi", default="")
     command.add_argument("--notes-en", default="")
     command.add_argument("--file", action="append", default=[], metavar="KIND:ARCH:PATH:URL",
-                         help="KIND is appimage, deb, rpm or windows (the installer); ARCH is x86_64 or aarch64")
+                         help="KIND is appimage, deb, rpm, windows (the installer) or macos (the .app zip); ARCH is x86_64 or aarch64")
     command.add_argument("--disable", action="append", default=[], metavar="ENDPOINT",
                          help="API path the app must stop calling; a trailing * matches a prefix")
     command.set_defaults(run=create)

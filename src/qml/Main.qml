@@ -117,6 +117,7 @@ T.ApplicationWindow {
     function closeTopModal(): void {
         if (ZaloClient.screenshot.previewOpen) ZaloClient.screenshot.closePreview();
         else if (ScreenRecorder.chooserOpen) ScreenRecorder.cancel();
+        else if (ScreenRecorder.reviewOpen) ScreenRecorder.discard();
         else if (ZaloClient.showSyncPrompt) ZaloClient.dismissSyncPrompt(false);
         else if (mainWindow.shortcutsHelpOpen) mainWindow.shortcutsHelpOpen = false;
         else if (mainWindow.accountManagerOpen) mainWindow.accountManagerOpen = false;
@@ -128,6 +129,7 @@ T.ApplicationWindow {
             if (pollOverlay.item) (pollOverlay.item as PollVoteDialog).requestClose();
             else ZaloClient.closePollDialog();
         }
+        else if (ZaloClient.ui.labelMembersId > 0) ZaloClient.ui.closeLabelMembers();
         else if (ZaloClient.ui.showBankAccountsModal) ZaloClient.ui.closeBankAccounts();
         else if (ZaloClient.ui.showBusinessToolsModal) ZaloClient.ui.closeBusinessTools();
         else if (ZaloClient.labels.manageOpen) ZaloClient.labels.manageOpen = false;
@@ -140,6 +142,21 @@ T.ApplicationWindow {
         else if (ZaloClient.ui.showCreateGroupModal) ZaloClient.ui.closeCreateGroup();
         else if (ZaloClient.ui.showAddFriendModal) ZaloClient.ui.closeAddFriend();
         else if (ZaloClient.ui.showSettingsModal) ZaloClient.ui.closeSettings();
+    }
+    function handleGlobalEscape(): void {
+        if (mcpApprovalDialog.visible) {
+            McpServer.rejectPending(McpServer.pendingRequestId);
+        } else if (commandPalette.open) {
+            commandPalette.dismiss();
+        } else if (ImageViewerState.open) {
+            if (imageViewerOverlay.item) (imageViewerOverlay.item as ImageViewer).handleEscape();
+            else ImageViewerState.close();
+        } else if (PdfOpener.open) {
+            if (pdfViewerOverlay.item) (pdfViewerOverlay.item as PdfViewer).handleEscape();
+            else PdfOpener.close();
+        } else {
+            mainWindow.closeTopModal();
+        }
     }
     readonly property bool wheelZoomSuppressed: ImageViewerState.open || PdfOpener.open || ZaloClient.appLock.locked || ZaloClient.screenshot.previewOpen
     function showScaleNotice(pct: int): void {
@@ -178,7 +195,7 @@ T.ApplicationWindow {
     Binding {
         target: UiWindow
         property: "anyModalOpen"
-        value: mainWindow.anyModalOpen
+        value: mainWindow.anyModalOpen || commandPalette.open || mcpApprovalDialog.visible
     }
     Binding {
         target: UiWindow
@@ -572,8 +589,15 @@ T.ApplicationWindow {
     }
     Shortcut {
         sequence: "Esc"
-        enabled: mainWindow.anyModalOpen && !ZaloClient.appLock.locked && !ImageViewerState.open && !PdfOpener.open
-        onActivated: mainWindow.closeTopModal()
+        enabled: !ZaloClient.appLock.locked
+                 && !(ZaloClient.calls.screenPickerOpen && ZaloClient.calls.phase === "connected")
+                 && !ZaloClient.screenshot.previewOpen
+                 && (mcpApprovalDialog.visible
+                     || commandPalette.open
+                     || ImageViewerState.open
+                     || PdfOpener.open
+                     || mainWindow.anyModalOpen)
+        onActivated: mainWindow.handleGlobalEscape()
     }
 
     Shortcut {
@@ -959,17 +983,28 @@ T.ApplicationWindow {
     }
 
     LazyOverlay {
+        id: imageViewerOverlay
         z: 1500
         active: ImageViewerState.open
         source: active ? Qt.resolvedUrl("chat/ImageViewer.qml") : ""
         onActiveChanged: if (!active) ZaloClient.requestMemoryTrim()
+        onStatusChanged: {
+            if (status === Loader.Error) {
+                ImageViewerState.close();
+                ZaloClient.showNotice(I18n.t("Không thể mở trình xem ảnh/video.", "Unable to open media viewer."));
+            }
+        }
     }
 
     LazyOverlay {
+        id: pdfViewerOverlay
         z: 1500
         active: PdfOpener.open
         source: active ? Qt.resolvedUrl("chat/PdfViewer.qml") : ""
         onActiveChanged: if (!active) ZaloClient.requestMemoryTrim()
+        onStatusChanged: {
+            if (status === Loader.Error) PdfOpener.close();
+        }
     }
 
     LazyOverlay {

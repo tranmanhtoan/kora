@@ -17,6 +17,9 @@
 #include <fcntl.h>
 #include <unistd.h>
 #endif
+#ifdef Q_OS_MACOS
+#include <sys/mount.h>
+#endif
 
 #include <filesystem>
 
@@ -72,9 +75,30 @@ PackageKind windowsPackageKind(const QString& programDir) {
                                                                                      : PackageKind::Unknown;
 }
 
+QString macAppBundlePath(const QString& exePath) {
+    if (exePath.trimmed().isEmpty()) return {};
+    const QString cleaned = QDir::cleanPath(QFileInfo(exePath).absoluteFilePath());
+    if (cleaned.contains(QLatin1String("/AppTranslocation/"))) return {};
+
+    const QFileInfo macOsInfo(QFileInfo(cleaned).path());
+    if (macOsInfo.fileName() != QLatin1String("MacOS")) return {};
+    const QFileInfo contentsInfo(macOsInfo.path());
+    if (contentsInfo.fileName() != QLatin1String("Contents")) return {};
+    const QString bundlePath = QDir::cleanPath(contentsInfo.path());
+    if (!bundlePath.endsWith(QLatin1String(".app"), Qt::CaseInsensitive)) return {};
+    return bundlePath;
+}
+
 std::optional<PackageKind> fastRuntimePackageKind() {
 #ifdef Q_OS_WIN
     return windowsPackageKind(QCoreApplication::applicationDirPath());
+#elif defined(Q_OS_MACOS)
+    const QString bundle = macAppBundlePath(QCoreApplication::applicationFilePath());
+    if (bundle.isEmpty()) return PackageKind::Unknown;
+    struct statfs fs {};
+    if (::statfs(QFile::encodeName(bundle).constData(), &fs) == 0 && (fs.f_flags & MNT_RDONLY) != 0)
+        return PackageKind::Unknown;
+    return PackageKind::MacAppBundle;
 #endif
     if (!Fs::FileUtils::trustedAppImagePath().trimmed().isEmpty()) return PackageKind::AppImage;
     if (QCoreApplication::applicationFilePath().startsWith(QLatin1String("/nix/store/"))) return PackageKind::Nix;
@@ -92,6 +116,7 @@ QString packageKindKey(PackageKind kind) {
     case PackageKind::Rpm: return QStringLiteral("rpm");
     case PackageKind::Nix: return QStringLiteral("nix");
     case PackageKind::WindowsSetup: return QStringLiteral("windows");
+    case PackageKind::MacAppBundle: return QStringLiteral("macos");
     case PackageKind::Unknown:
     default: return QStringLiteral("unknown");
     }
@@ -216,6 +241,119 @@ QStringList verifiedInstallArguments(const QString& path, const QString& sha256,
         "shift 3\n"
         "\"$@\" \"$file\"\n").arg(kInstallHashMismatch);
     return QStringList{QStringLiteral("-c"), script, QStringLiteral("update"), path, sha256, suffix} + installer;
+}
+
+QStringList macInstallArguments(const QString& zipPath, const QString& sha256, const QString& targetAppPath,
+                                qint64 waitPid, bool relaunch) {
+    const QString script = QStringLiteral(
+        "set -eu\n"
+        "zip_path=\"$1\"\n"
+        "expected_sha=\"$2\"\n"
+        "target_app=\"$3\"\n"
+        "wait_pid=\"$4\"\n"
+        "do_relaunch=\"$5\"\n"
+        "if [ \"$wait_pid\" -gt 0 ] 2>/dev/null; then\n"
+        "  i=0\n"
+        "  while kill -0 \"$wait_pid\" 2>/dev/null; do\n"
+        "    i=$((i + 1))\n"
+        "    if [ \"$i\" -ge 300 ]; then exit 91; fi\n"
+        "    sleep 0.2\n"
+        "  done\n"
+        "fi\n"
+        "expected_lower=$(printf '%s' \"$expected_sha\" | /usr/bin/tr 'A-F' 'a-f')\n"
+        "install_helper='\n"
+        "set -eu\n"
+        "zip_in=\"$1\"\n"
+        "exp_sha=\"$2\"\n"
+        "dst_app=\"$3\"\n"
+        "parent_dir=$(/usr/bin/dirname -- \"$dst_app\")\n"
+        "stage=$(/usr/bin/mktemp -d \"${TMPDIR:-/tmp}/noza-update.XXXXXX\")\n"
+        "chmod 700 \"$stage\"\n"
+        "tx_dir=\"\"\n"
+        "keep_tx=0\n"
+        "lock_dir=\"\"\n"
+        "cleanup() {\n"
+        "  if [ -n \"$lock_dir\" ]; then rm -rf -- \"$lock_dir\" 2>/dev/null || true; fi\n"
+        "  if [ -n \"$tx_dir\" ] && [ \"$keep_tx\" = \"0\" ]; then rm -rf -- \"$tx_dir\"; fi\n"
+        "  rm -rf -- \"$stage\"\n"
+        "}\n"
+        "trap cleanup EXIT\n"
+        "cp -- \"$zip_in\" \"$stage/update.zip\"\n"
+        "actual_sha=$(/usr/bin/shasum -a 256 -- \"$stage/update.zip\" | /usr/bin/awk \"{print \\$1}\")\n"
+        "if [ \"$actual_sha\" != \"$exp_sha\" ]; then exit %1; fi\n"
+        "mkdir -p \"$stage/extracted\"\n"
+        "/usr/bin/ditto -x -k -- \"$stage/update.zip\" \"$stage/extracted\"\n"
+        "new_app=\"\"\n"
+        "for candidate in \"$stage/extracted\"/*.app; do\n"
+        "  if [ -d \"$candidate\" ] && [ -f \"$candidate/Contents/Info.plist\" ] && [ -d \"$candidate/Contents/MacOS\" ]; then\n"
+        "    new_app=\"$candidate\"\n"
+        "    break\n"
+        "  fi\n"
+        "done\n"
+        "if [ -z \"$new_app\" ]; then exit 92; fi\n"
+        "/usr/bin/xattr -dr com.apple.quarantine \"$new_app\" 2>/dev/null || true\n"
+        "tx_dir=$(/usr/bin/mktemp -d \"${parent_dir}/.noza-update.XXXXXX\")\n"
+        "chmod 700 \"$tx_dir\"\n"
+        "/usr/bin/ditto -- \"$new_app\" \"$tx_dir/new.app\"\n"
+        "candidate_lock=\"${parent_dir}/.noza-update.lock\"\n"
+        "li=0\n"
+        "while ! mkdir -- \"$candidate_lock\" 2>/dev/null; do\n"
+        "  if [ -f \"$candidate_lock/pid\" ]; then\n"
+        "    holder=$(cat -- \"$candidate_lock/pid\" 2>/dev/null || true)\n"
+        "    if [ -n \"$holder\" ] && ! kill -0 \"$holder\" 2>/dev/null; then\n"
+        "      rm -rf -- \"$candidate_lock\" 2>/dev/null || true\n"
+        "      continue\n"
+        "    fi\n"
+        "  fi\n"
+        "  li=$((li + 1))\n"
+        "  if [ \"$li\" -ge 100 ]; then exit 94; fi\n"
+        "  sleep 0.1\n"
+        "done\n"
+        "lock_dir=\"$candidate_lock\"\n"
+        "printf '%s' \"$$\" > \"$lock_dir/pid\"\n"
+        "if [ -e \"$dst_app\" ]; then mv -- \"$dst_app\" \"$tx_dir/old.app\"; fi\n"
+        "if ! mv -- \"$tx_dir/new.app\" \"$dst_app\"; then\n"
+        "  if [ -e \"$tx_dir/old.app\" ]; then\n"
+        "    if ! mv -- \"$tx_dir/old.app\" \"$dst_app\"; then keep_tx=1; fi\n"
+        "  fi\n"
+        "  exit 93\n"
+        "fi\n"
+        "'\n"
+        "parent_dir=$(/usr/bin/dirname -- \"$target_app\")\n"
+        "rc=0\n"
+        "if [ -w \"$parent_dir\" ] && { [ ! -e \"$target_app\" ] || [ -w \"$target_app\" ]; }; then\n"
+        "  /bin/sh -eu -c \"$install_helper\" noza-mac-install \"$zip_path\" \"$expected_lower\" \"$target_app\" || rc=$?\n"
+        "else\n"
+        "  /usr/bin/osascript - \"$zip_path\" \"$expected_lower\" \"$target_app\" \"$install_helper\" <<'APPLESCRIPT' || rc=$?\n"
+        "on run argv\n"
+        "  set zipPath to item 1 of argv\n"
+        "  set expectedSha to item 2 of argv\n"
+        "  set dstApp to item 3 of argv\n"
+        "  set helperScript to item 4 of argv\n"
+        "  set cmd to \"/bin/sh -eu -c \" & quoted form of helperScript & \" noza-mac-root \" & quoted form of zipPath & \" \" & quoted form of expectedSha & \" \" & quoted form of dstApp\n"
+        "  do shell script cmd with administrator privileges\n"
+        "end run\n"
+        "APPLESCRIPT\n"
+        "fi\n"
+        "if [ \"$rc\" -eq %1 ]; then\n"
+        "  rm -f -- \"$zip_path\"\n"
+        "  exit %1\n"
+        "fi\n"
+        "if [ \"$rc\" -ne 0 ]; then exit \"$rc\"; fi\n"
+        "rm -f -- \"$zip_path\"\n"
+        "if [ \"$do_relaunch\" = \"1\" ]; then\n"
+        "  /usr/bin/open -n \"$target_app\"\n"
+        "fi\n").arg(kInstallHashMismatch);
+    return QStringList{
+        QStringLiteral("-c"),
+        script,
+        QStringLiteral("noza-mac-update"),
+        zipPath,
+        sha256,
+        targetAppPath,
+        QString::number(waitPid),
+        relaunch ? QStringLiteral("1") : QStringLiteral("0"),
+    };
 }
 
 }

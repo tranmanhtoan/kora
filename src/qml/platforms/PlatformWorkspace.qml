@@ -21,6 +21,13 @@ RowLayout {
 
     onAdapterChanged: root.clearReply()
 
+    Shortcut {
+        sequence: "Esc"
+        enabled: root.visible && !UiWindow.anyModalOpen && !ImageViewerState.open && !PdfOpener.open
+                 && !ZaloClient.appLock.locked && root.replyTargetId !== ""
+        onActivated: root.clearReply()
+    }
+
     ZFilePicker {
         id: attachmentPicker
         title: I18n.t("Chọn tệp hoặc hình ảnh để gửi", "Select image or file to send")
@@ -233,6 +240,7 @@ RowLayout {
                     x: Theme.dp(6)
                     height: Theme.dp(62)
                     radius: Theme.radiusMedium
+                    clip: true
                     color: convRow.selected ? ThemeManager.selectedColor
                            : (rowMouse.containsMouse ? ThemeManager.hoverColor : "transparent")
                     Behavior on color { ColorAnimation { duration: Theme.animFast } }
@@ -259,12 +267,15 @@ RowLayout {
 
                                 ZText {
                                     Layout.fillWidth: true
+                                    maximumLineCount: 1
+                                    wrapMode: Text.NoWrap
                                     elide: Text.ElideRight
                                     font.weight: convRow.unreadCount > 0 ? Font.DemiBold : Font.Medium
                                     text: convRow.title
                                 }
 
                                 ZText {
+                                    maximumLineCount: 1
                                     font.pixelSize: Theme.fontTiny
                                     color: ThemeManager.secondaryTextColor
                                     text: convRow.timestampStr
@@ -277,6 +288,8 @@ RowLayout {
 
                                 ZText {
                                     Layout.fillWidth: true
+                                    maximumLineCount: 1
+                                    wrapMode: Text.NoWrap
                                     elide: Text.ElideRight
                                     font.pixelSize: Theme.fontSmall
                                     color: convRow.unreadCount > 0 ? ThemeManager.textColor : ThemeManager.secondaryTextColor
@@ -844,6 +857,8 @@ RowLayout {
 
                         ZText {
                             Layout.fillWidth: true
+                            maximumLineCount: 1
+                            wrapMode: Text.NoWrap
                             elide: Text.ElideRight
                             font.pixelSize: Theme.fontSubtitle
                             font.weight: Font.DemiBold
@@ -852,6 +867,8 @@ RowLayout {
 
                         ZText {
                             Layout.fillWidth: true
+                            maximumLineCount: 1
+                            wrapMode: Text.NoWrap
                             elide: Text.ElideRight
                             font.pixelSize: Theme.fontTiny
                             color: root.adapter && root.adapter.typingText !== ""
@@ -1130,13 +1147,17 @@ RowLayout {
                             font.weight: Font.DemiBold
                             color: root.adapter ? root.adapter.accentColor : Theme.zaloBlue
                             text: I18n.t("Đang trả lời ", "Replying to ") + root.replyTargetSender
+                            maximumLineCount: 1
+                            wrapMode: Text.NoWrap
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
                         ZText {
                             font.pixelSize: Theme.fontTiny
                             color: ThemeManager.secondaryTextColor
-                            text: root.replyTargetText
+                            text: root.replyTargetText.replace(/[\r\n]+/g, " ")
+                            maximumLineCount: 1
+                            wrapMode: Text.NoWrap
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }

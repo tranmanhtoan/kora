@@ -185,7 +185,7 @@ Rectangle {
         if (chatSearchBar.resultsOpen) { chatSearchBar.closeResults(); return true; }
         if (root.showInChatSearch) { root.closeSearch(); return true; }
         if (ZaloClient.replyTarget.id !== undefined) { ZaloClient.clearReplyTarget(); return true; }
-        if (root.infoOverlay && ZaloClient.ui.showConversationInfo) { ZaloClient.ui.showConversationInfo = false; return true; }
+        if (ZaloClient.ui.showConversationInfo) { ZaloClient.ui.showConversationInfo = false; return true; }
         return false;
     }
 
@@ -794,9 +794,11 @@ Rectangle {
     }
     Shortcut {
         sequence: "Esc"
-        enabled: root.visible && !UiWindow.anyModalOpen && !ImageViewerState.open
+        enabled: root.visible && !UiWindow.anyModalOpen && !ImageViewerState.open && !PdfOpener.open
+                 && !ZaloClient.appLock.locked
                  && !(ZaloClient.calls.screenPickerOpen)
-                 && (selection.selectionMode || root.showInChatSearch || ZaloClient.replyTarget.id !== undefined)
+                 && (selection.selectionMode || chatSearchBar.resultsOpen || root.showInChatSearch
+                     || ZaloClient.replyTarget.id !== undefined || ZaloClient.ui.showConversationInfo)
         onActivated: root.handleEscape()
     }
     Connections {

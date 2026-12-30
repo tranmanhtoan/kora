@@ -26,6 +26,7 @@ struct UpdateConfig {
     QString directory;
     std::optional<Platform::PackageKind> packageKind;
     QString appImagePath;
+    QString macBundlePath;
     QString elevator;
     bool allowLoopbackHttp{false};
     std::function<qint64()> now;
