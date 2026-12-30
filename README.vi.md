@@ -260,9 +260,11 @@ Xem thêm [CHANGELOG.md](CHANGELOG.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE
 
 ---
 
-## Đóng góp & Giấy phép
+## Đóng góp, Ký số & Giấy phép
 
-Mọi báo cáo lỗi, góp ý và Pull Request đều được chào đón bằng tiếng Việt hoặc tiếng Anh — xem [CONTRIBUTING.md](CONTRIBUTING.md) và [SECURITY.md](SECURITY.md).
+Mọi báo cáo lỗi, góp ý và Pull Request đều được chào đón bằng tiếng Việt hoặc tiếng Anh — xem [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) và [PRIVACY.md](PRIVACY.md).
+
+**Ký số mã nguồn (Code Signing):** Chứng chỉ ký số miễn phí cho bản phát hành Windows được cung cấp bởi [SignPath.io](https://about.signpath.io/), chứng chỉ bởi [SignPath Foundation](https://signpath.org/). Xem chi tiết tại [Chính sách ký số (Code Signing Policy)](docs/CODE_SIGNING_POLICY.md).
 
 Phát hành theo **[giấy phép MIT](LICENSE)**. Kế thừa từ mã nguồn mở [Nola](https://github.com/chocodev11/nola) (`v1.9.0`) và [Zalos](https://github.com/cpfriend1721994/zalos) (`v1.7.1`). Danh sách thư viện đi kèm xem tại [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Tên thương hiệu thuộc sở hữu của các bên liên quan và không hàm ý liên kết hay chứng thực.
 

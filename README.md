@@ -260,9 +260,11 @@ See [CHANGELOG.md](CHANGELOG.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), 
 
 ---
 
-## Contributing & License
+## Contributing, Code Signing & License
 
-Issues, bug reports, and PRs are welcome in English or Vietnamese — see [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+Issues, bug reports, and PRs are welcome in English or Vietnamese — see [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [PRIVACY.md](PRIVACY.md).
+
+**Code Signing:** Free code signing for Windows releases is provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/). See our [Code Signing Policy](docs/CODE_SIGNING_POLICY.md) for signed artifacts, build provenance, and approval roles.
 
 Released under the **[MIT License](LICENSE)**. Built upon the open-source work of [Nola](https://github.com/chocodev11/nola) (`v1.9.0`) and [Zalos](https://github.com/cpfriend1721994/zalos) (`v1.7.1`). Bundled libraries are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). All third-party product names belong to their respective owners and imply no affiliation or endorsement.
 

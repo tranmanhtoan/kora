@@ -238,18 +238,26 @@ def main():
     parser.add_argument("--makensis", help="default: makensis on PATH")
     parser.add_argument("--test-id", help="install under throwaway names, for testing the installer")
     parser.add_argument("--sign", type=Path, nargs="+", help="only sign these files")
+    parser.add_argument("--stage-only", action="store_true",
+                        help="only stage files into <out>/stage (for external signing such as SignPath)")
+    parser.add_argument("--package-only", action="store_true",
+                        help="package an already-staged <out>/stage into portable zip and NSIS installer")
     args = parser.parse_args()
     if args.sign:
         sign(args.sign)
         return
-    if not args.build or not args.out:
-        parser.error("--build and --out are required")
+    if args.stage_only and args.package_only:
+        parser.error("--stage-only and --package-only are mutually exclusive")
+    if not args.out or (not args.package_only and not args.build):
+        parser.error("--out is required, and --build is required unless --package-only is set")
 
     compiler = shutil.which("g++")
     toolchain = args.toolchain or (Path(compiler).parent.parent if compiler else None)
     makensis = args.makensis or shutil.which("makensis")
-    if not toolchain or not makensis:
-        sys.exit("Give --toolchain and --makensis, or put g++ and makensis on PATH.")
+    if not args.package_only and not toolchain:
+        sys.exit("Give --toolchain or put g++ on PATH.")
+    if not args.stage_only and not makensis:
+        sys.exit("Give --makensis or put makensis on PATH.")
 
     version = cmake_value("VERSION")
     name, ascii_name = cmake_value("APP_NAME"), cmake_value("APP_ASCII_NAME")
@@ -260,9 +268,16 @@ def main():
 
     out = args.out.resolve()
     stage = out / "stage"
-    if stage.exists():
-        shutil.rmtree(stage)
-    stage_files(args.build.resolve(), stage, toolchain.resolve())
+    if not args.package_only:
+        if stage.exists():
+            shutil.rmtree(stage)
+        stage_files(args.build.resolve(), stage, toolchain.resolve())
+        if args.stage_only:
+            print(f"Staged Windows files in {stage}")
+            return
+    else:
+        if not stage.is_dir():
+            sys.exit(f"Stage directory missing for --package-only: {stage}")
 
     base = f"{cmake_value('APP_ASCII_NAME')}-{version}-windows-x86_64"
     archive = out / f"{base}.zip"

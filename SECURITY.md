@@ -13,7 +13,14 @@ Include a description, steps to reproduce if you have them, and your assessment 
 
 ## Scope
 
-Nola handles personal messages and local data. Issues in scope include memory-safety problems, mishandling of
-local credentials or message data, and anything that could expose a user's data to another party. Nola has no
-servers of its own. Your session and local message database stay on your machine. The app connects to Zalo's servers
-and to OpenStreetMap for location previews.
+Noza handles personal messages and local data. Issues in scope include memory-safety problems, mishandling of
+local credentials or message data, MCP server authorization bypasses, and anything that could expose a user's data
+to another party. Noza has no servers of its own. Your sessions and local message database stay on your machine.
+The app connects only to the messaging platforms and optional services you actively configure (see
+[PRIVACY.md](PRIVACY.md)).
+
+## Code Signing
+
+Official Windows release builds follow our [Code Signing Policy](docs/CODE_SIGNING_POLICY.md). Free code signing
+is provided by [SignPath.io](https://about.signpath.io/), certificate by
+[SignPath Foundation](https://signpath.org/).

@@ -32,7 +32,7 @@ jobs:
   windows:
     name: Release Windows (x86_64)
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     env:
       ZALOS_UPDATE_PUBLIC_KEY: ${{ vars.ZALOS_UPDATE_PUBLIC_KEY }}
       ZALOS_UPDATE_MANIFEST_URL: ${{ vars.ZALOS_UPDATE_MANIFEST_URL }}
@@ -41,6 +41,20 @@ jobs:
         shell: msys2 {0}
     steps:
       - uses: actions/checkout@v4
+      - name: Check SignPath configuration
+        id: signpath
+        shell: bash
+        env:
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+        run: |
+          if [ -n "$SIGNPATH_API_TOKEN" ] && [ -n "$SIGNPATH_ORGANIZATION_ID" ]; then
+            echo "SignPath code signing is enabled."
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "SignPath not configured (SIGNPATH_API_TOKEN / SIGNPATH_ORGANIZATION_ID missing); building unsigned Windows release."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
@@ -77,8 +91,129 @@ jobs:
             -DZALOS_USE_MIMALLOC=OFF \
             "-DCMAKE_EXE_LINKER_FLAGS=-s -fuse-ld=lld"
           cmake --build build-win -j
+      - name: Stage Windows binaries and runtime
+        run: python scripts/package_windows.py --build build-win --out dist-win --stage-only
+      - name: Prepare unsigned Windows binaries for SignPath
+        if: steps.signpath.outputs.enabled == 'true'
+        run: |
+          rm -rf dist-win/unsigned-binaries dist-win/signed-binaries dist-win/signed-installer
+          mkdir -p dist-win/unsigned-binaries
+          cp dist-win/stage/noza.exe dist-win/unsigned-binaries/noza.exe
+          for bridge in bridges/noza-whatsapp-bridge.exe bridges/noza-line-bridge.exe; do
+            if [ -f "dist-win/stage/$bridge" ]; then
+              mkdir -p "dist-win/unsigned-binaries/$(dirname "$bridge")"
+              cp "dist-win/stage/$bridge" "dist-win/unsigned-binaries/$bridge"
+            fi
+          done
+      - name: Upload unsigned Windows binaries
+        id: upload_unsigned_binaries
+        if: steps.signpath.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-unsigned-binaries
+          path: dist-win/unsigned-binaries
+          retention-days: 1
+      - name: Sign Windows binaries with SignPath
+        if: steps.signpath.outputs.enabled == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'noza' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_BINARIES_ARTIFACT_CONFIG || 'windows-binaries' }}
+          github-artifact-id: ${{ steps.upload_unsigned_binaries.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: dist-win/signed-binaries
+      - name: Apply signed Windows binaries to stage
+        if: steps.signpath.outputs.enabled == 'true'
+        run: |
+          python - <<'PY'
+          import shutil, sys, zipfile
+          from pathlib import Path
+
+          unsigned = Path("dist-win/unsigned-binaries")
+          signed = Path("dist-win/signed-binaries")
+          stage = Path("dist-win/stage")
+          if not (signed / "noza.exe").is_file():
+              zips = list(signed.glob("*.zip"))
+              if len(zips) == 1:
+                  with zipfile.ZipFile(zips[0]) as z:
+                      z.extractall(signed)
+          expected = sorted(p.relative_to(unsigned) for p in unsigned.rglob("*.exe"))
+          if not expected:
+              sys.exit("No unsigned executables found in dist-win/unsigned-binaries")
+          for rel in expected:
+              src = signed / rel
+              if not src.is_file():
+                  sys.exit(f"Missing signed binary from SignPath output: {src}")
+              shutil.copy2(src, stage / rel)
+          PY
       - name: Package installer and portable zip
-        run: python scripts/package_windows.py --build build-win --out dist-win
+        run: python scripts/package_windows.py --out dist-win --package-only
+      - name: Upload unsigned Windows installer
+        id: upload_unsigned_installer
+        if: steps.signpath.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-unsigned-installer
+          path: dist-win/*-setup.exe
+          retention-days: 1
+      - name: Sign Windows installer with SignPath
+        if: steps.signpath.outputs.enabled == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'noza' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_INSTALLER_ARTIFACT_CONFIG || 'windows-installer' }}
+          github-artifact-id: ${{ steps.upload_unsigned_installer.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: dist-win/signed-installer
+      - name: Replace installer with signed binary
+        if: steps.signpath.outputs.enabled == 'true'
+        run: |
+          python - <<'PY'
+          import shutil, sys, zipfile
+          from pathlib import Path
+
+          signed = Path("dist-win/signed-installer")
+          dist = Path("dist-win")
+          if not list(signed.glob("*-setup.exe")):
+              zips = list(signed.glob("*.zip"))
+              if len(zips) == 1:
+                  with zipfile.ZipFile(zips[0]) as z:
+                      z.extractall(signed)
+          installers = list(signed.rglob("*-setup.exe"))
+          if len(installers) != 1:
+              sys.exit(f"Expected 1 signed installer in {signed}, found {installers}")
+          shutil.copy2(installers[0], dist / installers[0].name)
+          PY
+      - name: Verify Authenticode signatures
+        if: steps.signpath.outputs.enabled == 'true'
+        shell: pwsh
+        run: |
+          $installers = @(Get-ChildItem "dist-win/*-setup.exe")
+          if ($installers.Count -ne 1) {
+            throw "Expected exactly 1 Windows installer in dist-win, found $($installers.Count)"
+          }
+          $targets = @("dist-win/stage/noza.exe")
+          foreach ($bridge in @("dist-win/stage/bridges/noza-whatsapp-bridge.exe", "dist-win/stage/bridges/noza-line-bridge.exe")) {
+            if (Test-Path $bridge) {
+              $targets += $bridge
+            }
+          }
+          $targets += $installers[0].FullName
+          foreach ($file in $targets) {
+            $sig = Get-AuthenticodeSignature $file
+            Write-Host "$file => $($sig.Status) ($($sig.SignerCertificate.Subject))"
+            if ($sig.Status -ne "Valid") {
+              throw "Invalid Authenticode signature on ${file}: $($sig.Status) - $($sig.StatusMessage)"
+            }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: release-windows
@@ -94,6 +229,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
+          pattern: release-*
           path: release-assets
           merge-multiple: true
       - name: Generate Winget manifests
