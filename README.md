@@ -1,9 +1,9 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/media/hero-banner-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/media/hero-banner-light.svg">
-  <img src="docs/media/hero-banner-dark.svg" width="100%" alt="Noza — One fast native app. Five messengers. Built-in Local AI & MCP.">
+  <source media="(prefers-color-scheme: dark)" srcset="media/banners/hero-banner-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="media/banners/hero-banner-light.svg">
+  <img src="media/banners/hero-banner-dark.svg" width="100%" alt="Noza — One fast native app. Five messengers. Built-in Local AI & MCP.">
 </picture>
 
 <br>
@@ -38,9 +38,9 @@
 
 <div align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/media/noza-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="docs/media/noza-light.png">
-  <img src="docs/media/noza-dark.png" width="100%" alt="Noza native Qt 6 desktop messenger">
+  <source media="(prefers-color-scheme: dark)" srcset="media/screenshots/noza-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="media/screenshots/noza-light.png">
+  <img src="media/screenshots/noza-dark.png" width="100%" alt="Noza native Qt 6 desktop messenger">
 </picture>
 <sub>Rendered directly by Noza's native Qt 6 Metal engine (<a href="tools/capture_shots.cpp"><code>capture_shots.cpp</code></a>) with synthetic data — automatically adapts to your GitHub theme.</sub>
 </div>
@@ -51,11 +51,11 @@
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/media/noza-palette.png" alt="Noza Command Palette (Cmd+K)">
+      <img src="media/screenshots/noza-palette.png" alt="Noza Command Palette (Cmd+K)">
       <div align="center"><sub><b>Command Palette (⌘K / Ctrl+K)</b> — instant platform switch, <code>&gt;</code> actions &amp; <code>?</code> hybrid search</sub></div>
     </td>
     <td width="50%">
-      <img src="docs/media/noza-light.png" alt="Noza Coastal Warm Light theme">
+      <img src="media/screenshots/noza-light.png" alt="Noza Coastal Warm Light theme">
       <div align="center"><sub><b>Coastal Warm Light</b> — Glassmorphism, custom HEX accents &amp; 1-row / 2-row layouts</sub></div>
     </td>
   </tr>

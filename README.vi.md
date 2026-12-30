@@ -1,9 +1,9 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/media/hero-banner-vi-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/media/hero-banner-vi-light.svg">
-  <img src="docs/media/hero-banner-vi-dark.svg" width="100%" alt="Noza (Nô Gia) — Gia nô tin nhắn & AI của bạn">
+  <source media="(prefers-color-scheme: dark)" srcset="media/banners/hero-banner-vi-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="media/banners/hero-banner-vi-light.svg">
+  <img src="media/banners/hero-banner-vi-dark.svg" width="100%" alt="Noza (Nô Gia) — Gia nô tin nhắn & AI của bạn">
 </picture>
 
 <br>
@@ -38,9 +38,9 @@
 
 <div align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/media/noza-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="docs/media/noza-light.png">
-  <img src="docs/media/noza-dark.png" width="100%" alt="Giao diện Noza Qt 6 bản địa">
+  <source media="(prefers-color-scheme: dark)" srcset="media/screenshots/noza-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="media/screenshots/noza-light.png">
+  <img src="media/screenshots/noza-dark.png" width="100%" alt="Giao diện Noza Qt 6 bản địa">
 </picture>
 <sub>Chụp trực tiếp từ bộ dựng hình Qt 6 Metal của chính Noza (<a href="tools/capture_shots.cpp"><code>capture_shots.cpp</code></a>) với dữ liệu mẫu — tự động đổi Sáng/Tối theo giao diện GitHub của bạn.</sub>
 </div>
@@ -51,11 +51,11 @@
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/media/noza-palette.png" alt="Command Palette của Noza (Cmd+K)">
+      <img src="media/screenshots/noza-palette.png" alt="Command Palette của Noza (Cmd+K)">
       <div align="center"><sub><b>Command Palette (⌘K / Ctrl+K)</b> — chuyển 5 nền tảng, gõ <code>&gt;</code> chạy lệnh nhanh &amp; <code>?</code> tìm ngữ nghĩa</sub></div>
     </td>
     <td width="50%">
-      <img src="docs/media/noza-light.png" alt="Giao diện Sáng của Noza">
+      <img src="media/screenshots/noza-light.png" alt="Giao diện Sáng của Noza">
       <div align="center"><sub><b>Coastal Warm Light</b> — Kính mờ Glassmorphism, màu HEX tùy chọn &amp; bố cục 1 hàng / 2 hàng</sub></div>
     </td>
   </tr>

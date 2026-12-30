@@ -7,7 +7,8 @@
 ## 1. Định vị & Câu chuyện thương hiệu
 - **Tên sản phẩm:** **Noza** *(chơi chữ Hán-Việt: "Nô Gia / Gia nô số")*
 - **Bản sắc:** Ứng dụng chat desktop C++20 / Qt 6 native siêu nhẹ, hợp nhất 5 nền tảng (**Zalo · Telegram · WhatsApp · LINE · Microsoft Teams**) cùng **Local AI**, **Hybrid Semantic Search** và **Built-in Local MCP Server** — chạy local trên máy, không Electron.
-- **Bộ nhận diện thị giác:** Icon chữ **`N`** tối giản trên nền deep sea-slate (`#17323C` → `#0F2128`), nhấn warm parchment (`#F7EEE7`) & warm terracotta (`#F4B79C`) ([assets/icons/noza.svg](assets/icons/noza.svg)).
+- **Bộ nhận diện thị giác:** Icon chữ **`N`** tối giản trên nền deep sea-slate (`#17323C` → `#0F2128`), nhấn warm parchment (`#F7EEE7`) & warm terracotta (`#F4B79C`) ([media/icons/noza.svg](media/icons/noza.svg)).
+- **Kho Media tập trung:** Toàn bộ icon, banner, ảnh chụp, video demo và ảnh bộ cài đều nằm tại [media/README.md](media/README.md).
 
 ---
 
