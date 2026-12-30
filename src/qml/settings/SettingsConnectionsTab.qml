@@ -23,9 +23,11 @@ ColumnLayout {
         return engineReady ? ThemeManager.secondaryTextColor : "#F59E0B";
     }
 
-    RowLayout {
+    GridLayout {
+        columns: connectionsTab.width < Theme.dp(390) ? 1 : 2
         Layout.fillWidth: true
-        spacing: 8
+        columnSpacing: Theme.dp(8)
+        rowSpacing: Theme.dp(8)
 
         SettingsSectionTitle {
             Layout.fillWidth: true
@@ -41,7 +43,7 @@ ColumnLayout {
 
     ZText {
         Layout.fillWidth: true
-        wrapMode: Text.WordWrap
+        wrapMode: Text.Wrap
         font.pixelSize: Theme.fontSmall
         color: ThemeManager.secondaryTextColor
         text: I18n.t("Bật từng nền tảng để hiển thị không gian chat độc lập trên thanh điều hướng bên trái. Mọi phiên đăng nhập và khóa bảo mật được lưu cục bộ trên máy bạn.",
@@ -95,6 +97,8 @@ ColumnLayout {
                     }
 
                     ZText {
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
                         text: ZaloClient.isLoggedIn
                               ? (ZaloClient.currentUserName + " · " + I18n.t("Native C++ Core", "Native C++ Core"))
                               : I18n.t("Chưa đăng nhập Zalo", "Not signed in to Zalo")
@@ -104,6 +108,7 @@ ColumnLayout {
                 }
 
                 Rectangle {
+                    visible: connectionsTab.width >= Theme.dp(390)
                     implicitWidth: zaloBadgeText.implicitWidth + 16
                     implicitHeight: 24
                     radius: 12
@@ -163,14 +168,20 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 2
 
-                    RowLayout {
-                        spacing: 8
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: connectionsTab.width < Theme.dp(460) ? 1 : 2
+                        rowSpacing: Theme.dp(2)
+                        columnSpacing: Theme.dp(8)
+
                         ZText {
                             text: "Telegram"
                             font.weight: Font.DemiBold
                             font.pixelSize: Theme.fontSubtitle
                         }
                         ZText {
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
                             text: "• " + connectionsTab.statusLabel(PlatformManager.telegram.connectionState,
                                                                     PlatformManager.telegram.engineAvailable)
                             font.pixelSize: Theme.fontSmall
@@ -218,11 +229,15 @@ ColumnLayout {
                     anchors.margins: 10
                     spacing: 8
 
-                    RowLayout {
+                    GridLayout {
+                        columns: connectionsTab.width < Theme.dp(440) ? 1 : 2
                         Layout.fillWidth: true
-                        spacing: 8
+                        columnSpacing: Theme.dp(8)
+                        rowSpacing: Theme.dp(8)
 
                         ZText {
+                            Layout.columnSpan: connectionsTab.width < Theme.dp(440) ? 1 : 2
+                            wrapMode: Text.Wrap
                             Layout.fillWidth: true
                             font.pixelSize: Theme.fontSmall
                             font.weight: Font.DemiBold
@@ -234,7 +249,7 @@ ColumnLayout {
                             text: I18n.t("Mở my.telegram.org", "Open my.telegram.org")
                             variant: "tonal"
                             implicitHeight: Theme.dp(26)
-                            onClicked: Qt.openUrlExternally("https://my.telegram.org/apps")
+                            onClicked: ZaloClient.openExternalUrl("https://my.telegram.org/apps")
                         }
 
                         ZButton {
@@ -252,7 +267,7 @@ ColumnLayout {
 
                         ZText {
                             Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
+                            wrapMode: Text.Wrap
                             font.pixelSize: Theme.fontTiny
                             color: ThemeManager.secondaryTextColor
                             text: I18n.t("1. Bấm \"Mở my.telegram.org\" ở trên → nhập số điện thoại Telegram (kèm mã vùng, vd: +84901234567) → nhập mã xác nhận gửi về ứng dụng Telegram của bạn.",
@@ -260,7 +275,7 @@ ColumnLayout {
                         }
                         ZText {
                             Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
+                            wrapMode: Text.Wrap
                             font.pixelSize: Theme.fontTiny
                             color: ThemeManager.secondaryTextColor
                             text: I18n.t("2. Chọn mục API development tools. Nếu là lần đầu, điền App title & Short name bất kỳ (vd: Noza), chọn nền tảng Desktop → bấm Create application.",
@@ -268,7 +283,7 @@ ColumnLayout {
                         }
                         ZText {
                             Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
+                            wrapMode: Text.Wrap
                             font.pixelSize: Theme.fontTiny
                             color: ThemeManager.secondaryTextColor
                             text: I18n.t("3. Sao chép App api_id (dãy số) dán vào ô API ID bên dưới.",
@@ -276,7 +291,7 @@ ColumnLayout {
                         }
                         ZText {
                             Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
+                            wrapMode: Text.Wrap
                             font.pixelSize: Theme.fontTiny
                             color: ThemeManager.secondaryTextColor
                             text: I18n.t("4. Sao chép App api_hash (chuỗi 32 ký tự) dán vào ô API Hash rồi bấm Lưu (được mã hóa trong Keychain).",
@@ -284,7 +299,7 @@ ColumnLayout {
                         }
                         ZText {
                             Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
+                            wrapMode: Text.Wrap
                             font.pixelSize: Theme.fontTiny
                             color: ThemeManager.secondaryTextColor
                             text: I18n.t("5. Bấm \"Kết nối Telegram\" → đăng nhập bằng Quét QR hoặc Số điện thoại + OTP. (Ô TDLib path để trống, Noza tự dùng thư viện tích hợp sẵn.)",
@@ -300,7 +315,8 @@ ColumnLayout {
                 spacing: 8
 
                 ZText {
-                    Layout.preferredWidth: 84
+                    Layout.preferredWidth: Theme.dp(84)
+                    wrapMode: Text.Wrap
                     text: "API ID:"
                     font.pixelSize: Theme.fontSmall
                     color: ThemeManager.secondaryTextColor
@@ -308,7 +324,7 @@ ColumnLayout {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 32
+                    Layout.preferredHeight: Theme.dp(34)
                     radius: Theme.radiusSmall
                     color: ThemeManager.inputFillColor
                     border.width: 1
@@ -345,7 +361,8 @@ ColumnLayout {
                 spacing: 8
 
                 ZText {
-                    Layout.preferredWidth: 84
+                    Layout.preferredWidth: Theme.dp(84)
+                    wrapMode: Text.Wrap
                     text: "API Hash:"
                     font.pixelSize: Theme.fontSmall
                     color: ThemeManager.secondaryTextColor
@@ -353,7 +370,7 @@ ColumnLayout {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 32
+                    Layout.preferredHeight: Theme.dp(34)
                     radius: Theme.radiusSmall
                     color: ThemeManager.inputFillColor
                     border.width: 1
@@ -408,7 +425,8 @@ ColumnLayout {
                 spacing: 8
 
                 ZText {
-                    Layout.preferredWidth: 84
+                    Layout.preferredWidth: Theme.dp(84)
+                    wrapMode: Text.Wrap
                     text: "TDLib path:"
                     font.pixelSize: Theme.fontSmall
                     color: ThemeManager.secondaryTextColor
@@ -416,7 +434,7 @@ ColumnLayout {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 32
+                    Layout.preferredHeight: Theme.dp(34)
                     radius: Theme.radiusSmall
                     color: ThemeManager.inputFillColor
                     border.width: 1
@@ -453,15 +471,17 @@ ColumnLayout {
             ZText {
                 Layout.fillWidth: true
                 visible: PlatformManager.telegram.lastError !== ""
-                wrapMode: Text.WordWrap
+                wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSmall
                 color: Theme.badgeRed
                 text: PlatformManager.telegram.lastError
             }
 
-            RowLayout {
+            GridLayout {
+                columns: connectionsTab.width < Theme.dp(450) ? 1 : 3
                 Layout.fillWidth: true
-                spacing: 8
+                columnSpacing: Theme.dp(8)
+                rowSpacing: Theme.dp(8)
 
                 ZButton {
                     text: PlatformManager.telegram.connected
@@ -540,14 +560,20 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 2
 
-                    RowLayout {
-                        spacing: 8
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: connectionsTab.width < Theme.dp(460) ? 1 : 2
+                        rowSpacing: Theme.dp(2)
+                        columnSpacing: Theme.dp(8)
+
                         ZText {
                             text: "WhatsApp"
                             font.weight: Font.DemiBold
                             font.pixelSize: Theme.fontSubtitle
                         }
                         ZText {
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
                             text: "• " + connectionsTab.statusLabel(PlatformManager.whatsapp.connectionState,
                                                                     PlatformManager.whatsapp.engineAvailable)
                             font.pixelSize: Theme.fontSmall
@@ -579,15 +605,16 @@ ColumnLayout {
                 spacing: 8
 
                 ZText {
-                    Layout.preferredWidth: 84
-                    text: "Bridge path:"
+                    Layout.preferredWidth: Theme.dp(84)
+                    wrapMode: Text.Wrap
+                    text: I18n.t("Đường dẫn:", "Bridge path:")
                     font.pixelSize: Theme.fontSmall
                     color: ThemeManager.secondaryTextColor
                 }
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 32
+                    Layout.preferredHeight: Theme.dp(34)
                     radius: Theme.radiusSmall
                     color: ThemeManager.hoverColor
                     border.width: 1
@@ -622,15 +649,17 @@ ColumnLayout {
             ZText {
                 Layout.fillWidth: true
                 visible: PlatformManager.whatsapp.lastError !== ""
-                wrapMode: Text.WordWrap
+                wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSmall
                 color: Theme.badgeRed
                 text: PlatformManager.whatsapp.lastError
             }
 
-            RowLayout {
+            GridLayout {
+                columns: connectionsTab.width < Theme.dp(450) ? 1 : 3
                 Layout.fillWidth: true
-                spacing: 8
+                columnSpacing: Theme.dp(8)
+                rowSpacing: Theme.dp(8)
 
                 ZButton {
                     text: PlatformManager.whatsapp.connected
@@ -638,6 +667,7 @@ ColumnLayout {
                           : I18n.t("Kết nối (Quét QR)", "Connect (QR)")
                     variant: "primary"
                     onClicked: {
+                        PlatformManager.whatsapp.setEnginePath(waPathInput.text);
                         PlatformManager.whatsapp.setEnabled(true);
                         if (!PlatformManager.whatsapp.connected) PlatformManager.whatsapp.connectAdapter();
                         PlatformManager.setActivePlatform("whatsapp");
@@ -703,14 +733,20 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 2
 
-                    RowLayout {
-                        spacing: 8
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: connectionsTab.width < Theme.dp(460) ? 1 : 2
+                        rowSpacing: Theme.dp(2)
+                        columnSpacing: Theme.dp(8)
+
                         ZText {
                             text: "LINE"
                             font.weight: Font.DemiBold
                             font.pixelSize: Theme.fontSubtitle
                         }
                         ZText {
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
                             text: "• " + connectionsTab.statusLabel(PlatformManager.line.connectionState,
                                                                     PlatformManager.line.engineAvailable)
                             font.pixelSize: Theme.fontSmall
@@ -742,15 +778,16 @@ ColumnLayout {
                 spacing: 8
 
                 ZText {
-                    Layout.preferredWidth: 84
-                    text: "Bridge path:"
+                    Layout.preferredWidth: Theme.dp(84)
+                    wrapMode: Text.Wrap
+                    text: I18n.t("Đường dẫn:", "Bridge path:")
                     font.pixelSize: Theme.fontSmall
                     color: ThemeManager.secondaryTextColor
                 }
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 32
+                    Layout.preferredHeight: Theme.dp(34)
                     radius: Theme.radiusSmall
                     color: ThemeManager.hoverColor
                     border.width: 1
@@ -785,15 +822,17 @@ ColumnLayout {
             ZText {
                 Layout.fillWidth: true
                 visible: PlatformManager.line.lastError !== ""
-                wrapMode: Text.WordWrap
+                wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSmall
                 color: Theme.badgeRed
                 text: PlatformManager.line.lastError
             }
 
-            RowLayout {
+            GridLayout {
+                columns: connectionsTab.width < Theme.dp(450) ? 1 : 3
                 Layout.fillWidth: true
-                spacing: 8
+                columnSpacing: Theme.dp(8)
+                rowSpacing: Theme.dp(8)
 
                 ZButton {
                     text: PlatformManager.line.connected
@@ -801,6 +840,7 @@ ColumnLayout {
                           : I18n.t("Kết nối LINE", "Connect LINE")
                     variant: "primary"
                     onClicked: {
+                        PlatformManager.line.setEnginePath(linePathInput.text);
                         PlatformManager.line.setEnabled(true);
                         if (!PlatformManager.line.connected) PlatformManager.line.connectAdapter();
                         PlatformManager.setActivePlatform("line");
@@ -866,14 +906,20 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 2
 
-                    RowLayout {
-                        spacing: 8
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: connectionsTab.width < Theme.dp(460) ? 1 : 2
+                        rowSpacing: Theme.dp(2)
+                        columnSpacing: Theme.dp(8)
+
                         ZText {
                             text: "MS Teams"
                             font.weight: Font.DemiBold
                             font.pixelSize: Theme.fontSubtitle
                         }
                         ZText {
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
                             text: "• " + connectionsTab.statusLabel(PlatformManager.teams.connectionState,
                                                                     PlatformManager.teams.configured)
                             font.pixelSize: Theme.fontSmall
@@ -903,16 +949,18 @@ ColumnLayout {
             }
 
             // Mode selector: Teams Web (recommended, zero Azure setup) vs Microsoft Graph API
-            RowLayout {
+            GridLayout {
+                columns: connectionsTab.width < Theme.dp(390) ? 1 : 2
                 Layout.fillWidth: true
-                spacing: 8
+                columnSpacing: Theme.dp(8)
+                rowSpacing: Theme.dp(8)
 
                 SettingsSegmentedOption {
                     label: I18n.t("Teams Web (Không cần Azure)", "Teams Web (No Azure needed)")
                     selected: PlatformManager.teams.webMode
                     plain: true
-                    tip: I18n.t("Nhúng Teams Web v2 bằng WebView gốc hệ điều hành (WKWebView). Đăng nhập trực tiếp, hỗ trợ badge & pop-up, không bị lỗi 401 Azure Portal.",
-                                "Embeds Teams Web v2 via native OS WebView (WKWebView). Direct sign-in, synced badges & pop-ups, no Azure Portal needed.")
+                    tip: I18n.t("Đăng nhập trực tiếp vào Teams bằng WebView2 trên Windows hoặc WKWebView trên macOS.",
+                                "Sign in to Teams directly using WebView2 on Windows or WKWebView on macOS.")
                     onChosen: PlatformManager.teams.setMode("web")
                 }
 
@@ -942,7 +990,7 @@ ColumnLayout {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.margins: 10
-                    wrapMode: Text.WordWrap
+                    wrapMode: Text.Wrap
                     font.pixelSize: Theme.fontTiny
                     color: ThemeManager.secondaryTextColor
                     text: I18n.t("Chế độ Teams Web mở trực tiếp teams.microsoft.com/v2 bằng WebView gốc của máy (không cài thêm Chromium). Chỉ tải khi bạn mở tab Teams và có nút Ngủ đông để giải phóng RAM bất cứ lúc nào.",
@@ -970,11 +1018,15 @@ ColumnLayout {
                     anchors.margins: 10
                     spacing: 8
 
-                    RowLayout {
+                    GridLayout {
+                        columns: connectionsTab.width < Theme.dp(440) ? 1 : 2
                         Layout.fillWidth: true
-                        spacing: 8
+                        columnSpacing: Theme.dp(8)
+                        rowSpacing: Theme.dp(8)
 
                         ZText {
+                            Layout.columnSpan: connectionsTab.width < Theme.dp(440) ? 1 : 2
+                            wrapMode: Text.Wrap
                             Layout.fillWidth: true
                             font.pixelSize: Theme.fontSmall
                             font.weight: Font.DemiBold
@@ -1004,7 +1056,7 @@ ColumnLayout {
 
                         ZText {
                             Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
+                            wrapMode: Text.Wrap
                             font.pixelSize: Theme.fontTiny
                             color: ThemeManager.secondaryTextColor
                             text: I18n.t("1. Bấm \"Mở Azure Portal\" ở trên → đăng nhập tài khoản Microsoft → bấm + New registration.",
@@ -1012,7 +1064,7 @@ ColumnLayout {
                         }
                         ZText {
                             Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
+                            wrapMode: Text.Wrap
                             font.pixelSize: Theme.fontTiny
                             color: ThemeManager.secondaryTextColor
                             text: I18n.t("2. Đặt tên bất kỳ (vd: Noza). Mục Supported account types chọn \"Accounts in any organizational directory and personal Microsoft accounts\" → bấm Register.",
@@ -1020,7 +1072,7 @@ ColumnLayout {
                         }
                         ZText {
                             Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
+                            wrapMode: Text.Wrap
                             font.pixelSize: Theme.fontTiny
                             color: ThemeManager.secondaryTextColor
                             text: I18n.t("3. Ở trang Overview, sao chép Application (client) ID rồi dán vào ô Client ID bên dưới.",
@@ -1028,7 +1080,7 @@ ColumnLayout {
                         }
                         ZText {
                             Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
+                            wrapMode: Text.Wrap
                             font.pixelSize: Theme.fontTiny
                             color: ThemeManager.secondaryTextColor
                             text: I18n.t("4. Vào menu bên trái: Authentication → kéo xuống Allow public client flows → chọn Yes → bấm Save.",
@@ -1036,7 +1088,7 @@ ColumnLayout {
                         }
                         ZText {
                             Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
+                            wrapMode: Text.Wrap
                             font.pixelSize: Theme.fontTiny
                             color: ThemeManager.secondaryTextColor
                             text: I18n.t("5. Vào API permissions → Add a permission → Microsoft Graph → Delegated permissions → tích chọn User.Read, Chat.ReadWrite, offline_access → bấm Add permissions.",
@@ -1044,7 +1096,7 @@ ColumnLayout {
                         }
                         ZText {
                             Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
+                            wrapMode: Text.Wrap
                             font.pixelSize: Theme.fontTiny
                             color: ThemeManager.secondaryTextColor
                             text: I18n.t("6. Quay lại Noza bấm \"Kết nối MS Teams\" → sao chép mã xác thực và đăng nhập trên trình duyệt. (Tenant ID để mặc định common; chỉ đổi sang Directory ID nếu công ty yêu cầu riêng.)",
@@ -1061,7 +1113,8 @@ ColumnLayout {
                 spacing: 8
 
                 ZText {
-                    Layout.preferredWidth: 84
+                    Layout.preferredWidth: Theme.dp(84)
+                    wrapMode: Text.Wrap
                     text: "Client ID:"
                     font.pixelSize: Theme.fontSmall
                     color: ThemeManager.secondaryTextColor
@@ -1069,7 +1122,7 @@ ColumnLayout {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 32
+                    Layout.preferredHeight: Theme.dp(34)
                     radius: Theme.radiusSmall
                     color: ThemeManager.inputFillColor
                     border.width: 1
@@ -1109,7 +1162,8 @@ ColumnLayout {
                 spacing: 8
 
                 ZText {
-                    Layout.preferredWidth: 84
+                    Layout.preferredWidth: Theme.dp(84)
+                    wrapMode: Text.Wrap
                     text: "Tenant ID:"
                     font.pixelSize: Theme.fontSmall
                     color: ThemeManager.secondaryTextColor
@@ -1117,7 +1171,7 @@ ColumnLayout {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 32
+                    Layout.preferredHeight: Theme.dp(34)
                     radius: Theme.radiusSmall
                     color: ThemeManager.inputFillColor
                     border.width: 1
@@ -1141,15 +1195,17 @@ ColumnLayout {
             ZText {
                 Layout.fillWidth: true
                 visible: PlatformManager.teams.lastError !== ""
-                wrapMode: Text.WordWrap
+                wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSmall
                 color: Theme.badgeRed
                 text: PlatformManager.teams.lastError
             }
 
-            RowLayout {
+            GridLayout {
+                columns: connectionsTab.width < Theme.dp(450) ? 1 : 3
                 Layout.fillWidth: true
-                spacing: 8
+                columnSpacing: Theme.dp(8)
+                rowSpacing: Theme.dp(8)
 
                 ZButton {
                     text: (PlatformManager.teams.webMode || PlatformManager.teams.connected)

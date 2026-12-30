@@ -28,7 +28,7 @@ ColumnLayout {
 
             ZText {
                 Layout.fillWidth: true
-                wrapMode: Text.WordWrap
+                wrapMode: Text.Wrap
                 text: I18n.t("Gợi ý câu trả lời, viết lại nháp và tóm tắt hội thoại bằng API Key của bạn (ChatGPT, Claude, Gemini), model local (Ollama, LM Studio) hoặc OpenCode miễn phí. Khóa API được mã hóa trong SecretStore cục bộ.",
                              "Smart replies, draft rewriting, and conversation summaries using your own API key (ChatGPT, Claude, Gemini), local models (Ollama, LM Studio), or OpenCode free models. API keys are encrypted locally.")
                 font.pixelSize: Theme.fontSmall
@@ -108,14 +108,15 @@ ColumnLayout {
                 spacing: 8
 
                 ZText {
-                    Layout.preferredWidth: 74
+                    Layout.preferredWidth: Theme.dp(88)
+                    wrapMode: Text.Wrap
                     text: "Model:"
                     color: ThemeManager.secondaryTextColor
                 }
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 32
+                    Layout.preferredHeight: Theme.dp(34)
                     radius: Theme.radiusSmall
                     color: ThemeManager.hoverColor
                     border.width: 1
@@ -157,14 +158,15 @@ ColumnLayout {
                 spacing: 8
 
                 ZText {
-                    Layout.preferredWidth: 74
+                    Layout.preferredWidth: Theme.dp(88)
+                    wrapMode: Text.Wrap
                     text: "Endpoint:"
                     color: ThemeManager.secondaryTextColor
                 }
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 32
+                    Layout.preferredHeight: Theme.dp(34)
                     radius: Theme.radiusSmall
                     color: ThemeManager.hoverColor
                     border.width: 1
@@ -183,13 +185,16 @@ ColumnLayout {
             }
 
             // API Key row (encrypted via SecretStore)
-            RowLayout {
+            GridLayout {
+                columns: aiCol.width < Theme.dp(400) ? 2 : 4
                 Layout.fillWidth: true
                 visible: AiAssistant.provider !== "ollama"
-                spacing: 8
+                columnSpacing: Theme.dp(8)
+                rowSpacing: Theme.dp(8)
 
                 ZText {
-                    Layout.preferredWidth: 74
+                    Layout.preferredWidth: Theme.dp(88)
+                    wrapMode: Text.Wrap
                     text: "API Key:"
                     color: ThemeManager.secondaryTextColor
                 }
@@ -197,7 +202,7 @@ ColumnLayout {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 80
-                    Layout.preferredHeight: 32
+                    Layout.preferredHeight: Theme.dp(34)
                     radius: Theme.radiusSmall
                     color: ThemeManager.hoverColor
                     border.width: 1
@@ -259,14 +264,15 @@ ColumnLayout {
                 spacing: 8
 
                 ZText {
-                    Layout.preferredWidth: 74
+                    Layout.preferredWidth: Theme.dp(88)
+                    wrapMode: Text.Wrap
                     text: I18n.t("Giọng điệu:", "Style:")
                     color: ThemeManager.secondaryTextColor
                 }
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 32
+                    Layout.preferredHeight: Theme.dp(34)
                     radius: Theme.radiusSmall
                     color: ThemeManager.hoverColor
                     border.width: 1
@@ -297,9 +303,11 @@ ColumnLayout {
             }
 
             // Test connection bar
-            RowLayout {
+            GridLayout {
+                columns: aiMcpTab.width < Theme.dp(430) ? 1 : 2
                 Layout.fillWidth: true
-                spacing: 10
+                columnSpacing: Theme.dp(8)
+                rowSpacing: Theme.dp(8)
 
                 ZText {
                     Layout.fillWidth: true
@@ -309,7 +317,7 @@ ColumnLayout {
                                    "AI only fills draft suggestions into the composer and never auto-sends.")
                     font.pixelSize: Theme.fontSmall
                     color: AiAssistant.testStatus.startsWith("Lỗi") ? Theme.badgeRed : ThemeManager.secondaryTextColor
-                    wrapMode: Text.WordWrap
+                    wrapMode: Text.Wrap
                 }
 
                 ZButton {
@@ -354,9 +362,11 @@ ColumnLayout {
                 onToggled: (val) => McpServer.setEnabled(val)
             }
 
-            RowLayout {
+            GridLayout {
+                columns: mcpCol.width < Theme.dp(550) ? 2 : 5
                 Layout.fillWidth: true
-                spacing: 8
+                columnSpacing: Theme.dp(8)
+                rowSpacing: Theme.dp(8)
 
                 ZText {
                     text: I18n.t("Cổng (Port):", "Port:")
@@ -365,7 +375,7 @@ ColumnLayout {
 
                 Rectangle {
                     Layout.preferredWidth: 100
-                    Layout.preferredHeight: 32
+                    Layout.preferredHeight: Theme.dp(34)
                     radius: Theme.radiusSmall
                     color: ThemeManager.hoverColor
                     border.width: 1
@@ -386,15 +396,17 @@ ColumnLayout {
                     }
                 }
 
-                Item { Layout.fillWidth: true }
+                Item { visible: mcpCol.width >= Theme.dp(550); Layout.fillWidth: true }
 
                 ZButton {
+                    Layout.columnSpan: mcpCol.width < Theme.dp(550) ? 2 : 1
                     text: I18n.t("Đổi Token", "Rotate Token")
                     variant: "secondary"
                     onClicked: McpServer.regenerateToken()
                 }
 
                 ZButton {
+                    Layout.columnSpan: mcpCol.width < Theme.dp(550) ? 2 : 1
                     text: I18n.t("Chép cấu hình MCP JSON", "Copy MCP Config JSON")
                     variant: "primary"
                     onClicked: {
@@ -442,16 +454,18 @@ ColumnLayout {
 
             ZText {
                 Layout.fillWidth: true
-                wrapMode: Text.WordWrap
+                wrapMode: Text.Wrap
                 text: I18n.t("FTS5 luôn hoạt động 100% offline. Bật Ollama hoặc OpenAI-compatible Embeddings để tìm tin nhắn theo ngữ nghĩa (RRF Hybrid).",
                              "FTS5 works 100% offline out-of-the-box. Enable Ollama or OpenAI-compatible Embeddings for semantic vector search (RRF Hybrid).")
                 font.pixelSize: Theme.fontSmall
                 color: ThemeManager.secondaryTextColor
             }
 
-            RowLayout {
+            GridLayout {
+                columns: searchCol.width < Theme.dp(440) ? 1 : 3
                 Layout.fillWidth: true
-                spacing: 8
+                columnSpacing: Theme.dp(8)
+                rowSpacing: Theme.dp(8)
 
                 ZButton {
                     text: "FTS5 Only"
@@ -487,7 +501,7 @@ ColumnLayout {
                 }
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 32
+                    Layout.preferredHeight: Theme.dp(34)
                     radius: Theme.radiusSmall
                     color: ThemeManager.hoverColor
                     border.width: 1
@@ -516,7 +530,7 @@ ColumnLayout {
                 }
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 32
+                    Layout.preferredHeight: Theme.dp(34)
                     radius: Theme.radiusSmall
                     color: ThemeManager.hoverColor
                     border.width: 1
@@ -534,9 +548,11 @@ ColumnLayout {
                 }
             }
 
-            RowLayout {
+            GridLayout {
+                columns: aiMcpTab.width < Theme.dp(430) ? 1 : 2
                 Layout.fillWidth: true
-                spacing: 10
+                columnSpacing: Theme.dp(8)
+                rowSpacing: Theme.dp(8)
 
                 ZText {
                     Layout.fillWidth: true
@@ -545,7 +561,7 @@ ColumnLayout {
                           + (SemanticSearch.lastStatus !== "" ? (" · " + SemanticSearch.lastStatus) : "")
                     font.pixelSize: Theme.fontSmall
                     color: ThemeManager.secondaryTextColor
-                    wrapMode: Text.WordWrap
+                    wrapMode: Text.Wrap
                 }
 
                 ZButton {

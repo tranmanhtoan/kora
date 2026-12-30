@@ -8,8 +8,9 @@ T.Popup {
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding)
     padding: Theme.dp(12)
+    // Wait for all layout bindings to settle before shifting opposing paddings.
     function snapEdges(): void {
-        PopupPlacement.snapPopupBackground(popup);
+        if (popup.opened) PopupPlacement.snapPopupBackground(popup);
     }
     Connections {
         target: UiWindow
@@ -18,10 +19,10 @@ T.Popup {
         }
     }
     onOpened: popup.snapEdges()
-    onXChanged: if (popup.opened) popup.snapEdges()
-    onYChanged: if (popup.opened) popup.snapEdges()
-    onWidthChanged: if (popup.opened) popup.snapEdges()
-    onHeightChanged: if (popup.opened) popup.snapEdges()
+    onXChanged: if (popup.opened) Qt.callLater(popup.snapEdges)
+    onYChanged: if (popup.opened) Qt.callLater(popup.snapEdges)
+    onWidthChanged: if (popup.opened) Qt.callLater(popup.snapEdges)
+    onHeightChanged: if (popup.opened) Qt.callLater(popup.snapEdges)
     enter: Transition {
         ParallelAnimation {
             NumberAnimation { property: "opacity"; from: 0.0; to: 1.0; duration: Theme.animFast; easing.type: Easing.OutCubic }

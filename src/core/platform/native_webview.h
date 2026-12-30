@@ -80,6 +80,7 @@ signals:
     void userAgentChanged();
     void navigationStateChanged();
     void webNotificationReceived(const QString& title, const QString& body);
+    void initializationFailed(const QString& errorMessage);
     void loadFailed(const QString& errorMessage);
 
 protected:

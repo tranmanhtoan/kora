@@ -49,6 +49,7 @@ class UpdateController : public QObject {
     Q_PROPERTY(QString updateStatus READ updateStatus NOTIFY updateCheckChanged FINAL)
     Q_PROPERTY(QString packageKind READ packageKind NOTIFY updateCheckChanged FINAL)
     Q_PROPERTY(bool canInAppUpdate READ canInAppUpdate NOTIFY updateCheckChanged FINAL)
+    Q_PROPERTY(bool checkingForUpdates READ checkingForUpdates NOTIFY updateCheckChanged FINAL)
     Q_PROPERTY(bool updatingApp READ updatingApp NOTIFY updateCheckChanged FINAL)
     Q_PROPERTY(qreal updateProgress READ updateProgress NOTIFY updateCheckChanged FINAL)
     Q_PROPERTY(bool updateInstalledRestartRequired READ updateInstalledRestartRequired NOTIFY updateCheckChanged FINAL)
@@ -74,6 +75,7 @@ public:
     QString packageKind() const;
     bool canInAppUpdate() const;
     bool inAppUpdateSupported() const;
+    bool checkingForUpdates() const { return m_checking; }
     bool updatingApp() const { return m_updatingApp; }
     qreal updateProgress() const { return m_updateProgress; }
     bool updateInstalledRestartRequired() const { return m_state == State::InstalledRestartRequired; }
@@ -89,7 +91,8 @@ public:
 
     Q_INVOKABLE void dismissUpdateBanner();
     Q_INVOKABLE void dismissWhatsNew();
-    Q_INVOKABLE void checkForUpdates();
+    void checkForUpdates();
+    Q_INVOKABLE void checkForUpdatesNow();
     Q_INVOKABLE void setUpdateCheckHours(int hours);
     Q_INVOKABLE void setAutoInstallUpdates(bool on);
     Q_INVOKABLE void installAvailableUpdate();
@@ -146,6 +149,7 @@ private:
     void applyEndpoints();
     void fetch(const QUrl& url, qint64 limit, int stallMs, int hop, Sink sink, Done done);
     UpdateError acceptManifest(const QByteArray& body, const QByteArray& signature, const QDateTime& serverTime);
+    void startCheck(bool manual);
     void finishCheck(UpdateError error);
     const UpdateFile* packageFile() const;
     void handleUpdateFound();
@@ -164,7 +168,8 @@ private:
     QTimer* m_timer{nullptr};
     bool m_checking{false};
     bool m_updateAvailable{false};
-    bool m_checked{false};
+    bool m_manualCheck{false};
+    bool m_autoCheckCompleted{false};
     bool m_updatingApp{false};
     qreal m_updateProgress{0.0};
     QString m_savedPath;

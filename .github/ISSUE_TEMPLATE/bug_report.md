@@ -16,7 +16,7 @@ assignees: ''
 A clear description of what went wrong (English or Vietnamese welcome).
 
 **Environment**
-- **Noza version:** e.g. `1.1.0` (`noza --version`)
+- **Noza version:** e.g. `1.1.1` (`noza --version`)
 - **Platform & package:** macOS Apple Silicon (`.dmg`) / Windows x64 (`-setup.exe` or `.zip`) / built from source
 - **OS version:** e.g. macOS 15.3 / Windows 11 24H2
 - **Messenger platform affected:** Zalo / Telegram / WhatsApp / LINE / MS Teams / AI & MCP / General UI

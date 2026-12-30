@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(noza VERSION 1.1.0 LANGUAGES C CXX)
+project(noza VERSION 1.1.1 LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJCXX)
 endif()
@@ -403,6 +403,8 @@ elseif(WIN32)
         src/core/platform/system_tray.cpp
         src/core/platform/win/shell_icon.h
         src/core/platform/win/system_tray.cpp
+        src/core/platform/window_geometry_manager.h
+        src/core/platform/win/window_geometry_manager.cpp
         src/core/platform/win/window_frame.cpp
         src/core/platform/win/browser_session_reader.cpp
         src/core/platform/win/vulkan_probe.cpp
@@ -423,7 +425,7 @@ elseif(WIN32)
     set(ZALOS_PLATFORM_APP_SOURCES
         src/core/platform/win/theme_system.cpp
         src/core/platform/win/file_picker.cpp
-        src/core/platform/native_webview_stub.cpp
+        src/core/platform/win/native_webview.cpp
         src/core/platform/win/region_selector.h
         src/core/platform/win/region_selector.cpp
         src/core/platform/win/record_desktop.h
@@ -575,6 +577,7 @@ elseif(APPLE)
         "-framework WebKit"
     )
 elseif(WIN32)
+    target_compile_definitions(zalos_core_common PUBLIC WINVER=0x0A00 _WIN32_WINNT=0x0A00)
     target_link_libraries(zalos_core_common PUBLIC advapi32 crypt32 user32 shell32 ole32 uuid dwmapi gdi32 comdlg32 winspool mfuuid d3d11 dxgi runtimeobject strmiids)
     target_include_directories(zalos_core_common BEFORE PRIVATE src/core/platform/win/include)
     get_filename_component(ZALOS_TOOLCHAIN_BIN "${CMAKE_CXX_COMPILER}" DIRECTORY)
@@ -711,6 +714,10 @@ set(ZALOS_APP_SOURCES
 )
 
 qt_add_library(zalos_app STATIC ${ZALOS_APP_SOURCES} ${ZALOS_PLATFORM_APP_SOURCES})
+if(WIN32)
+    include(cmake/win_webview2.cmake)
+    target_include_directories(zalos_app SYSTEM PRIVATE "${CMAKE_BINARY_DIR}/webview2/build/native/include" "${CMAKE_BINARY_DIR}/webview2")
+endif()
 set_target_properties(zalos_app PROPERTIES INTERPROCEDURAL_OPTIMIZATION OFF)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(zalos_app PRIVATE $<$<CONFIG:Release>:-Os>)
@@ -1269,6 +1276,10 @@ if(BUILD_TESTING)
     target_link_libraries(test_backup_exchange PRIVATE zalos_test_pch)
     target_precompile_headers(test_backup_exchange REUSE_FROM zalos_test_pch)
     add_test(NAME test_backup_exchange COMMAND test_backup_exchange)
+    add_executable(test_window_geometry tests/test_window_geometry.cpp)
+    target_include_directories(test_window_geometry PRIVATE src)
+    target_link_libraries(test_window_geometry PRIVATE Qt6::Core Qt6::Test)
+    add_test(NAME test_window_geometry COMMAND test_window_geometry)
     if(WIN32)
         add_executable(test_windows_paths tests/test_windows_paths.cpp)
         target_link_libraries(test_windows_paths PRIVATE zalos_test_pch)
@@ -1279,7 +1290,7 @@ if(BUILD_TESTING)
         target_link_libraries(test_windows_desktop PRIVATE zalos_test_pch)
         target_precompile_headers(test_windows_desktop REUSE_FROM zalos_test_pch)
         add_test(NAME test_windows_desktop COMMAND test_windows_desktop)
-        add_test(NAME test_windows_frame COMMAND test_windows_desktop -platform windows nativeFrame)
+        add_test(NAME test_windows_frame COMMAND test_windows_desktop -platform windows nativeFrame visibleWindowGeometry)
     endif()
     add_test(NAME test_pc_transfer COMMAND test_pc_transfer)
     add_test(NAME test_e2e COMMAND test_e2e)

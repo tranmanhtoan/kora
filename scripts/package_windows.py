@@ -11,6 +11,11 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+if __package__:
+    from .windows_connections import build_connections, verify_connections
+else:
+    from windows_connections import build_connections, verify_connections
+
 ROOT = Path(__file__).resolve().parent.parent
 
 # Loaded by name at run time, so no import table mentions them.
@@ -30,6 +35,7 @@ UNUSED = [
 MSVC_RUNTIME = re.compile(r"(msvcp|vcruntime|concrt)140\w*\.dll$", re.IGNORECASE)
 
 LICENSE_OF = {
+    r"tdjson$": "",  # TDLib and prebuilt distribution notices staged separately
     r"Qt6(Core|Gui|Network|OpenGL)$|q(windows|modernwindows)|qschannel|qcertonly|qopenssl|qnetworklist": "qt6-base",
     r"Qt6(Qml|Quick|LabsQml)|.*plugin$": "qt6-declarative",
     r"Qt6Svg|qsvg": "qt6-svg",
@@ -186,14 +192,21 @@ def stage_files(build, stage, toolchain):
         path.unlink()
     # Without this a relocated MSYS2 Qt looks for QML modules next to the folder it was installed to.
     (stage / "qt.conf").write_text("[Paths]\nPrefix=.\nPlugins=.\nQmlImports=qml\n", encoding="utf-8")
+    # Stage before the import walk so TDLib's VC runtime is included too.
+    build_connections(stage, build / "connection-cache")
     add_dependencies(stage, toolchain_bin)
     licenses_for(stage, toolchain)
+    # Loaded dynamically from the executable directory only.
+    shutil.copy2(build / "WebView2Loader.dll", stage)
+    (stage / "licenses/webview2").mkdir(parents=True, exist_ok=True)
+    shutil.copy2(build / "webview2/LICENSE.txt", stage / "licenses/webview2")
     shutil.copytree(ROOT / "licenses", stage / "licenses", dirs_exist_ok=True)
     shutil.copy2(ROOT / "LICENSE", stage / "LICENSE.txt")
     shutil.copy2(ROOT / "THIRD_PARTY_NOTICES.md", stage / "THIRD_PARTY_NOTICES.md")
     shutil.copytree(ROOT / "assets/fonts", stage / "assets/fonts")
     shutil.copytree(ROOT / "assets/ocr", stage / "assets/ocr")
-    sign([program])
+    sign([program, stage / "bridges/noza-whatsapp-bridge.exe", stage / "bridges/noza-line-bridge.exe"])
+    verify_connections(stage)
 
 
 def windows_path(path):
@@ -278,6 +291,7 @@ def main():
     else:
         if not stage.is_dir():
             sys.exit(f"Stage directory missing for --package-only: {stage}")
+        verify_connections(stage)
 
     base = f"{cmake_value('APP_ASCII_NAME')}-{version}-windows-x86_64"
     archive = out / f"{base}.zip"
@@ -285,9 +299,16 @@ def main():
         for file in sorted(p for p in stage.rglob("*") if p.is_file()):
             z.write(file, Path(base) / file.relative_to(stage))
 
+    with zipfile.ZipFile(archive) as z:
+        if z.testzip() is not None:
+            sys.exit("Portable ZIP failed CRC validation")
+        archive_files = set(z.namelist())
+
     setup = out / f"{base}-setup.exe"
     file_list = out / "files.nsh"
     files = write_file_list(stage, file_list)
+    if archive_files != {(Path(base) / f).as_posix() for f in files}:
+        sys.exit("Portable ZIP and NSIS file lists differ")
     defines = {
         "VERSION": version, "APP_NAME": name, "APP_DIR": ascii_name, "APP_SLUG": slug, "APP_KEY": key,
         "FILES": windows_path(file_list), "OUTFILE": windows_path(setup),

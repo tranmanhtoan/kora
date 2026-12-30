@@ -4856,8 +4856,9 @@ private:
                 client.ui()->setShowConversationInfo(true);
                 audit(QStringLiteral("chat-info"), pct, size);
                 client.ui()->setShowConversationInfo(false);
-                for (const char* tab : {"general", "appearance", "navigation", "chat", "notifications", "privacy",
-                                        "security", "data", "cache", "about"}) {
+                for (const char* tab : {"general", "appearance", "navigation", "conversations", "chat",
+                                        "notifications", "privacy", "security", "data", "cache",
+                                        "connections", "ai_mcp", "about"}) {
                     const bool restoreLabelFolders = QLatin1String(tab) == QLatin1String("navigation");
                     if (restoreLabelFolders) client.setShowLabelFolders(true);
                     client.openSettings(QString::fromLatin1(tab));

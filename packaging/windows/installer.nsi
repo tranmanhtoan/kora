@@ -1,5 +1,6 @@
 Unicode true
 RequestExecutionLevel user
+ManifestDPIAware true
 SetCompressor /SOLID lzma
 
 !include "MUI2.nsh"

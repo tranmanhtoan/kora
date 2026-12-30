@@ -10,8 +10,8 @@ T.Button {
     property bool active: false
     readonly property bool filled: control.variant === "primary" || control.variant === "danger" || control.variant === "accent"
 
-    implicitHeight: Theme.dp(34)
-    implicitWidth: Math.max(Theme.dp(72), row.implicitWidth + Theme.dp(24))
+    implicitHeight: Math.max(Theme.dp(34), row.implicitHeight + Theme.dp(8))
+    implicitWidth: Math.max(Theme.dp(72), label.implicitWidth + (control.iconName !== "" ? buttonIcon.width + row.spacing : 0) + Theme.dp(24))
     hoverEnabled: true
     HoverHandler { cursorShape: control.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor }
     font.family: Theme.fontFamily
@@ -53,7 +53,8 @@ T.Button {
             anchors.centerIn: contentBox
             spacing: Theme.dp(6)
             ZIcon {
-                visible: control.iconName !== ""
+                id: buttonIcon
+                visible: control.iconName !== "" && contentBox.width >= width + row.spacing + Theme.dp(28)
                 anchors.verticalCenter: row.verticalCenter
                 name: control.iconName
                 size: 16
@@ -63,6 +64,8 @@ T.Button {
                 textFormat: Text.PlainText
                 id: label
                 anchors.verticalCenter: row.verticalCenter
+                width: Math.min(implicitWidth, Math.max(0, contentBox.width - (buttonIcon.visible ? buttonIcon.width + row.spacing : 0)))
+                elide: Text.ElideRight
                 text: control.text
                 font: control.font
                 color: control.themedDisabled ? ThemeManager.disabledButtonTextColor

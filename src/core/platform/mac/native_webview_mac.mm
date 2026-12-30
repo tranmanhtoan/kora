@@ -65,19 +65,19 @@ bool isInAppAuthOrTeamsHost(NSString* host) {
     return NO;
 }
 
-NSString* koraBridgeUserScriptSource() {
+NSString* nozaBridgeUserScriptSource() {
     return @R"JS(
 (function() {
-  if (window.__koraBridgeInstalled) return;
-  window.__koraBridgeInstalled = true;
+  if (window.__nozaBridgeInstalled) return;
+  window.__nozaBridgeInstalled = true;
   function post(msg) {
     try {
-      if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.koraBridge) {
-        window.webkit.messageHandlers.koraBridge.postMessage(msg);
+      if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.nozaBridge) {
+        window.webkit.messageHandlers.nozaBridge.postMessage(msg);
       }
     } catch (e) {}
   }
-  class KoraNotification extends EventTarget {
+  class NozaNotification extends EventTarget {
     constructor(title, options) {
       super();
       this.title = String(title || '');
@@ -110,7 +110,7 @@ NSString* koraBridgeUserScriptSource() {
   }
   try {
     Object.defineProperty(window, 'Notification', {
-      value: KoraNotification,
+      value: NozaNotification,
       writable: true,
       configurable: true
     });
@@ -149,7 +149,7 @@ NSString* koraBridgeUserScriptSource() {
 
 @end
 
-@interface KoraWebViewDelegate : NSObject <WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, WKDownloadDelegate> {
+@interface NozaWebViewDelegate : NSObject <WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, WKDownloadDelegate> {
 @public
     QPointer<Zalos::Core::Platform::NativeWebViewItem> owner;
     BOOL observing;
@@ -159,7 +159,7 @@ NSString* koraBridgeUserScriptSource() {
 - (void)detachFromWebView;
 @end
 
-@implementation KoraWebViewDelegate
+@implementation NozaWebViewDelegate
 
 - (void)attachToWebView:(WKWebView*)webView {
     self.webView = webView;
@@ -189,7 +189,7 @@ NSString* koraBridgeUserScriptSource() {
         observing = NO;
     }
     if (wv) {
-        [wv.configuration.userContentController removeScriptMessageHandlerForName:@"koraBridge"];
+        [wv.configuration.userContentController removeScriptMessageHandlerForName:@"nozaBridge"];
         wv.navigationDelegate = nil;
         wv.UIDelegate = nil;
     }
@@ -221,7 +221,7 @@ NSString* koraBridgeUserScriptSource() {
 - (void)userContentController:(WKUserContentController*)userContentController
       didReceiveScriptMessage:(WKScriptMessage*)message {
     Q_UNUSED(userContentController);
-    if (!owner || ![message.name isEqualToString:@"koraBridge"]) return;
+    if (!owner || ![message.name isEqualToString:@"nozaBridge"]) return;
     if (![message.body isKindOfClass:[NSDictionary class]]) return;
     NSDictionary* dict = (NSDictionary*)message.body;
     NSString* type = [dict[@"type"] isKindOfClass:[NSString class]] ? dict[@"type"] : nil;
@@ -394,7 +394,7 @@ namespace {
 
 struct MacWebViewHolder {
     WKWebView* webView = nil;
-    KoraWebViewDelegate* delegate = nil;
+    NozaWebViewDelegate* delegate = nil;
 };
 
 WKWebsiteDataStore* websiteDataStoreForProfile(const QString& profileId) {
@@ -424,14 +424,14 @@ void NativeWebViewItem::createNative() {
         config.mediaTypesRequiringUserActionForPlayback = WKAudiovisualMediaTypeNone;
 
         WKUserContentController* ucc = [[WKUserContentController alloc] init];
-        WKUserScript* bridgeScript = [[WKUserScript alloc] initWithSource:koraBridgeUserScriptSource()
+        WKUserScript* bridgeScript = [[WKUserScript alloc] initWithSource:nozaBridgeUserScriptSource()
                                                             injectionTime:WKUserScriptInjectionTimeAtDocumentStart
                                                          forMainFrameOnly:YES];
         [ucc addUserScript:bridgeScript];
 
-        KoraWebViewDelegate* delegate = [[KoraWebViewDelegate alloc] init];
+        NozaWebViewDelegate* delegate = [[NozaWebViewDelegate alloc] init];
         delegate->owner = this;
-        [ucc addScriptMessageHandler:delegate name:@"koraBridge"];
+        [ucc addScriptMessageHandler:delegate name:@"nozaBridge"];
         config.userContentController = ucc;
 
         WKWebView* webView = [[NozaNativeWebView alloc] initWithFrame:NSMakeRect(0, 0, 100, 100)

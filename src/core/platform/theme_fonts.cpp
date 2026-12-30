@@ -130,6 +130,10 @@ void ThemeManager::setSystemFontFamily(const QString& family) {
         QStringList families{m_systemFontFamily};
         if (!fallback.isEmpty() && fallback.compare(m_systemFontFamily, Qt::CaseInsensitive) != 0) families << fallback;
         font.setFamilies(families);
+#ifdef Q_OS_WIN
+        font.setHintingPreference(QFont::PreferVerticalHinting);
+        font.setStyleStrategy(QFont::StyleStrategy(font.styleStrategy() | QFont::PreferAntialias));
+#endif
         QGuiApplication::setFont(font);
         emit systemFontFamilyChanged(m_systemFontFamily);
     }

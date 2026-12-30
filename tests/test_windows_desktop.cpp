@@ -8,6 +8,7 @@
 #include "core/platform/system_tray.h"
 #include "core/platform/theme_manager_p.h"
 #include "core/platform/window_frame.h"
+#include "core/platform/window_geometry_manager.h"
 #include "core/platform/win/region_selector.h"
 #include "core/platform/win/shell_icon.h"
 #include "test_support_loopback.h"
@@ -23,6 +24,7 @@
 #include <QQuickWindow>
 #include <QRandomGenerator>
 #include <QRasterWindow>
+#include <QScreen>
 #include <QSignalSpy>
 #include <QTest>
 
@@ -505,7 +507,94 @@ private slots:
         QVERIFY(client.right < outer.right - outer.left);
         QVERIFY(client.bottom < outer.bottom - outer.top);
         QCOMPARE(hit(1, 1), LRESULT(HTCLIENT));
+
+        // Exercise both an already aligned frame and a frame covering a top taskbar,
+        // independently of the runner's actual taskbar position.
+        MONITORINFO info{};
+        info.cbSize = sizeof(info);
+        QVERIFY(GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &info));
+        for (const int topOverlap : {0, 60}) {
+            NCCALCSIZE_PARAMS params{};
+            params.rgrc[0] = info.rcWork;
+            params.rgrc[0].top -= topOverlap;
+            WINDOWPOS pos{};
+            pos.hwnd = hwnd;
+            params.lppos = &pos;
+            SendMessageW(hwnd, WM_NCCALCSIZE, TRUE, reinterpret_cast<LPARAM>(&params));
+            QVERIFY(EqualRect(&params.rgrc[0], &info.rcWork));
+        }
         QVERIFY(!IsWindowVisible(hwnd));
+    }
+
+    void visibleWindowGeometry_data() {
+        QTest::addColumn<bool>("customFrame");
+        QTest::newRow("system") << false;
+        QTest::newRow("custom") << true;
+    }
+
+    void visibleWindowGeometry() {
+        if (QGuiApplication::platformName() != QLatin1String("windows")) QSKIP("needs a native window handle");
+        QFETCH(bool, customFrame);
+        QQuickWindow window;
+        if (customFrame) window.setFlags(Qt::Window | Qt::FramelessWindowHint);
+        const QRect available = window.screen()->availableGeometry();
+        QRect initial(QPoint(), QSize(640, 480).boundedTo(available.size() * 0.75));
+        initial.moveCenter(available.center());
+        window.setGeometry(initial);
+        if (customFrame) WindowFrame::attachNativeFrame(&window);
+        WindowGeometryManager::attach(&window);
+        window.showNormal();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        const HWND hwnd = reinterpret_cast<HWND>(window.winId());
+
+        // Compare native pixels on the same monitor, excluding invisible resize borders.
+        const auto clientOnScreen = [hwnd]() -> QRect {
+            RECT client{};
+            POINT origin{};
+            if (!GetClientRect(hwnd, &client) || !ClientToScreen(hwnd, &origin)) return {};
+            return QRect(origin.x, origin.y, client.right, client.bottom);
+        };
+        MONITORINFO info{};
+        info.cbSize = sizeof(info);
+        QVERIFY(GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &info));
+        const RECT& work = info.rcWork;
+        const QRect bounds(work.left, work.top, work.right - work.left, work.bottom - work.top);
+        const QRect normal = clientOnScreen();
+        QVERIFY(normal.isValid());
+        QVERIFY(bounds.contains(normal));
+
+        // Main.qml remembers Maximized before hiding to the tray and calls showMaximized on return.
+        for (int pass = 0; pass < 2; ++pass) {
+            if (pass) {
+                window.hide();
+                QTRY_VERIFY(!IsWindowVisible(hwnd));
+            }
+            window.showMaximized();
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+            QTRY_VERIFY(IsZoomed(hwnd));
+            QTRY_VERIFY(bounds.contains(clientOnScreen()));
+            if (customFrame) QTRY_COMPARE(clientOnScreen(), bounds);
+            QVERIFY(clientOnScreen().width() > normal.width());
+            QVERIFY(clientOnScreen().height() > normal.height());
+        }
+        window.showNormal();
+        QTRY_VERIFY(!IsZoomed(hwnd));
+        QTRY_COMPARE(clientOnScreen(), normal);
+
+        // A saved position can become invalid while the window is in the tray.
+        // Simulate it without changing the user's taskbar or display settings.
+        window.hide();
+        QTRY_VERIFY(!IsWindowVisible(hwnd));
+        RECT frame{};
+        QVERIFY(GetWindowRect(hwnd, &frame));
+        const int overlap = normal.height() / 4;
+        QVERIFY(SetWindowPos(hwnd, nullptr, frame.left, bounds.top() - overlap, 0, 0,
+                             SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOSIZE));
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QTRY_VERIFY(bounds.contains(clientOnScreen()));
+        QCOMPARE(clientOnScreen().size(), normal.size());
+        QCOMPARE(clientOnScreen().left(), normal.left());
     }
 };
 

@@ -88,12 +88,14 @@ void ZaloSession::probeRealtime(int pongTimeoutMs) {
     }
     if (!m_realtimeReady) {
         disconnectRealtime();
-    m_pendingWsFrames.clear();
         connectRealtime();
         return;
     }
     sendWs(2, 1, QJsonObject{{"eventId", QDateTime::currentMSecsSinceEpoch()}}, QString());
-    m_pongWatchdog.start(pongTimeoutMs);
+    if (!m_pongWatchdog.isActive() || m_pongWatchdog.remainingTime() > pongTimeoutMs)
+        m_pongWatchdog.start(pongTimeoutMs);
+    // Catch up anything pushed to the other linked device while the route changed.
+    pullServerQueues(true);
 }
 
 void ZaloSession::connectRealtime() {
@@ -118,6 +120,7 @@ void ZaloSession::connectRealtime() {
                    << "replaced" << m_replacedByOtherClient << "reason" << (m_ws ? m_ws->closeReason() : QString());
         m_pingTimer.stop();
         m_pongWatchdog.stop();
+        m_catchUpTimer.stop();
         m_realtimeReady = false;
         m_cipherKey.clear();
         m_serverQueues.clear();
@@ -179,6 +182,7 @@ void ZaloSession::disconnectRealtime() {
     m_wsReconnectTimer.stop();
     m_pingTimer.stop();
     m_pongWatchdog.stop();
+    m_catchUpTimer.stop();
     m_realtimeReady = false;
     m_cipherKey.clear();
     m_pendingWsFrames.clear();
@@ -374,8 +378,28 @@ void ZaloSession::forgetQueueCursors() {
     Platform::AppSettings::clearQueueCursors(m_uid);
 }
 
-void ZaloSession::pullServerQueues() {
+void ZaloSession::pullServerQueues(bool fresh) {
     if (!m_queueCursorsLoaded) restoreQueueCursors();
+    const auto isMessageQueue = [](int cmd, int subCmd) {
+        return subCmd == 0 && (cmd == 501 || cmd == 510 || cmd == 521 || cmd == 511 || cmd == 551);
+    };
+    if (fresh) {
+        // Ignore persisted cursors and re-read the recent live message pages.
+        // ZaloClient deduplicates by message id, so replaying seen messages is safe.
+        if (m_serverQueues.isEmpty()) {
+            for (const auto& q : {QPair<int, int>(501, 0), QPair<int, int>(521, 0),
+                                  QPair<int, int>(510, 0), QPair<int, int>(511, 0),
+                                  QPair<int, int>(551, 0)}) {
+                sendWs(q.first, q.second, initialPullPayload(QJsonValue()), QStringLiteral("reqId"));
+            }
+            return;
+        }
+        for (const auto& q : std::as_const(m_serverQueues)) {
+            if (!isMessageQueue(q.first, q.second)) continue;
+            sendWs(q.first, q.second, initialPullPayload(QJsonValue()), QStringLiteral("reqId"));
+        }
+        return;
+    }
     for (const auto& q : std::as_const(m_serverQueues)) {
         if (isHistoryQueue(q.first, q.second)) continue;
         const int queueKey = (q.first << 8) | q.second;
@@ -592,6 +616,7 @@ void ZaloSession::handleWsFrame(const WsInboxEntry& entry) {
         m_wsAuthedAt.start();
         m_wsAuthRefusals = 0;
         m_realtimeReady = true;
+        m_catchUpTimer.start();
         emit realtimeStateChanged(true);
         pullServerQueues();
         const auto queued = std::exchange(m_pendingWsFrames, {});

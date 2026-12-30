@@ -44,7 +44,9 @@ Rectangle {
         ColumnLayout {
             readonly property real badgeSpace: iconBadge.visible ? iconBadge.width + settingLayout.spacing : 0
             height: settingRow.subtitle === "" ? Math.max(implicitHeight, trailingSlot.height) : implicitHeight
-            width: Math.max(Theme.dp(150), settingLayout.width - badgeSpace - trailingSlot.width - settingLayout.spacing)
+            readonly property real available: Math.max(0, settingLayout.width - badgeSpace)
+            readonly property real beside: available - trailingSlot.width - settingLayout.spacing
+            width: beside >= Theme.dp(150) ? beside : available
             spacing: Theme.dp(2)
             ZText {
                 Layout.fillWidth: true
@@ -69,6 +71,7 @@ Rectangle {
 
         RowLayout {
             id: trailingSlot
+            width: Math.min(implicitWidth, settingLayout.width)
             spacing: 8
         }
     }

@@ -55,9 +55,17 @@ jobs:
             echo "SignPath not configured (SIGNPATH_API_TOKEN / SIGNPATH_ORGANIZATION_ID missing); building unsigned Windows release."
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           fi
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: bridges/whatsapp/go.mod
+          cache-dependency-path: bridges/whatsapp/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
       - uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
+          path-type: inherit
           update: true
           install: >-
             mingw-w64-ucrt-x86_64-gcc
@@ -80,8 +88,8 @@ jobs:
             mingw-w64-ucrt-x86_64-qt6-shadertools
             mingw-w64-ucrt-x86_64-nsis
             mingw-w64-ucrt-x86_64-python
-      - name: Fetch optional ONNX Runtime and PDFium
-        run: python scripts/fetch_windows_libs.py "$MINGW_PREFIX" || true
+      - name: Fetch required ONNX Runtime and PDFium
+        run: python scripts/fetch_windows_libs.py "$MINGW_PREFIX"
       - name: Build Windows binary
         run: |
           cmake -S . -B build-win -G Ninja \

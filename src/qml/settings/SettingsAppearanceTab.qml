@@ -104,15 +104,19 @@ ColumnLayout {
             spacing: Theme.dp(18)
 
             // Header row
-            RowLayout {
+            GridLayout {
                 Layout.fillWidth: true
-                spacing: Theme.dp(12)
+                columns: cardCol.width < Theme.dp(330) ? 1 : 2
+                columnSpacing: Theme.dp(12)
+                rowSpacing: Theme.dp(8)
 
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: Theme.dp(3)
 
                     ZText {
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
                         text: I18n.t("Giao diện hiển thị", "Display & Appearance")
                         font.pixelSize: Theme.fontTitle
                         font.weight: Font.DemiBold
@@ -172,6 +176,7 @@ ColumnLayout {
 
                 Flow {
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     spacing: Theme.dp(8)
 
                     Repeater {
@@ -243,10 +248,10 @@ ColumnLayout {
                 }
             }
 
-            // Responsive Clean Control Grid (2 cols on medium, 3 cols on wide)
+            // Keep each control group in its own grid cell.
             GridLayout {
                 Layout.fillWidth: true
-                columns: appearanceTab.compact ? 1 : (appearanceTab.width < Theme.dp(620) ? 2 : 3)
+                columns: cardCol.width >= Theme.dp(470) ? 2 : 1
                 columnSpacing: Theme.dp(16)
                 rowSpacing: Theme.dp(16)
 
@@ -352,53 +357,47 @@ ColumnLayout {
                     }
                 }
 
-                // 6. Ảnh đại diện & Giảm chuyển động
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: Theme.dp(16)
-
-                    ColumnLayout {
-                        spacing: Theme.dp(6)
-                        ZText {
-                            text: I18n.t("Ảnh đại diện", "Avatar")
-                            font.pixelSize: Theme.fontSmall
-                            font.weight: Font.Medium
-                            color: ThemeManager.secondaryTextColor
-                        }
-                        PillSegment {
-                            items: [I18n.t("Tròn", "Circle"), I18n.t("Bo góc", "Rounded")]
-                            activeIndex: ThemeManager.avatarShape === 1 ? 1 : 0
-                            onPicked: function(idx: int): void { ThemeManager.avatarShape = idx; }
-                        }
+                ColumnLayout {
+                    spacing: Theme.dp(6)
+                    ZText {
+                        text: I18n.t("Ảnh đại diện", "Avatar")
+                        font.pixelSize: Theme.fontSmall
+                        font.weight: Font.Medium
+                        color: ThemeManager.secondaryTextColor
                     }
-
-                    ColumnLayout {
-                        spacing: Theme.dp(6)
-                        ZText {
-                            text: I18n.t("Giảm chuyển động", "Reduce motion")
-                            font.pixelSize: Theme.fontSmall
-                            font.weight: Font.Medium
-                            color: ThemeManager.secondaryTextColor
-                        }
-                        ZSwitch {
-                            checked: ThemeManager.reducedMotion
-                            onToggled: function(value: bool): void { ThemeManager.reducedMotion = value; }
-                        }
+                    PillSegment {
+                        items: [I18n.t("Tròn", "Circle"), I18n.t("Bo góc", "Rounded")]
+                        activeIndex: ThemeManager.avatarShape === 1 ? 1 : 0
+                        onPicked: function(idx: int): void { ThemeManager.avatarShape = idx; }
                     }
+                }
 
-                    ColumnLayout {
-                        spacing: Theme.dp(6)
-                        ZText {
-                            text: I18n.t("Hiệu ứng kính mờ", "Glass effects")
-                            font.pixelSize: Theme.fontSmall
-                            font.weight: Font.Medium
-                            color: ThemeManager.secondaryTextColor
-                        }
-                        ZSwitch {
-                            checked: ThemeManager.glassEffects
-                            enabled: !ThemeManager.reducedMotion
-                            onToggled: function(value: bool): void { ThemeManager.glassEffects = value; }
-                        }
+                ColumnLayout {
+                    spacing: Theme.dp(6)
+                    ZText {
+                        text: I18n.t("Giảm chuyển động", "Reduce motion")
+                        font.pixelSize: Theme.fontSmall
+                        font.weight: Font.Medium
+                        color: ThemeManager.secondaryTextColor
+                    }
+                    ZSwitch {
+                        checked: ThemeManager.reducedMotion
+                        onToggled: function(value: bool): void { ThemeManager.reducedMotion = value; }
+                    }
+                }
+
+                ColumnLayout {
+                    spacing: Theme.dp(6)
+                    ZText {
+                        text: I18n.t("Hiệu ứng kính mờ", "Glass effects")
+                        font.pixelSize: Theme.fontSmall
+                        font.weight: Font.Medium
+                        color: ThemeManager.secondaryTextColor
+                    }
+                    ZSwitch {
+                        checked: ThemeManager.glassEffects
+                        enabled: !ThemeManager.reducedMotion
+                        onToggled: function(value: bool): void { ThemeManager.glassEffects = value; }
                     }
                 }
             }

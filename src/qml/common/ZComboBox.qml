@@ -16,7 +16,7 @@ T.ComboBox {
     property real chromeMinimumWidth: Theme.dp(160)
     implicitWidth: Math.max(control.chromeMinimumWidth,
                             Math.ceil(control.longestLabelWidth) + Theme.dp(10 + 26 + 8) + (control.iconRole !== "" ? Theme.dp(24) : 0))
-    Layout.minimumWidth: control.implicitWidth
+    Layout.minimumWidth: Math.min(control.chromeMinimumWidth, Theme.dp(120))
     font.family: Theme.fontFamily
     font.pixelSize: Theme.fontBody
 

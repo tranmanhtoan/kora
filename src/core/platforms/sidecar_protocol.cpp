@@ -181,7 +181,11 @@ void SidecarBridge::failAllPending(const QString& reason) {
 QString SidecarBridge::findSidecarBinary(const QString& binaryBaseName, const QString& userOverride) {
     if (!userOverride.isEmpty()) {
         const QFileInfo custom(userOverride);
-        if (custom.exists() && custom.isFile()) return custom.absoluteFilePath();
+        if (custom.isFile() && custom.isExecutable()
+#ifdef Q_OS_WIN
+            && custom.suffix().compare(QLatin1String("exe"), Qt::CaseInsensitive) == 0
+#endif
+        ) return custom.absoluteFilePath();
     }
 
 #ifdef Q_OS_WIN
@@ -194,12 +198,14 @@ QString SidecarBridge::findSidecarBinary(const QString& binaryBaseName, const QS
 
     const QString appDir = QCoreApplication::applicationDirPath();
     const QStringList candidates = {
+        QDir(appDir).filePath(QStringLiteral("bridges/%1").arg(exeName)),
         QDir(appDir).filePath(exeName),
+#ifndef Q_OS_WIN
         QDir(appDir).filePath(QStringLiteral("../Helpers/%1").arg(exeName)),
         QDir(appDir).filePath(QStringLiteral("../Resources/bridges/%1").arg(exeName)),
-        QDir(appDir).filePath(QStringLiteral("bridges/%1").arg(exeName)),
         QDir(appDir).filePath(QStringLiteral("../bridges/whatsapp/%1").arg(exeName)),
         QDir(appDir).filePath(QStringLiteral("../bridges/line/%1").arg(exeName)),
+#endif
         QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
             .filePath(QStringLiteral("bridges/%1").arg(exeName)),
     };

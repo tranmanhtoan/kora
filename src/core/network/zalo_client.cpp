@@ -60,6 +60,7 @@
 #include <QStandardPaths>
 #include <QGuiApplication>
 #include <QNetworkInformation>
+#include <QUdpSocket>
 #include "guarded_network_access_manager.h"
 #include "platform/app_settings.h"
 #include "platform/qr_image_provider.h"
@@ -1419,7 +1420,7 @@ void ZaloClient::onSessionLoginUnavailable(const QString& reason) {
 void ZaloClient::watchConnectivity() {
     m_reconnectProbeTimer = new QTimer(this);
     m_reconnectProbeTimer->setSingleShot(true);
-    m_reconnectProbeTimer->setInterval(2000);
+    m_reconnectProbeTimer->setInterval(500);
     connect(m_reconnectProbeTimer, &QTimer::timeout, this, [this]() {
         if (!m_isLoggedIn && !m_restoringSession) return;
         syncOfflineData();
@@ -1427,8 +1428,29 @@ void ZaloClient::watchConnectivity() {
     if (QNetworkInformation::loadBackendByFeatures(QNetworkInformation::Feature::Reachability)) {
         if (QNetworkInformation* info = QNetworkInformation::instance()) {
             connect(info, &QNetworkInformation::reachabilityChanged, this, &ZaloClient::scheduleReconnectProbe);
+            connect(info, &QNetworkInformation::transportMediumChanged, this, &ZaloClient::scheduleReconnectProbe);
         }
     }
+    // Both adapters can remain online when the preferred route changes. Connecting
+    // a UDP socket selects a local address without sending a datagram or doing DNS.
+    const auto routeAddress = [](const QHostAddress& destination) {
+        QUdpSocket socket;
+        socket.connectToHost(destination, 9);
+        return socket.localAddress();
+    };
+    auto* routeTimer = new QTimer(this);
+    connect(routeTimer, &QTimer::timeout, this,
+            [this, routeAddress, previous = std::optional<QPair<QHostAddress, QHostAddress>>{}]() mutable {
+        if (!m_isLoggedIn && !m_restoringSession) {
+            previous.reset();
+            return;
+        }
+        const auto route = qMakePair(routeAddress(QHostAddress(QStringLiteral("192.0.2.1"))),
+                                     routeAddress(QHostAddress(QStringLiteral("2001:db8::1"))));
+        if (previous && *previous != route) scheduleReconnectProbe();
+        previous = route;
+    });
+    routeTimer->start(5000);
     if (qGuiApp) {
         connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
             if (state != Qt::ApplicationActive || !m_isLoggedIn || !m_apiClient) return;
@@ -1470,7 +1492,7 @@ void ZaloClient::forgetPasscodeAndLogout() {
 
 void ZaloClient::scheduleReconnectProbe() {
     if (!m_reconnectProbeTimer || (!m_isLoggedIn && !m_restoringSession)) return;
-    m_reconnectProbeTimer->start();
+    if (!m_reconnectProbeTimer->isActive()) m_reconnectProbeTimer->start();
 }
 
 void ZaloClient::leaveOfflineCache() {

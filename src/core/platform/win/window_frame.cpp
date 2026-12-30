@@ -1,4 +1,5 @@
 #include "window_frame.h"
+#include "window_geometry_manager.h"
 
 #include <QAbstractNativeEventFilter>
 #include <QCoreApplication>
@@ -45,12 +46,8 @@ public:
         case WM_NCCALCSIZE: {
             if (!msg.wParam) return false;
             if (IsZoomed(msg.hwnd)) {
-                const UINT dpi = GetDpiForWindow(msg.hwnd);
-                const int padding = GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
-                const int x = GetSystemMetricsForDpi(SM_CXSIZEFRAME, dpi) + padding;
-                const int y = GetSystemMetricsForDpi(SM_CYSIZEFRAME, dpi) + padding;
                 RECT& area = reinterpret_cast<NCCALCSIZE_PARAMS*>(msg.lParam)->rgrc[0];
-                InflateRect(&area, -x, -y);
+                WindowGeometryManager::constrainMaximizedClient(msg.hwnd, area);
             }
             *result = 0;
             return true;

@@ -50,7 +50,5 @@ build-cov/
 
 # Sidecar bridge build artifacts & npm dependencies
 bridges/line/node_modules/
-bridges/whatsapp/kora-whatsapp-bridge
-bridges/whatsapp/kora-whatsapp-bridge.exe
 bridges/whatsapp/noza-whatsapp-bridge
 bridges/whatsapp/noza-whatsapp-bridge.exe
