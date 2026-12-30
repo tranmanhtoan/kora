@@ -52,11 +52,18 @@ TelegramAdapter::TelegramAdapter(QObject* parent)
                         QStringLiteral("telegram"),
                         QStringLiteral("#2AABEE"),
                         parent)
-    , m_typingClearTimer(new QTimer(this)) {
+    , m_typingClearTimer(new QTimer(this))
+    , m_qrValidityTimer(new QTimer(this)) {
     m_typingClearTimer->setSingleShot(true);
     m_typingClearTimer->setInterval(5000);
     connect(m_typingClearTimer, &QTimer::timeout, this, [this]() {
         setTypingText(QString());
+    });
+    m_qrValidityTimer->setInterval(1000);
+    connect(m_qrValidityTimer, &QTimer::timeout, this, [this]() {
+        if (m_qrSecondsRemaining > 0) --m_qrSecondsRemaining;
+        emit qrValidityChanged();
+        if (m_qrSecondsRemaining <= 0) refreshQrAuth();
     });
     loadCredentials();
     probeEngine();
@@ -228,6 +235,8 @@ void TelegramAdapter::connectAdapter() {
 
 void TelegramAdapter::disconnectAdapter() {
     stopClient();
+    stopQrValidity();
+    m_pendingQrRequest = false;
     clearAuthChallenge();
     setTypingText(QString());
     setLoadingHistory(false);
@@ -239,6 +248,8 @@ void TelegramAdapter::logoutAdapter() {
         sendTdRequest({{QStringLiteral("@type"), QStringLiteral("logOut")}});
     }
     stopClient();
+    stopQrValidity();
+    m_pendingQrRequest = false;
     m_chatCache.clear();
     m_userNames.clear();
     m_requestedUserIds.clear();
@@ -339,6 +350,7 @@ void TelegramAdapter::submitAuthInput(const QString& value) {
 
 void TelegramAdapter::requestQrAuth() {
     if (!m_tdClient) {
+        m_pendingQrRequest = true;
         connectAdapter();
         return;
     }
@@ -346,6 +358,41 @@ void TelegramAdapter::requestQrAuth() {
         {QStringLiteral("@type"), QStringLiteral("requestQrCodeAuthentication")},
         {QStringLiteral("other_user_ids"), QJsonArray{}},
     });
+}
+
+void TelegramAdapter::refreshQrAuth() {
+    if (isConnected()) return;
+    resetUnauthorizedSession(true);
+}
+
+void TelegramAdapter::usePhoneAuth() {
+    if (isConnected()) return;
+    resetUnauthorizedSession(false);
+}
+
+void TelegramAdapter::resetUnauthorizedSession(bool autoRequestQr) {
+    stopClient();
+    stopQrValidity();
+    clearAuthChallenge();
+    m_pendingQrRequest = autoRequestQr;
+    // TDLib restores its last unfinished authorization state (including an
+    // expired QR token) from tdlib_db, and rejects requestQrCodeAuthentication
+    // while in authorizationStateWaitOtherDeviceConfirmation. Clear the
+    // pre-login database so a new client starts in WaitPhoneNumber.
+    const QString dbDir = QDir(dataDirectory()).filePath(QStringLiteral("tdlib_db"));
+    if (QFileInfo::exists(dbDir)) {
+        QDir(dbDir).removeRecursively();
+    }
+    setLastError(QString());
+    connectAdapter();
+}
+
+void TelegramAdapter::stopQrValidity() {
+    if (m_qrValidityTimer) m_qrValidityTimer->stop();
+    if (m_qrSecondsRemaining != 0) {
+        m_qrSecondsRemaining = 0;
+        emit qrValidityChanged();
+    }
 }
 
 void TelegramAdapter::refreshConversations() {
@@ -512,6 +559,12 @@ void TelegramAdapter::handleTdUpdate(const QJsonObject& obj) {
 
     if (type == QLatin1String("updateAuthorizationState")) {
         handleAuthorizationState(obj.value(QStringLiteral("authorization_state")).toObject());
+        return;
+    }
+
+    // Bare authorizationState* objects arrive as results of getAuthorizationState.
+    if (type.startsWith(QLatin1String("authorizationState"))) {
+        handleAuthorizationState(obj);
         return;
     }
 
@@ -741,6 +794,11 @@ void TelegramAdapter::handleAuthorizationState(const QJsonObject& authState) {
     }
 
     if (stateType == QLatin1String("authorizationStateWaitPhoneNumber")) {
+        if (m_pendingQrRequest) {
+            m_pendingQrRequest = false;
+            requestQrAuth();
+            return;
+        }
         setAuthChallenge(QStringLiteral("phone"),
                          QStringLiteral("Nhập số điện thoại Telegram (ví dụ: +84901234567) hoặc chuyển sang đăng nhập bằng mã QR."));
         return;
@@ -751,6 +809,13 @@ void TelegramAdapter::handleAuthorizationState(const QJsonObject& authState) {
         setAuthChallenge(QStringLiteral("qr"),
                          QStringLiteral("Mở Telegram trên điện thoại → Cài đặt → Thiết bị → Liên kết thiết bị máy tính rồi quét mã QR."),
                          link);
+        if (!link.isEmpty()) {
+            // TDLib replaces the QR link frequently. Reset the renewal countdown
+            // on every fresh link; if no fresh link arrives, force a new token.
+            m_qrSecondsRemaining = 90;
+            m_qrValidityTimer->start();
+            emit qrValidityChanged();
+        }
         return;
     }
 
@@ -770,6 +835,8 @@ void TelegramAdapter::handleAuthorizationState(const QJsonObject& authState) {
     }
 
     if (stateType == QLatin1String("authorizationStateReady")) {
+        stopQrValidity();
+        m_pendingQrRequest = false;
         clearAuthChallenge();
         setConnectionState(QStringLiteral("connected"), QStringLiteral("Đã kết nối Telegram"));
         sendTdRequest({
@@ -782,6 +849,8 @@ void TelegramAdapter::handleAuthorizationState(const QJsonObject& authState) {
 
     if (stateType == QLatin1String("authorizationStateClosed")
         || stateType == QLatin1String("authorizationStateLoggingOut")) {
+        stopQrValidity();
+        m_pendingQrRequest = false;
         clearAuthChallenge();
         setConnectionState(QStringLiteral("disconnected"), QStringLiteral("Phiên Telegram đã đóng"));
     }

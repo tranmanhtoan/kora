@@ -441,6 +441,44 @@ RowLayout {
                         }
                     }
 
+                    ZText {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignHCenter
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                        visible: root.adapter && root.adapter.authStage === "qr"
+                                 && root.adapter.platformId === "telegram"
+                                 && PlatformManager.telegram.qrSecondsRemaining > 0
+                        font.pixelSize: Theme.fontTiny
+                        color: ThemeManager.secondaryTextColor
+                        text: I18n.t("Mã QR tự làm mới sau ", "QR refreshes in ")
+                              + PlatformManager.telegram.qrSecondsRemaining
+                              + I18n.t(" giây. Nếu điện thoại báo hết hạn, bấm Làm mới mã.",
+                                       " s. If your phone says expired, tap Refresh QR.")
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignHCenter
+                        visible: root.adapter && root.adapter.authStage === "qr"
+                                 && root.adapter.platformId === "telegram"
+                        spacing: Theme.dp(8)
+
+                        ZButton {
+                            text: I18n.t("Làm mới mã QR", "Refresh QR")
+                            variant: "tonal"
+                            implicitHeight: Theme.dp(30)
+                            onClicked: PlatformManager.telegram.refreshQrAuth()
+                        }
+
+                        ZButton {
+                            text: I18n.t("Dùng số điện thoại", "Use phone")
+                            variant: "secondary"
+                            implicitHeight: Theme.dp(30)
+                            onClicked: PlatformManager.telegram.usePhoneAuth()
+                        }
+                    }
+
                     // Telegram quick setup checklist (when API ID / Hash is not configured yet)
                     Rectangle {
                         Layout.fillWidth: true

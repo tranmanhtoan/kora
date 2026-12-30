@@ -21,6 +21,7 @@ class TelegramAdapter : public IMessengerAdapter {
     Q_PROPERTY(QString maskedApiHash READ maskedApiHash NOTIFY credentialsChanged FINAL)
     Q_PROPERTY(bool credentialsConfigured READ credentialsConfigured NOTIFY credentialsChanged FINAL)
     Q_PROPERTY(QString resolvedLibraryPath READ resolvedLibraryPath NOTIFY engineStatusChanged FINAL)
+    Q_PROPERTY(int qrSecondsRemaining READ qrSecondsRemaining NOTIFY qrValidityChanged FINAL)
 
 public:
     explicit TelegramAdapter(QObject* parent = nullptr);
@@ -45,6 +46,9 @@ public:
     Q_INVOKABLE void logoutAdapter() override;
     Q_INVOKABLE void submitAuthInput(const QString& value) override;
     Q_INVOKABLE void requestQrAuth() override;
+    Q_INVOKABLE void refreshQrAuth();
+    Q_INVOKABLE void usePhoneAuth();
+    int qrSecondsRemaining() const { return m_qrSecondsRemaining; }
     Q_INVOKABLE void refreshConversations() override;
     Q_INVOKABLE void selectConversation(const QString& conversationId) override;
     Q_INVOKABLE void loadOlderMessages() override;
@@ -58,6 +62,7 @@ public:
 
 signals:
     void credentialsChanged();
+    void qrValidityChanged();
 
 private:
     using TdCreateFn = void* (*)();
@@ -69,6 +74,8 @@ private:
     void loadCredentials();
     void startReceiveLoop();
     void stopClient();
+    void resetUnauthorizedSession(bool autoRequestQr);
+    void stopQrValidity();
     void sendTdRequest(const QJsonObject& request);
     void handleTdUpdate(const QJsonObject& obj);
     void handleAuthorizationState(const QJsonObject& authState);
@@ -99,6 +106,9 @@ private:
     QHash<int, QString> m_fileToMessageId;
     QHash<int, QString> m_fileToChatAvatarId;
     QTimer* m_typingClearTimer{nullptr};
+    QTimer* m_qrValidityTimer{nullptr};
+    int m_qrSecondsRemaining{0};
+    bool m_pendingQrRequest{false};
 };
 
 } // namespace Zalos::Core::Platforms
