@@ -1,27 +1,23 @@
 ---
 name: Feature Request
-about: Suggest an idea or enhancement for Nola
+about: Suggest an enhancement or new capability for Noza
 title: '[FEAT] '
 labels: enhancement
 assignees: ''
 ---
 
-**Is your feature request related to a problem? Please describe.**
-A clear and concise description of what the problem is. Ex. I'm always frustrated when [...]
+**Problem / Motivation**
+What workflow or pain point would this improve? (English or Vietnamese welcome.)
 
-**Before you start**
-- Search the open and closed issues for the same request.
-- Bots, mass sending, multiple accounts and keeping recalled messages are out of scope.
+**Before submitting**
+- Search existing issues and check the Roadmap in [`README.md`](../../README.md).
+- Mass-messaging spam bots and bypassing Human-in-the-Loop MCP approval are out of scope.
 
-**Describe the solution you'd like**
-A clear and concise description of what you want to happen.
+**Proposed solution**
+Describe how you envision this working in Noza (UI, shortcut, setting, platform adapter, or MCP tool).
 
-**Describe alternatives you've considered**
-A clear and concise description of any alternative solutions or features you've considered.
-
-**Technical Reference (optional)**
-If this feature involves protocol specifications, E2EE key exchange, or desktop platform capabilities, please include links or notes.
+**Alternatives considered**
+Any workarounds or alternative designs you thought about.
 
 **Additional context**
-Add any other context, mockups, or screenshots about the feature request here. Hide chat content and contact names first.
-
+Mockups, references, or screenshots (with personal data hidden).

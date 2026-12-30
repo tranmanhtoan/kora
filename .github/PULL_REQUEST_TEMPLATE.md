@@ -1,24 +1,22 @@
-## Description
+## Summary
 
-What changes, why, and which issue it fixes.
+Describe what changed, why, and any related issue.
 
-Fixes #(issue)
+Closes #(issue)
 
 ## Type of change
 
 - [ ] Bug fix
 - [ ] New feature
-- [ ] Performance improvement or refactoring
-- [ ] Documentation
-- [ ] Packaging or CI
-- [ ] Change taken from upstream Zalos (name the upstream commit)
+- [ ] Performance or UI polish
+- [ ] Documentation / Branding / Website
+- [ ] Packaging or CI/CD
 
 ## Checklist
 
-- [ ] The Linux Release build and the full `ctest` pass.
-- [ ] I read the Windows and macOS error lists if this change touches platform code.
-- [ ] I tried the change by hand in the app, and say below what I could not test.
-- [ ] User-visible text is Vietnamese first with an English fallback.
-- [ ] No explanatory comments in code; the reasons are in the commit messages.
-- [ ] Commit messages and the title follow English [Conventional Commits](https://www.conventionalcommits.org/).
-- [ ] Test data is synthetic: no real names, phone numbers, cookies or chats.
+- [ ] Builds cleanly on macOS (`bash scripts/build-mac.sh`) and/or Windows (`pwsh scripts/build-win.ps1`), and relevant `ctest` suites pass.
+- [ ] Verified manually in the app (note anything not tested below).
+- [ ] User-visible UI text provides Vietnamese (`I18n.t(vi, en)`) and English strings.
+- [ ] MCP security invariants preserved (`127.0.0.1` only, Keychain token, mandatory in-app approval for `send_message`).
+- [ ] Objective-C++ `.mm` files retain `-fobjc-arc` and `SKIP_PRECOMPILE_HEADERS ON`.
+- [ ] Test fixtures and screenshots contain synthetic data only (no real contacts, tokens, or chats).

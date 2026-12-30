@@ -1,187 +1,271 @@
 <div align="center">
 
-<img src="assets/icons/noza.svg" width="96" alt="Noza logo">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/hero-banner-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/media/hero-banner-light.svg">
+  <img src="docs/media/hero-banner-dark.svg" width="100%" alt="Noza — One fast native app. Five messengers. Built-in Local AI & MCP.">
+</picture>
 
-# Noza
+<br>
 
-**A fast, local-first native desktop messenger for macOS and Windows.<br>Zero Electron. Built for everyday chat, with AI &amp; MCP power tools when you need them.**
+[![Build](https://img.shields.io/github/actions/workflow/status/tranmanhtoan/noza/ci.yml?branch=main&style=flat-square&logo=githubactions&logoColor=F7EEE7&label=CI&color=2B7A68&labelColor=17323C)](https://github.com/tranmanhtoan/noza/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/tranmanhtoan/noza?include_prereleases&style=flat-square&label=Release&color=F4B79C&labelColor=17323C)](https://github.com/tranmanhtoan/noza/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-F4B79C?style=flat-square&labelColor=17323C)](LICENSE)
+[![Platforms](https://img.shields.io/badge/macOS%20%7C%20Windows-Native-2B7A68?style=flat-square&labelColor=17323C)](#install)
+[![Stack](https://img.shields.io/badge/C%2B%2B20-Qt%206%20AOT-17323C?style=flat-square&labelColor=0F2128)](#architecture)
+[![MCP](https://img.shields.io/badge/MCP-127.0.0.1%20%2B%20stdio-6366F1?style=flat-square&labelColor=17323C)](#built-in-local-mcp-server)
 
-[![Build](https://github.com/tranmanhtoan/noza/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tranmanhtoan/noza/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-e09a78)](LICENSE)
-![Platforms](https://img.shields.io/badge/macOS%20%7C%20Windows-native-17323c)
-![Stack](https://img.shields.io/badge/C%2B%2B20-Qt%206-17323c)
-![MCP](https://img.shields.io/badge/MCP-127.0.0.1%20%2B%20stdio-2b7a68)
+<p>
+  <strong>One fast native app. Five messengers. Built-in Local AI &amp; MCP — Noza.</strong><br>
+  <sub>Pronounced <em>"Nô Gia"</em> (your digital messaging butler) · Zero Electron · GPU-accelerated via Metal &amp; Direct3D 11</sub>
+</p>
 
-[Install](#install) · [Features](#features) · [AI &amp; MCP](#ai-and-power-tools) · [Shortcuts](#shortcuts) · [Privacy](PRIVACY.md) · [Contribute](CONTRIBUTING.md) · [Tiếng Việt](README.vi.md)
+<p>
+  <a href="#install"><b>Download</b></a> ·
+  <a href="#5-in-1-multi-platform"><b>5-in-1 Platforms</b></a> ·
+  <a href="#privacy--zadark-anti-peeking"><b>ZaDark Privacy</b></a> ·
+  <a href="#ai-assistant--local-mcp"><b>AI &amp; MCP</b></a> ·
+  <a href="#shortcuts"><b>Shortcuts</b></a> ·
+  <a href="https://tranmanhtoan.github.io/noza/"><b>Website</b></a> ·
+  <a href="BRANDING.md"><b>Brand Kit</b></a> ·
+  <a href="README.vi.md"><b>🇻🇳 Tiếng Việt</b></a>
+</p>
 
 </div>
 
-<img src="docs/media/noza-dark.png" width="100%" alt="Noza native desktop messenger in Coastal Warm Dark theme">
+---
 
-<div align="center"><sub>Captured directly from Noza's native Qt 6 Metal renderer — see <a href="#command-palette">Command Palette</a> and <a href="#native-macos-and-windows-polish">Light Mode</a> below.</sub></div>
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/noza-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/media/noza-light.png">
+  <img src="docs/media/noza-dark.png" width="100%" alt="Noza native Qt 6 desktop messenger">
+</picture>
+<sub>Rendered directly by Noza's native Qt 6 Metal engine (<a href="tools/capture_shots.cpp"><code>capture_shots.cpp</code></a>) with synthetic data — automatically adapts to your GitHub theme.</sub>
+</div>
+
+<details>
+<summary><b>📸 More Screenshots — Command Palette (⌘K) &amp; Light / Dark Modes</b></summary>
+<br>
+<table>
+  <tr>
+    <td width="50%">
+      <img src="docs/media/noza-palette.png" alt="Noza Command Palette (Cmd+K)">
+      <div align="center"><sub><b>Command Palette (⌘K / Ctrl+K)</b> — instant platform switch, <code>&gt;</code> actions &amp; <code>?</code> hybrid search</sub></div>
+    </td>
+    <td width="50%">
+      <img src="docs/media/noza-light.png" alt="Noza Coastal Warm Light theme">
+      <div align="center"><sub><b>Coastal Warm Light</b> — Glassmorphism, custom HEX accents &amp; 1-row / 2-row layouts</sub></div>
+    </td>
+  </tr>
+</table>
+</details>
 
 > [!WARNING]
-> **Account safety notice:** Noza connects to Zalo using an unofficial protocol. Zalo does not endorse third-party clients and may restrict accounts that use them. Test with a secondary account first.
+> **Account Safety Notice:** Noza connects to Zalo using an unofficial protocol. Zalo does not endorse third-party clients and may restrict accounts that use them. Please test with a secondary account first.
 
-## Why
+---
 
-Most desktop messengers ship an entire Chromium browser per app. Noza is native **C++20 and Qt 6 (QML AOT)**, rendering directly through **Metal** on macOS and **Direct3D 11** on Windows — no Electron and no web view. Heavy work like OCR and PDF rendering runs in isolated helper processes so the main window stays responsive.
+## Why Noza?
 
-- **Lightweight footprint:** A self-contained macOS `.dmg` is ~80 MB; measured Windows Debug `ram_probe` sits around **101–105 MB** private working set while idle and scrolling 3,000 messages ([methodology](docs/measurements.md)).
-- **Local-first & isolated:** Noza keeps its own app identity (`dev.trantoan.noza`), local SQLite database, Keychain/Credential Manager entries, and backup folders — completely separate from Nola or Zalos.
-- **AI-ready without giving up control:** Local hybrid search and a built-in `127.0.0.1` MCP server let your AI tools read, search, and draft safely, while every outgoing message requires your explicit click inside the app.
+Most desktop messengers bundle an entire Chromium browser per app — open five of them on a 16 GB laptop and your fans sound like a jet engine. **Noza** is compiled natively in **C++20 and Qt 6 (QML AOT)**, rendering directly on **Metal** (macOS) and **Direct3D 11** (Windows). Heavy tasks like offline OCR and PDF viewing run in isolated helper processes so the UI stays crisp at 60+ FPS.
 
-## Features
+| Capability | Typical Electron Chat Apps (×5) | **Noza (Native C++20 / Qt 6)** |
+| :--- | :--- | :--- |
+| **Memory Footprint** | `1.5 – 3.0 GB` across separate Chromium runtimes | **`~101–105 MB`** private working set ([measurements](docs/measurements.md)) · `~80 MB` `.dmg` |
+| **Multi-Platform** | 5 separate windows, 5 notification systems | **5-in-1 single window** (Zalo · Telegram · WhatsApp · LINE · MS Teams) + **1-click Teams Hibernate** |
+| **Office Privacy** | Exposed screen previews & read receipts | **ZaDark Anti-Peeking (`Ctrl+Shift+H`)** hover-to-reveal blur + **Stealth Mode** + **Passcode / Hidden PIN** |
+| **Pop-up Notifications** | Rigid OS banners, no burst grouping | **Controllable Floating Pop-ups** (4 corners, auto-dismiss, burst coalescing, inline quick reply) |
+| **AI & Agent Control** | Cloud-only lock-in or manual copy-paste | **BYOK / Ollama Local AI** (draft-only) + **Local MCP Server (`127.0.0.1`)** with mandatory in-app approval |
+| **Data Longevity** | Expired links, zero local search | **Auto-save Media + H.265 Background Shrink** · **FTS5 + Vector Search** · **E2E Encrypted Backups** |
 
-Everything extra stays out of your way until you turn it on in Settings.
+---
 
-|  |  |
-|---|---|
-| **Every day** | [Controllable floating pop-ups](#controllable-floating-pop-ups) · [Multi-account &amp; quiet hours](#multi-account-and-quiet-hours) · [Native macOS &amp; Windows polish](#native-macos-and-windows-polish) |
-| **AI &amp; power tools** | [Command Palette (`Cmd/Ctrl+K`)](#command-palette) · [Local Hybrid Semantic Search](#local-hybrid-semantic-search) · [Built-in Local MCP Server](#built-in-local-mcp-server) |
-| **Backup, OCR &amp; media** | [End-to-end encrypted backups](#end-to-end-encrypted-backups) · [Offline OCR &amp; table extraction](#offline-ocr-and-table-extraction) · [In-app PDF viewer](#in-app-pdf-viewer) |
-| **Shortcuts, privacy &amp; safety** | [Shortcuts](#shortcuts) · [Privacy &amp; security](#privacy-and-security) |
+## 5-in-1 Multi-Platform
 
-### Every day
+Switch workspaces instantaneously from the left Navigation Rail or **`Cmd/Ctrl+K`** — every session and token is stored locally in your OS Keychain / Credential Manager.
 
-#### Controllable floating pop-ups
+| Platform | Engine / Architecture | Highlights |
+| :--- | :--- | :--- |
+| **Zalo** | Native C++ Core (Built-in) | Full chat, reactions, polls, multi-account, offline OCR, PDF viewer, Zalo PC backup import |
+| **Telegram** | Bundled **`libtdjson` (TDLib C++)** | QR / Phone + OTP / 2FA auth, auto-downloaded photos & avatars, replies, read receipts, history pagination |
+| **WhatsApp** | Pure-Go **`whatsmeow`** sidecar | QR pairing, persistent SQLite history cache, media upload/download, replies, typing & read receipts |
+| **LINE** | Bundled **`noza-line-bridge`** sidecar | QR + 6-digit PIN auth, real-time sync, groups/contacts, replies & attachments |
+| **Microsoft Teams** | **Native OS WebView** *or* **Graph API v1.0** | Zero Chromium bloat (`WKWebView` / `WebView2`), lazy-loaded, plus **1-Click Hibernate** to reclaim RAM anytime |
 
-- Custom cross-platform floating notification pop-ups on both macOS and Windows.
-- Choose screen corner, auto-hide timeout, max visible pop-ups, and message coalescing.
-- Reply inline right from the pop-up without switching windows, or preview your layout with a one-click **Test Pop-up** button in Settings.
+---
 
-#### Multi-account and quiet hours
+## Standout Features & Power Settings
 
-- Switch cleanly between multiple accounts with isolated profiles.
-- **Quiet Hours** silences distractions on your schedule; **Scheduled Send** and **Undo Send** keep outgoing messages under control.
-- **Anti-peeking** mode hides message previews when sharing your screen.
+<table>
+<tr>
+<td width="50%" valign="top">
 
-#### Native macOS and Windows polish
+### 🔒 Privacy & ZaDark Anti-Peeking
+- **ZaDark Anti-Peeking (`Ctrl+Shift+H`):** Blur message previews, names, avatars, and the entire chat thread — **hover to smoothly reveal**. Fine-tune blur radius (`0–24 px`) and soft cover veil (`0–85%`).
+- **Stealth Mode:** Hide *typing*, *delivered*, and *seen* status locally.
+- **App Passcode Lock (`Ctrl+L`):** Lock on launch, shortcut, or idle timeout (`1–60 min`) and hide notification previews.
+- **Hidden Conversations:** Protect sensitive chats behind a custom **PIN** — reopen only via Search.
+- **Zero Telemetry:** No analytics, crash pings, or tracking beacons ([PRIVACY.md](PRIVACY.md)).
 
-<img src="docs/media/noza-light.png" width="100%" alt="Noza in Coastal Warm Light mode">
+</td>
+<td width="50%" valign="top">
 
-- **macOS (Apple Silicon):** Native Metal rendering, macOS Keychain secret storage, Menu Bar `NSStatusItem` with unread badge, native `NSOpenPanel`/`NSSavePanel`, LaunchAgent login item, and standard macOS shortcuts (`Cmd+K`, `Cmd+,`).
-- **Windows (x86_64):** Direct3D 11 rendering, Windows Credential Manager, NSIS installer and portable `.zip` builds.
+### 🔔 Controllable Floating Pop-ups
+- Cross-platform native floating pop-ups on **macOS & Windows**.
+- Pick any of **4 screen corners**, auto-dismiss timer (`3s / 6s / 10s / Sticky`), and max visible count (`1–5`).
+- **Burst Coalescing:** Group rapid incoming messages from the same chat into a single clean card.
+- **Inline Quick Reply:** Reply directly inside the pop-up without switching windows.
+- **Quiet Hours & Custom Sounds:** Built-in chimes, system sounds, or custom audio files + 1-click **Test Pop-up**.
 
-### AI and power tools
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
 
-#### Command Palette
+### ✨ Power Messaging & Deep UI
+- **Undo Send (`5s / 10s / 30s`):** Hold outgoing messages briefly so mistakes never leave your machine.
+- **Right-Click Translate (13 Languages):** Instant translation across VI, EN, ZH, JA, KO, TH, FR, DE, RU, and more.
+- **Deep Customization:** Light / Dark / Auto themes, **Glassmorphism**, 6 accent presets + **Custom HEX**, **1-row / 2-row** bubble layouts, **Compact / Classic** composer, custom/avatar chat backgrounds, and **Remember Scroll Position**.
 
-<img src="docs/media/noza-palette.png" width="100%" alt="Noza Command Palette overlay">
+</td>
+<td width="50%" valign="top">
 
-Press **`Cmd+K`** (macOS) or **`Ctrl+K`** (Windows) from anywhere in Noza:
+### 📦 Offline Utilities & Local-First Data Vault
+- **Offline OCR & Table Extraction:** Copy Vietnamese/English text and tables from chat images via bundled **PaddleOCR v5 ONNX** in a separate helper process.
+- **In-App PDF Viewer:** Fast preview via isolated **PDFium** helper.
+- **Auto-Save Media + H.265 Shrink:** Keep photos, videos, files, and voice notes before links expire; automatically shrink saved videos with **H.265** while plugged in.
+- **E2E Encrypted Backups:** Local **`XChaCha20-Poly1305` + `Argon2id`** encryption to Folder, S3, Google Drive, or OneDrive ([docs/BACKUP.md](docs/BACKUP.md)), plus **Zalo PC backup import**.
 
-- **Fuzzy jump** to any conversation in milliseconds.
-- Prefix with **`>`** to run quick actions (toggle Dark/Light mode, Floating Pop-ups, Test Pop-up, Quiet Hours, Anti-peeking, Settings, AI &amp; MCP).
-- Prefix with **`?`** to run inline **Local Hybrid Semantic Search** across your chat history.
+</td>
+</tr>
+</table>
 
-#### Local Hybrid Semantic Search
+---
 
-- Combines bundled SQLite **`FTS5`** (instant, accent-tolerant Vietnamese and English keyword search) with a **local vector index** using **Reciprocal Rank Fusion (RRF)**.
-- Works out of the box in `fts_only` mode with zero setup, or connect a local **Ollama** or **OpenAI-compatible** embedding endpoint in **Settings → AI &amp; MCP** for semantic recall.
-- Background indexing runs off the UI thread so scrolling and typing never stutter.
+## AI Assistant & Local MCP
 
-#### Built-in Local MCP Server
+### Built-in AI Assistant (BYOK · Local · OpenCode)
+Configure in **Settings → AI & MCP** using **ChatGPT (OpenAI)**, **Claude**, **Gemini**, **Ollama / LM Studio (100% local)**, or **OpenCode** with 1-click **Scan Available Models**.
+- **Smart reply suggestions**, **draft rewriting**, and **conversation catch-up summaries** with your own custom brand voice/tone.
+- **Draft-only guarantee:** AI only fills suggestions into the composer — it **never** auto-sends. API keys are encrypted in OS Keychain / Credential Manager.
 
-Connect **Claude Desktop**, **Cursor**, **Antigravity**, or any MCP client directly to your local chat workspace:
+### Built-in Local MCP Server
+Connect **Claude Desktop**, **Cursor**, **Antigravity**, or any MCP client directly to your local Noza workspace:
 
-- **Dual transport:** Streamable HTTP bound strictly to `127.0.0.1:<port>` (authenticated with a Keychain-stored Bearer Token) **plus** a CLI stdio bridge (`noza --mcp`) that forwards to the running Noza instance.
-- **Human-in-the-Loop by design:** Read, search, and draft tools work immediately; **`send_message` always opens an in-app approval dialog** showing the caller, recipient, and exact message text. Nothing is ever sent without your click.
+- **Strict local boundary:** Streamable HTTP listens exclusively on `127.0.0.1:<port>` with a Keychain-stored Bearer Token, paired with a native CLI stdio bridge (`noza --mcp`).
+- **Mandatory Human-in-the-Loop:** Read, search, and draft tools work immediately; **`send_message` always opens an in-app approval dialog** displaying caller, recipient, and exact content. Reject or timeout returns `denied`.
 
 | MCP Tool | Access | Behavior |
-|---|---|---|
-| `list_conversations` | Read | Lists recent conversations and unread state |
-| `get_messages` | Read | Reads messages from a specific conversation |
-| `search_messages` | Read | Queries Noza's local Hybrid Search (`FTS5` + Vector) |
-| `create_draft` | Write (local) | Prepares a reply draft in the composer without sending |
-| `send_message` | **Approval required** | Opens in-app confirmation modal; returns `denied` on reject/timeout |
+| :--- | :--- | :--- |
+| `list_conversations` | Read | List recent conversations and unread status |
+| `get_messages` | Read | Read message history from a specific conversation |
+| `search_messages` | Read | Query Noza's **Local Hybrid Semantic Search** (`FTS5` + Vector RRF) |
+| `create_draft` | Local write | Place a prepared draft into the composer without sending |
+| `send_message` | **Approval required** | Opens in-app confirmation modal; transmits only after your click |
 
-### Backup, OCR and media
+<details>
+<summary><b>⚡ Quick MCP Setup (Claude Desktop / Cursor / Antigravity)</b></summary>
 
-#### End-to-end encrypted backups
+1. Enable **Local MCP Server** in **Settings → AI & MCP** and click **Copy MCP Config JSON** (or add manually):
 
-- Encrypt chat history locally with **`XChaCha20-Poly1305`** and **`Argon2id`** key derivation before anything leaves your machine.
-- Sync encrypted archives to a local folder, S3-compatible storage, Google Drive, or OneDrive ([details](docs/BACKUP.md)).
+```json
+{
+  "mcpServers": {
+    "noza": {
+      "command": "/Applications/Noza.app/Contents/MacOS/noza",
+      "args": ["--mcp"]
+    }
+  }
+}
+```
+<sub>On Windows, point <code>command</code> to your installed <code>noza.exe</code>.</sub>
 
-#### Offline OCR and table extraction
+</details>
 
-- Extract Vietnamese and English text — including structured tables — directly from chat images using an isolated helper process.
-- Runs 100% offline with bundled PaddleOCR v5 ONNX models.
+---
 
-#### In-app PDF viewer
+## Architecture
 
-- Inspect PDF attachments directly inside Noza via an isolated PDFium helper process without launching an external reader.
+```mermaid
+flowchart LR
+    UI["Qt 6 / QML AOT UI<br/>(Metal · Direct3D 11)"] --> CORE["Noza C++20 Core"]
+    CORE --> PLAT["5 Platform Adapters<br/>Zalo · Telegram TDLib · WhatsApp · LINE · Teams"]
+    CORE --> DB["Local SQLite Vault<br/>FTS5 + Vector RRF · XChaCha20 Backup"]
+    CORE --> HELP["Isolated Helpers<br/>PaddleOCR v5 · PDFium · H.265 Shrink"]
+    CORE --> AI["AI Assistant<br/>BYOK · Ollama · OpenCode"]
+    MCP["Claude / Cursor / Antigravity"] -- "127.0.0.1 + Keychain Token<br/>or noza --mcp" --> GATE["Human-in-the-Loop<br/>Approval Dialog"]
+    GATE --> CORE
+```
 
-### Shortcuts, privacy and safety
+---
 
-#### Shortcuts
+## Shortcuts
 
 | macOS | Windows | Action |
-|---|---|---|
-| `Cmd+K` | `Ctrl+K` | Open Command Palette (jump, `>` actions, `?` hybrid search) |
+| :--- | :--- | :--- |
+| `Cmd+K` | `Ctrl+K` | Open **Command Palette** (fuzzy jump, `>` quick actions, `?` hybrid semantic search) |
+| `Ctrl+Shift+H` | `Ctrl+Shift+H` | Toggle **ZaDark Anti-Peeking** blur mode |
+| `Cmd+L` / `Ctrl+L` | `Ctrl+L` | Lock app immediately with passcode |
 | `Cmd+,` | `Ctrl+,` | Open Settings |
-| `Cmd+F` | `Ctrl+F` | Search in current conversation |
+| `Cmd+F` | `Ctrl+F` | Search inside current conversation |
 | `Esc` | `Esc` | Close active modal / Command Palette |
 
-#### Privacy and security
-
-- **Zero telemetry:** Noza sends no analytics, crash pings, or tracking beacons. Full connection breakdown in [PRIVACY.md](PRIVACY.md).
-- **OS-native secret storage:** Backup keys and MCP Bearer Tokens are stored in macOS Keychain / Windows Credential Manager.
-- **Local-only MCP:** The MCP server never binds to `0.0.0.0` and never bypasses in-app approval for `send_message`. See [SECURITY.md](SECURITY.md) for reporting vulnerabilities.
-
-### About these images
-
-Every screenshot above is rendered directly by Noza's own Qt 6 Metal renderer using [`tools/capture_shots.cpp`](tools/capture_shots.cpp) with sample conversations — no mockups or external graphic editors.
+---
 
 ## Install
 
-Download the latest build from [Releases](https://github.com/tranmanhtoan/noza/releases) (or CI artifacts on [Actions](https://github.com/tranmanhtoan/noza/actions)):
+Download prebuilt installers from **[GitHub Releases](https://github.com/tranmanhtoan/noza/releases)** (or latest CI artifacts in **[Actions](https://github.com/tranmanhtoan/noza/actions)**):
 
-- **macOS (Apple Silicon):** Open `Noza-*-macos-arm64.dmg` and drag **Noza.app** to **Applications**.
-  - Builds are ad-hoc signed, so macOS Gatekeeper may warn on first launch. Compare the SHA-256 checksum first, then remove the quarantine flag if needed:
+- **macOS (Apple Silicon):** Open `Noza-*-macos-arm64.dmg` and drag **Noza.app** into **Applications**.
+  - Builds use ad-hoc signing; verify the release SHA-256 checksum first, then remove Gatekeeper quarantine if prompted:
     ```bash
     xattr -dr com.apple.quarantine /Applications/Noza.app
     ```
-- **Windows (x86_64):** Run `*-setup.exe` (NSIS installer) or extract the portable `*.zip` — or install via Winget once published (`winget install Noza`; see [packaging/winget/README.md](packaging/winget/README.md)).
-  - The installer is not code-signed yet, so Windows SmartScreen may show an unknown publisher prompt. Verify the SHA-256 checksum on the release page before running.
+- **Windows (x86_64):** Run `*-setup.exe` (NSIS installer), extract the portable `*.zip`, or install via Winget once published (`winget install Noza` — see [packaging/winget/README.md](packaging/winget/README.md)).
 
-## Build from source
+<details>
+<summary><b>🛠️ Build from Source (macOS Apple Silicon &amp; Windows MSYS2 UCRT64)</b></summary>
 
 ### macOS (Apple Silicon)
-
 Install dependencies via Homebrew (`qt`, `openssl@3`, `ninja`, `cmake`, `pkg-config`, `zstd`, `libsodium`, `xz`, `jpeg-turbo`), then:
 
 ```bash
 git clone https://github.com/tranmanhtoan/noza.git
 cd noza
 bash scripts/build-mac.sh
-# Outputs: dist/Noza.app and dist/Noza-1.0.0-macos-arm64.dmg
+# Outputs: dist/Noza.app and dist/Noza-*-macos-arm64.dmg
 ```
 
 ### Windows (MSYS2 UCRT64)
-
 ```powershell
 git clone https://github.com/tranmanhtoan/noza.git
 cd noza
 powershell -ExecutionPolicy Bypass -File .\scripts\build-win.ps1
-# Or with PowerShell 7: pwsh scripts/build-win.ps1
 # Outputs: dist-win/*-setup.exe and dist-win/*.zip
 ```
 
-## Contributing
+</details>
 
-Bug reports from different macOS and Windows setups are especially helpful. Read [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before opening a pull request. Issues and PRs are welcome in English or Vietnamese.
+---
 
-### Roadmap
+## Roadmap
 
-- **v1.0 (Current):** Independent Noza identity, macOS `.dmg` & Windows `.exe`/`.zip` CI/CD, Controllable Floating Pop-ups, Command Palette (`Cmd/Ctrl+K`), Local Hybrid Semantic Search, Built-in Local MCP Server (Human-in-the-Loop)
-- **v1.1+:** Decoupled `IMessengerAdapter` interface, native Telegram (`TDLib`) support, Unified Inbox & Split Triage
-- **v2.0:** Local AI Catch-up Summary, Personal Mini-CRM & Contact Merge, Workflow Hooks (Notion / Sheets export)
+- **v1.0 – v1.1 (Shipped):** Independent Noza identity (`dev.trantoan.noza`), macOS `.dmg` & Windows `.exe`/`.zip` CI/CD, **5-in-1 Platforms** (Zalo · Telegram TDLib · WhatsApp `whatsmeow` · LINE · MS Teams + Hibernate), **ZaDark Anti-Peeking**, Controllable Floating Pop-ups, Command Palette (`Cmd/Ctrl+K`), Local Hybrid Semantic Search (`FTS5` + Vector), **Built-in AI Assistant (BYOK/Ollama/OpenCode)**, and **Local MCP Server (Human-in-the-Loop)**.
+- **v1.2 (Next):** Unified Cross-Platform Inbox & Split Triage, Personal Local CRM panel, Visual Automation Builder (Trigger → Condition → Action + Dry-run).
+- **v2.0 (Optional):** Self-hostable Noza Team Server (shared CRM handover, RBAC, 24/7 webhook hub).
 
-See [CHANGELOG.md](CHANGELOG.md) for detailed release history and [KORA_HANDOFF.md](KORA_HANDOFF.md) for the v1.0 architecture specification.
+See [CHANGELOG.md](CHANGELOG.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [KORA_HANDOFF.md](KORA_HANDOFF.md) for technical details.
 
-## License and credits
+---
 
-Noza is released under the [MIT License](LICENSE).
+## Contributing & License
 
-Noza builds upon the open-source work of [Nola](https://github.com/chocodev11/nola) (`v1.9.0`) and [Zalos](https://github.com/cpfriend1721994/zalos) (`v1.7.1`). Bundled libraries and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Product names belong to their respective owners and imply no affiliation or endorsement.
+Issues, bug reports, and PRs are welcome in English or Vietnamese — see [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+
+Released under the **[MIT License](LICENSE)**. Built upon the open-source work of [Nola](https://github.com/chocodev11/nola) (`v1.9.0`) and [Zalos](https://github.com/cpfriend1721994/zalos) (`v1.7.1`). Bundled libraries are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). All third-party product names belong to their respective owners and imply no affiliation or endorsement.
+
+<div align="center">
+  <br>
+  <sub><b>One fast native app. Five messengers. Built-in Local AI &amp; MCP — Noza.</b><br>If Noza saves your RAM, consider giving the repo a ⭐!</sub>
+</div>

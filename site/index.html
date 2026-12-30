@@ -3,97 +3,162 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Noza — Nhắn tin desktop bản địa, nhẹ và ưu tiên cục bộ</title>
-<meta name="description" content="Noza là ứng dụng nhắn tin desktop bản địa viết bằng C++20 và Qt 6 cho macOS và Windows. Không Electron. Sẵn Command Palette, Tìm kiếm lai cục bộ, Local MCP Server và Đa nền tảng.">
-<meta name="theme-color" content="#0f2128">
-<link rel="icon" href="kora.svg" type="image/svg+xml">
+<title>Noza (Nô Gia) — Gia nô tin nhắn &amp; AI của bạn</title>
+<meta name="description" content="Không Electron. Một ứng dụng native C++20/Qt 6 siêu nhẹ cho 5 nền tảng (Zalo · Telegram · WhatsApp · LINE · MS Teams), chống nhìn trộm ZaDark, trợ lý AI cục bộ và Local MCP Server.">
+<meta name="theme-color" content="#091820">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Noza (Nô Gia) — Gia nô tin nhắn &amp; AI của bạn">
+<meta property="og:description" content="One fast native app. Five messengers. Built-in Local AI &amp; MCP — Zero Electron, macOS &amp; Windows.">
+<meta property="og:image" content="https://tranmanhtoan.github.io/noza/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Noza — Gia nô tin nhắn &amp; AI của bạn">
+<meta name="twitter:image" content="https://tranmanhtoan.github.io/noza/social-preview.png">
+<link rel="icon" href="noza.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="ambient" aria-hidden="true"></div>
 
 <main>
   <header class="hero" id="top">
     <div class="eyebrow">
-      <img src="kora.svg" width="28" height="28" alt="">
-      <span>Noza 1.1 · C++20 &amp; Qt 6 · MIT</span>
+      <img src="noza.svg" width="28" height="28" alt="Logo Noza">
+      <span>Noza <em>("Nô Gia")</em> · Native C++20 &amp; Qt 6 · Không Electron · MIT</span>
     </div>
-    <h1>Nhắn tin desktop bản địa,<br>nhẹ và có chiều sâu.</h1>
+    <h1>Gia nô tin nhắn<br>&amp; AI của bạn.</h1>
     <p class="lead">
-      Dựng hình trực tiếp qua <strong>Metal</strong> trên macOS và <strong>Direct3D 11</strong> trên Windows.
-      Không Electron, không web view. Đủ gọn cho hằng ngày, sẵn Command Palette, Tìm kiếm ngữ nghĩa cục bộ và Local MCP khi bạn cần.
+      App chat Electron ăn RAM như ăn gỏi? <strong>Đuổi việc hết, gọi Noza lên hầu!</strong>
+      Dựng hình bản địa qua <strong>Metal</strong> (macOS) &amp; <strong>Direct3D 11</strong> (Windows),
+      hợp nhất <strong>5 nền tảng nhắn tin</strong>, chống nhìn trộm <strong>ZaDark</strong>, trợ lý <strong>AI cục bộ</strong> và <strong>Local MCP Server</strong>.
     </p>
-    <div class="act">
-      <a class="button" href="https://github.com/tranmanhtoan/noza/releases">Tải về cho macOS &amp; Windows</a>
-      <a class="plain" href="https://github.com/tranmanhtoan/noza">Xem mã nguồn trên GitHub</a>
+
+    <div class="platforms" aria-label="5 nền tảng hỗ trợ">
+      <span class="chip"><i class="dot" style="background:#0068FF"></i>Zalo <em>Core</em></span>
+      <span class="chip"><i class="dot" style="background:#26A5E4"></i>Telegram <em>TDLib</em></span>
+      <span class="chip"><i class="dot" style="background:#25D366"></i>WhatsApp <em>Go</em></span>
+      <span class="chip"><i class="dot" style="background:#06C755"></i>LINE</span>
+      <span class="chip"><i class="dot" style="background:#5B5FC7"></i>MS Teams <em>Ngủ đông</em></span>
     </div>
 
-    <div class="showcase" aria-label="Ảnh chụp thật từ giao diện Kora">
+    <div class="act">
+      <a class="button" href="https://github.com/tranmanhtoan/noza/releases">Tải về cho macOS &amp; Windows</a>
+      <a class="secondary" href="https://github.com/tranmanhtoan/noza">Xem mã nguồn trên GitHub</a>
+      <a class="plain" href="https://github.com/tranmanhtoan/noza/blob/main/BRANDING.md">Brand Kit</a>
+    </div>
+
+    <div class="showcase" aria-label="Ảnh chụp thật từ giao diện Noza">
       <div class="tabs" role="tablist">
-        <button role="tab" aria-selected="true" data-shot="kora-dark.png" data-caption="Giao diện Coastal Warm Dark — nền xanh than trầm #0f2128, chữ kem ấm #f7eee7, dựng hình trực tiếp bởi Qt 6 Metal.">Tối (Coastal Dark)</button>
-        <button role="tab" aria-selected="false" data-shot="kora-palette.png" data-caption="Command Palette (⌘K / Ctrl+K) — chuyển hội thoại, gõ '>' cho lệnh nhanh và '?' để tìm kiếm lai cục bộ.">Command Palette (⌘K)</button>
-        <button role="tab" aria-selected="false" data-shot="kora-light.png" data-caption="Giao diện Coastal Warm Light — nền giấy kem ấm #faf6f1 kết hợp thanh điều hướng xanh mực #10222a.">Sáng (Warm Paper)</button>
+        <button role="tab" aria-selected="true" data-shot="noza-dark.png" data-caption="Chế độ Coastal Warm Dark — dựng hình trực tiếp bởi bộ render Qt 6 Metal của Noza.">Tối (Dark)</button>
+        <button role="tab" aria-selected="false" data-shot="noza-palette.png" data-caption="Command Palette (⌘K / Ctrl+K) — chuyển nhanh 5 nền tảng, gõ '>' chạy lệnh và '?' tìm lai ngữ nghĩa.">Command Palette (⌘K)</button>
+        <button role="tab" aria-selected="false" data-shot="noza-light.png" data-caption="Chế độ Coastal Warm Light — hỗ trợ kính mờ Glassmorphism, màu HEX tùy chọn và bố cục 1/2 hàng.">Sáng (Light)</button>
       </div>
       <figure class="frame">
-        <img id="shot-img" src="kora-dark.png" width="1280" height="800" alt="Ảnh chụp thật cửa sổ ứng dụng Kora">
-        <figcaption id="shot-cap">Giao diện Coastal Warm Dark — nền xanh than trầm #0f2128, chữ kem ấm #f7eee7, dựng hình trực tiếp bởi Qt 6 Metal.</figcaption>
+        <img id="shot-img" src="noza-dark.png" width="1280" height="800" alt="Ảnh chụp thật cửa sổ ứng dụng Noza">
+        <figcaption id="shot-cap">Chế độ Coastal Warm Dark — dựng hình trực tiếp bởi bộ render Qt 6 Metal của Noza.</figcaption>
       </figure>
     </div>
   </header>
 
-  <section class="stats" aria-label="Thông số kỹ thuật">
+  <section class="stats" aria-label="Thông số nổi bật">
     <div class="row">
-      <div><b>~80 MB</b><span>Gói cài đặt macOS `.dmg` khép kín, không kèm Chromium.</span></div>
-      <div><b>101 MB</b><span>Private working set đo trên Windows với 3.000 tin nhắn (Debug).</span></div>
-      <div><b>127.0.0.1</b><span>Local MCP Server chỉ chạy nội bộ, mọi lệnh gửi tin đều hỏi duyệt.</span></div>
+      <div><b>5 trong 1</b><span>Zalo, Telegram, WhatsApp, LINE và MS Teams trong 1 cửa sổ duy nhất.</span></div>
+      <div><b>~101 MB</b><span>Private working set đo với 3.000 tin nhắn — không kèm Chromium.</span></div>
+      <div><b>Ctrl+Shift+H</b><span>Chống nhìn trộm ZaDark, rê chuột tới đâu mở mờ tới đó.</span></div>
+      <div><b>127.0.0.1</b><span>Local MCP Server nội bộ, mọi lệnh gửi tin từ AI đều hỏi duyệt.</span></div>
+    </div>
+  </section>
+
+  <section class="section" id="privacy-demo">
+    <div class="split">
+      <div>
+        <span class="kicker">Trải nghiệm trực tiếp</span>
+        <h2>Chống nhìn trộm ZaDark.<br>Rê chuột mới hiện rõ.</h2>
+        <p class="sub">
+          Làm mờ tinh tế tin nhắn mới nhất, tên, ảnh đại diện và toàn bộ khung chat nơi văn phòng hay khi chia sẻ màn hình.
+          Tùy chỉnh độ mờ <code>0–24 px</code>, lớp phủ dịu mắt <code>0–85%</code>, kèm ẩn <em>đang soạn / đã nhận / đã xem</em>, khóa ứng dụng <code>Ctrl+L</code> và ẩn hội thoại bằng mã PIN.
+        </p>
+        <button class="toggle-btn" id="zadark-toggle" type="button" aria-pressed="true">Chống nhìn trộm: ĐANG BẬT</button>
+      </div>
+      <div class="zadark-box active" id="zadark-card" tabindex="0" aria-label="Hộp xem thử chế độ chống nhìn trộm — rê chuột để hiện rõ">
+        <div class="zadark-badge">Rê chuột vào đây để xem rõ</div>
+        <div class="zadark-content">
+          <div class="bubble in"><strong>Kế Toán · Nội bộ</strong><br>Hợp đồng 450 triệu đã ký, bảng lương tháng 12 đã gửi qua email nhé!</div>
+          <div class="bubble out">Ok mình kiểm tra ngay đây 👍</div>
+          <div class="bubble in">STK chuyển khoản: 0981 234 567 · Vietcombank</div>
+        </div>
+      </div>
     </div>
   </section>
 
   <section class="section" id="features">
-    <h2>Làm việc hằng ngày,<br>không ồn ào.</h2>
-    <div class="grid">
+    <span class="kicker">Đầy đủ chiều sâu</span>
+    <h2>Tất cả tính năng &amp; cài đặt đắt giá,<br>gọn gàng trong một app.</h2>
+    <div class="bento">
       <article>
-        <h3>Pop-up nổi kiểm soát được</h3>
-        <p>Chọn góc màn hình, thời gian tự ẩn, gom tin theo hội thoại và trả lời nhanh ngay trên pop-up cho cả macOS lẫn Windows.</p>
+        <div class="tag">5-in-1 &amp; RAM</div>
+        <h3>Đa nền tảng + Ngủ đông Teams</h3>
+        <p>Chuyển nhanh Zalo, Telegram (TDLib), WhatsApp (Go whatsmeow), LINE và MS Teams. Riêng Teams chạy WebView gốc không Chromium kèm nút <strong>Ngủ đông</strong> giải phóng RAM tức thì.</p>
       </article>
       <article>
-        <h3>Command Palette (⌘K)</h3>
-        <p>Nhảy nhanh tới mọi hội thoại, gõ <code>&gt;</code> để bật/tắt Giờ yên tĩnh, Pop-up, Chống nhìn trộm hoặc gõ <code>?</code> để tìm tin nhắn tức thì.</p>
+        <div class="tag">Pop-up</div>
+        <h3>Pop-up nổi kiểm soát toàn diện</h3>
+        <p>Chọn 4 góc màn hình, thời gian tự ẩn (<code>3s/6s/10s/Giữ mãi</code>), gom tin nhắn dồn cùng hội thoại và <strong>trả lời thẳng ngay trên pop-up</strong> không cần chuyển cửa sổ.</p>
       </article>
       <article>
-        <h3>Tìm kiếm lai cục bộ</h3>
-        <p>Kết hợp SQLite <code>FTS5</code> tiếng Việt không dấu/có dấu với chỉ mục vector cục bộ (Ollama / OpenAI-compatible) theo thuật toán RRF.</p>
+        <div class="tag">Power Chat</div>
+        <h3>Hoãn gửi &amp; Dịch 13 ngôn ngữ</h3>
+        <p>Bật <strong>Hoãn gửi hoàn tác</strong> (<code>5s/10s/30s</code>) chống gửi nhầm. Nhấn chuột phải dịch tức thì 13 ngôn ngữ, tùy biến <strong>Kính mờ</strong>, màu HEX và bố cục 1 hoặc 2 hàng.</p>
       </article>
       <article>
+        <div class="tag">Local AI</div>
+        <h3>Trợ lý AI (BYOK · Ollama · OpenCode)</h3>
+        <p>Gợi ý trả lời, viết lại nháp, tóm tắt hội thoại bằng ChatGPT, Claude, Gemini hoặc model chạy offline trên máy. <strong>Chỉ điền nháp — không bao giờ tự gửi.</strong></p>
+      </article>
+      <article>
+        <div class="tag">MCP Agent</div>
         <h3>Local MCP Server (Human-in-the-Loop)</h3>
-        <p>Kết nối Claude Desktop, Cursor, Antigravity qua <code>127.0.0.1</code> (Bearer Token trong Keychain) hoặc <code>noza --mcp</code>. Luôn hỏi duyệt trước khi gửi tin.</p>
+        <p>Kết nối Claude Desktop, Cursor, Antigravity qua <code>127.0.0.1</code> (Keychain Token) hoặc <code>noza --mcp</code>. Đọc/tìm/soạn nháp ngay; lệnh <code>send_message</code> luôn yêu cầu bạn bấm duyệt.</p>
       </article>
       <article>
-        <h3>Sao lưu mã hóa đầu cuối</h3>
-        <p>Mã hóa lịch sử cục bộ bằng <code>XChaCha20-Poly1305</code> + <code>Argon2id</code> trước khi đồng bộ sang thư mục cục bộ, S3, Drive hoặc OneDrive.</p>
+        <div class="tag">Search</div>
+        <h3>Command Palette &amp; Tìm lai ngữ nghĩa</h3>
+        <p>Nhấn <code>⌘K</code> / <code>Ctrl+K</code> để nhảy hội thoại, chạy lệnh <code>&gt;</code> hoặc gõ <code>?</code> truy vấn tìm kiếm lai <code>FTS5</code> + Vector RRF chạy nền siêu mượt.</p>
       </article>
       <article>
-        <h3>OCR &amp; PDF tách tiến trình</h3>
-        <p>Chép chữ, trích xuất bảng từ ảnh bằng PaddleOCR v5 ONNX offline và xem PDF ngay trong ứng dụng mà không làm nặng cửa sổ chính.</p>
+        <div class="tag">Offline</div>
+        <h3>OCR trích xuất bảng &amp; Xem PDF</h3>
+        <p>Quét chữ tiếng Việt/Anh và trích bảng trực tiếp từ ảnh chat bằng <strong>PaddleOCR v5 ONNX</strong> hoàn toàn offline, cùng trình xem PDF tích hợp tách tiến trình.</p>
+      </article>
+      <article>
+        <div class="tag">Storage</div>
+        <h3>Tự lưu media &amp; Nén video H.265</h3>
+        <p>Tự động giữ bản sao ảnh, video, tệp, tin thoại trước khi link hết hạn. Chạy ngầm nén video <strong>H.265</strong> khi cắm sạc để tiết kiệm dung lượng ổ đĩa.</p>
+      </article>
+      <article>
+        <div class="tag">E2E Backup</div>
+        <h3>Sao lưu mã hóa XChaCha20</h3>
+        <p>Mã hóa lịch sử cục bộ bằng <code>XChaCha20-Poly1305</code> + <code>Argon2id</code> trước khi tải lên Drive, OneDrive, S3 hoặc tệp máy — hỗ trợ nhập bản sao lưu từ Zalo PC.</p>
       </article>
     </div>
   </section>
 
   <section class="section" id="install">
-    <h2>Cài đặt hoặc tự biên dịch.</h2>
+    <span class="kicker">Bắt đầu ngay</span>
+    <h2>Mã nguồn mở, chạy local,<br>không tốn RAM.</h2>
     <div class="install-grid">
       <div class="card">
         <h3>macOS (Apple Silicon)</h3>
-        <p>Tải <code>Noza-*-macos-arm64.dmg</code> từ GitHub Releases và kéo <strong>Noza.app</strong> vào Applications, hoặc tự build:</p>
+        <p>Tải <code>Noza-*-macos-arm64.dmg</code> từ GitHub Releases và kéo <strong>Noza.app</strong> vào Applications, hoặc tự biên dịch:</p>
         <pre><code>git clone https://github.com/tranmanhtoan/noza.git
 cd noza
 bash scripts/build-mac.sh</code></pre>
       </div>
       <div class="card">
         <h3>Windows (x86_64)</h3>
-        <p>Tải <code>*-setup.exe</code> hoặc bản portable <code>*.zip</code> từ Releases / CI Artifacts, hoặc build bằng MSYS2 UCRT64:</p>
+        <p>Tải <code>*-setup.exe</code> hoặc bản portable <code>*.zip</code> từ Releases / CI Artifacts, hoặc build qua MSYS2 UCRT64:</p>
         <pre><code>git clone https://github.com/tranmanhtoan/noza.git
 cd noza
 pwsh scripts/build-win.ps1</code></pre>
@@ -103,9 +168,10 @@ pwsh scripts/build-win.ps1</code></pre>
 </main>
 
 <footer>
-  <span>Noza · Phát hành theo giấy phép MIT · Kế thừa từ Nola &amp; Zalos.</span>
+  <span>Noza ("Nô Gia") · MIT Open Source · Kế thừa từ Nola &amp; Zalos.</span>
   <nav>
     <a href="https://github.com/tranmanhtoan/noza">GitHub</a>
+    <a href="https://github.com/tranmanhtoan/noza/blob/main/BRANDING.md">Brand Kit</a>
     <a href="https://github.com/tranmanhtoan/noza/blob/main/PRIVACY.md">Privacy</a>
     <a href="https://github.com/tranmanhtoan/noza/blob/main/SECURITY.md">Security</a>
     <a href="https://github.com/tranmanhtoan/noza/blob/main/README.md">English</a>
@@ -113,7 +179,8 @@ pwsh scripts/build-win.ps1</code></pre>
 </footer>
 
 <nav class="dock" aria-label="Điều hướng nhanh">
-  <a class="brand" href="#top"><img src="kora.svg" width="24" height="24" alt=""><span>Noza</span></a>
+  <a class="brand" href="#top"><img src="noza.svg" width="24" height="24" alt=""><span>Noza</span></a>
+  <a class="wide" href="#privacy-demo">ZaDark</a>
   <a class="wide" href="#features">Tính năng</a>
   <a class="wide" href="#install">Cài đặt</a>
   <a class="wide" href="https://github.com/tranmanhtoan/noza">GitHub</a>
@@ -131,6 +198,14 @@ tabs.forEach((btn) => {
     img.src = btn.dataset.shot;
     cap.textContent = btn.dataset.caption;
   });
+});
+
+const zdBtn = document.getElementById('zadark-toggle');
+const zdCard = document.getElementById('zadark-card');
+zdBtn.addEventListener('click', () => {
+  const on = zdCard.classList.toggle('active');
+  zdBtn.setAttribute('aria-pressed', String(on));
+  zdBtn.textContent = on ? 'Chống nhìn trộm: ĐANG BẬT' : 'Chống nhìn trộm: ĐÃ TẮT';
 });
 </script>
 </body>
