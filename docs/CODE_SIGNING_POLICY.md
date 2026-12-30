@@ -26,6 +26,8 @@ Third-party runtime DLLs (Qt 6, OpenSSL, ONNX Runtime, PDFium, TDLib, WebView2Lo
 
 ## Privacy Policy
 
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+
 Noza does **not** send telemetry, analytics, or crash reports to any server without user action. All external connections (messaging accounts, optional AI/embedding endpoints, optional E2E cloud backups) are strictly opt-in and detailed in [`PRIVACY.md`](../PRIVACY.md).
 
 ## SignPath Portal Setup Reference (Maintainers)
