@@ -1,8 +1,8 @@
 # Code Signing Policy
 
-Free code signing on Windows is provided by [SignPath.io](https://about.signpath.io/), using a certificate issued by the [SignPath Foundation](https://signpath.org/).
+> **Current Status:** Official Windows release binaries are currently **unsigned**. Every release is built transparently in GitHub Actions directly from public git tags and published alongside `SHA256SUMS.txt` checksums. Our release workflow is pre-configured for [SignPath.io](https://about.signpath.io/) / [SignPath Foundation](https://signpath.org/) code signing once Noza meets the Foundation's public adoption and visibility threshold.
 
-## Scope of Signed Artifacts
+## Scope of Release Artifacts (Planned for Signing)
 
 Official Windows release builds produced by [`.github/workflows/release.yml`](../.github/workflows/release.yml) sign the following project-owned executables:
 

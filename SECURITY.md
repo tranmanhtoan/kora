@@ -21,6 +21,6 @@ The app connects only to the messaging platforms and optional services you activ
 
 ## Code Signing
 
-Official Windows release builds follow our [Code Signing Policy](docs/CODE_SIGNING_POLICY.md). Free code signing
-is provided by [SignPath.io](https://about.signpath.io/), certificate by
-[SignPath Foundation](https://signpath.org/).
+Official Windows release builds follow our [Code Signing Policy](docs/CODE_SIGNING_POLICY.md). Windows installers are
+currently unsigned and built transparently via GitHub Actions with published `SHA256SUMS.txt` while Noza builds
+community visibility for [SignPath Foundation](https://signpath.org/) code signing.
