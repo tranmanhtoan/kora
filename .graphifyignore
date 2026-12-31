@@ -1,0 +1,9 @@
+# Exclude vendored third-party libraries (e.g. sqlite3.c 10MB, mimalloc, opus, yyjson, onnxruntime, pdfium)
+third_party/
+engines/zcall-cpp/third_party/
+
+# Exclude build artifacts (redundant with .gitignore, kept explicit for --no-gitignore runs)
+build/
+build-*/
+dist/
+dist-*/

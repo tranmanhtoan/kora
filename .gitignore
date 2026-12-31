@@ -52,3 +52,6 @@ build-cov/
 bridges/line/node_modules/
 bridges/whatsapp/noza-whatsapp-bridge
 bridges/whatsapp/noza-whatsapp-bridge.exe
+
+# Graphify local knowledge graph output
+graphify-out/
