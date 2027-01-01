@@ -24,13 +24,13 @@ jobs:
       NOZA_UPDATE_PUBLIC_KEY: ${{ vars.NOZA_UPDATE_PUBLIC_KEY }}
       NOZA_UPDATE_MANIFEST_URL: ${{ vars.NOZA_UPDATE_MANIFEST_URL }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install dependencies
         run: brew install qt openssl@3 ninja cmake pkg-config zstd libsodium xz jpeg-turbo
       - name: Build Noza.app and DMG
         run: bash scripts/build-mac.sh
       - name: Upload macOS artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: noza-macos-arm64
           path: dist/Noza-*-macos-arm64.dmg
@@ -47,12 +47,12 @@ jobs:
       run:
         shell: msys2 {0}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: bridges/whatsapp/go.mod
           cache-dependency-path: bridges/whatsapp/go.sum
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24.24.0'
       - uses: msys2/setup-msys2@v2
@@ -95,7 +95,7 @@ jobs:
       - name: Package installer and portable zip
         run: python scripts/package_windows.py --build build-win --out dist-win
       - name: Upload Windows artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: noza-windows-x86_64
           path: |
